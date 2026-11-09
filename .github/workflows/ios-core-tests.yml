@@ -1,0 +1,33 @@
+# Builds and tests STCore, the portable Swift core of the native iOS app, on Linux.
+# STCore must not depend on any Apple framework; passing here is what proves it.
+# The app itself is built by Codemagic (see codemagic.yaml).
+name: iOS core tests
+
+on:
+  push:
+    branches:
+      - ios-native
+    paths:
+      - ios/Packages/STCore/**
+      - .github/workflows/ios-core-tests.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-core-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: swift test (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: swift:6.2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Swift version
+        run: swift --version
+      - name: Test STCore
+        run: swift test --package-path ios/Packages/STCore

@@ -1,0 +1,62 @@
+# XcodeGen spec. The .xcodeproj is generated from this file on CI (`xcodegen generate`)
+# and is never committed or edited by hand, so the project stays editable from Windows.
+name: SillyTavern
+
+options:
+  bundleIdPrefix: app.stnative
+  deploymentTarget:
+    iOS: "26.0"
+  developmentLanguage: es
+  createIntermediateGroups: true
+
+packages:
+  STUI:
+    path: Packages/STUI
+
+targets:
+  SillyTavern:
+    type: application
+    platform: iOS
+    sources:
+      - App/Sources
+    dependencies:
+      - package: STUI
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: SillyTavern
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        # Documents/ will mirror SillyTavern's data folder and show up in the Files app.
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.stnative.SillyTavern
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "6.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+
+schemes:
+  SillyTavern:
+    build:
+      targets:
+        SillyTavern: all
+    run:
+      config: Debug
+    archive:
+      config: Release

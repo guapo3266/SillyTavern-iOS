@@ -1,0 +1,48 @@
+import Foundation
+
+/// OpenCode Go, as documented at https://opencode.ai/docs/go
+///
+/// The documentation asks third-party clients to identify themselves with their own
+/// user agent and to send a stable session id per conversation. It does not state the
+/// authentication header. Probing the endpoint shows it reads `Authorization: Bearer`:
+/// it answers "Go requires a credential" without one and "Invalid credential" to a
+/// made-up Bearer token.
+public enum OpenCodeGo {
+    /// Root of the OpenAI-compatible API.
+    ///
+    /// The docs list every model under its native API (chat completions, Anthropic
+    /// messages, OpenAI responses or Gemini) and add that every text model also works
+    /// through the other APIs, which their console translates.
+    public static let chatBaseURL = URL(string: "https://opencode.ai/inference/go/openai/v1")!
+
+    /// The model list is served outside the OpenAI-compatible root.
+    public static let modelListURL = URL(string: "https://opencode.ai/inference/go/v1/models")!
+
+    /// Carries a stable id for each conversation, which OpenCode uses for routing and
+    /// prompt caching.
+    public static let sessionHeader = "x-opencode-session"
+
+    /// Whether a URL points at OpenCode, including when it was typed in as a custom endpoint.
+    public static func serves(_ url: URL) -> Bool {
+        guard let host = url.host?.lowercased() else {
+            return false
+        }
+        return host == "opencode.ai" || host.hasSuffix(".opencode.ai")
+    }
+
+    /// Returns `wire` set up for OpenCode Go when it points at OpenCode, unchanged otherwise.
+    /// - Parameter sessionID: Must stay the same for the whole conversation.
+    public static func adapting(_ wire: OpenAIChatWire, sessionID: String) -> OpenAIChatWire {
+        guard serves(wire.baseURL) else {
+            return wire
+        }
+        var adapted = wire
+        if !sessionID.isEmpty {
+            adapted.extraHeaders[sessionHeader] = sessionID
+        }
+        if adapted.modelListURL == nil, wire.baseURL.path.hasPrefix("/inference/go") {
+            adapted.modelListURL = modelListURL
+        }
+        return adapted
+    }
+}

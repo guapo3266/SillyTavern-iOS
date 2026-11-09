@@ -1,0 +1,67 @@
+# SillyTavern nativo para iOS
+
+Port de SillyTavern a iOS 26+ escrito en Swift y SwiftUI. Sin WebView, sin Node embebido y sin JavaScript: el servidor de la versión web desaparece y su trabajo (disco, secretos, llamadas a las APIs, tokenizadores) pasa a ser código Swift dentro de la app.
+
+Es un proyecto de uso personal. SillyTavern es AGPL-3.0 y este port es obra derivada.
+
+## Estado
+
+**Fase 0, esqueleto andante.** La app es, por ahora, un único chat en memoria que hace streaming contra DeepSeek o cualquier endpoint compatible con OpenAI. Sirve para validar la cadena completa: compilar en CI, instalar por sideload, red y llavero. Todo lo que hay bajo `Skeleton/` se sustituye en fases posteriores.
+
+El código de esta fase todavía no se ha compilado: en esta máquina no hay toolchain de Swift y aún no se ha lanzado ningún build en Codemagic.
+
+| Fase | Contenido | Estado |
+|---|---|---|
+| F0 | Estructura, CI, esqueleto con streaming | Escrito, sin compilar |
+| F1 | Datos: tarjetas PNG, chats JSONL, `settings.json`, llavero, backup | Pendiente |
+| F2 | Motor de prompt: macros, regex, World Info, Prompt Manager, tokenizadores | Pendiente |
+| F3 | Backends (DeepSeek, OpenCode Go) y ciclo de generación | Pendiente |
+| F4 | Interfaz completa | Pendiente |
+| F5 | Grupos, adjuntos, Connection Manager, gestión de chats | Pendiente |
+| F6 | STscript y Quick Replies | Pendiente |
+| F7 | Vectores, Data Bank y Summarize | Pendiente |
+| F8 | Rendimiento y pulido | Pendiente |
+
+## Estructura
+
+```
+ios/
+  project.yml            Especificación de XcodeGen. El .xcodeproj se genera en CI.
+  App/                   Punto de entrada de la app.
+  Packages/
+    STCore/              Lógica en Swift puro. Compila y se testea también en Windows y Linux.
+    STPlatform/          Lo que necesita frameworks de Apple sin ser interfaz: llavero, red.
+    STUI/                Interfaz en SwiftUI.
+codemagic.yaml           (en la raíz del repositorio) Workflow de compilación.
+```
+
+La regla que sostiene el proyecto: **la lógica vive en `STCore` y no importa ningún framework de Apple.** Así se puede compilar y probar sin Mac. Si algo necesita `URLSession`, `Security` o SwiftUI, va en `STPlatform` o `STUI`.
+
+## Compilar
+
+No hace falta Mac ni instalar Swift en el PC. Hay dos automatizaciones:
+
+**GitHub Actions** (`.github/workflows/ios-core-tests.yml`) compila y testea `STCore` en Linux en cada push que lo toque. Es la comprobación rápida de la lógica y la prueba de que el núcleo no depende de frameworks de Apple.
+
+**Codemagic** (`codemagic.yaml`, workflow `ios-unsigned`) se lanza con cada push a `ios-native` que toque `ios/` o `codemagic.yaml`, y:
+
+1. ejecuta los tests de `STCore`,
+2. genera el proyecto con XcodeGen,
+3. compila un archivo sin firmar,
+4. publica `SillyTavern-unsigned.ipa` como artefacto.
+
+Si la compilación falla, el paso imprime primero las líneas `error:` y el log completo queda como artefacto (`xcodebuild.log`).
+
+Los workflows del repositorio original de SillyTavern (publicación de Docker y npm, gestión de issues y PR) se eliminaron de esta rama: en una copia privada solo fallarían a diario por falta de sus credenciales.
+
+## Instalar
+
+Descarga la IPA de Codemagic e instálala con Sideloadly usando tu Apple ID. Con un Apple ID gratuito la app caduca a los 7 días; reinstalar encima con el mismo Apple ID y el mismo identificador de paquete conserva los datos.
+
+## Tests del núcleo en local
+
+Con el toolchain de Swift instalado (Windows, Linux o macOS):
+
+```bash
+swift test --package-path ios/Packages/STCore
+```
