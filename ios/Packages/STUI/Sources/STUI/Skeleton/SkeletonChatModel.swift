@@ -118,7 +118,7 @@ public final class SkeletonChatModel {
                         pending.reasoning += delta.reasoning
                     }
                     let now = ContinuousClock.now
-                    if now - lastFlush >= .milliseconds(33) {
+                    if lastFlush.duration(to: now) >= .milliseconds(33) {
                         self?.append(pending, to: replyID)
                         pending = ChatStreamDelta()
                         lastFlush = now
