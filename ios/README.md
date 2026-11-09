@@ -41,7 +41,7 @@ La regla que sostiene el proyecto: **la lógica vive en `STCore` y no importa ni
 
 No hace falta Mac ni instalar Swift en el PC. Hay dos automatizaciones:
 
-**GitHub Actions** (`.github/workflows/ios-core-tests.yml`) compila y testea `STCore` en Linux en cada push que lo toque. Es la comprobación rápida de la lógica y la prueba de que el núcleo no depende de frameworks de Apple.
+**GitHub Actions** (`.github/workflows/ios-core-tests.yml`) compila y testea `STCore` en Linux en cada push que lo toque. Es la comprobación rápida de la lógica y la prueba de que el núcleo no depende de frameworks de Apple. **Ahora mismo está desactivado en el repositorio**, porque la cuenta tiene Actions bloqueado por un aviso de facturación. Cuando se resuelva, se reactiva en Settings → Actions → General.
 
 **Codemagic** (`codemagic.yaml`, workflow `ios-unsigned`) se lanza con cada push a `ios-native` que toque `ios/` o `codemagic.yaml`, y:
 
