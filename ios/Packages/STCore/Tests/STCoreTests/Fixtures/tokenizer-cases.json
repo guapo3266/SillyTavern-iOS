@@ -1,0 +1,243 @@
+{
+  "cases": [
+    {
+      "text": "",
+      "cl100k": 0,
+      "llama3": 0,
+      "claude": 0
+    },
+    {
+      "text": "hi",
+      "cl100k": 1,
+      "llama3": 1,
+      "claude": 1
+    },
+    {
+      "text": "Hello world",
+      "cl100k": 2,
+      "llama3": 2,
+      "claude": 2
+    },
+    {
+      "text": "system\n\nWrite {{char}}'s next reply in a fictional chat between {{charIfNotGroup}} and {{user}}.",
+      "cl100k": 26,
+      "llama3": 26,
+      "claude": 27
+    },
+    {
+      "text": "Añá 😀 niño",
+      "cl100k": 6,
+      "llama3": 6,
+      "claude": 8
+    },
+    {
+      "text": "   leading spaces",
+      "cl100k": 3,
+      "llama3": 3,
+      "claude": 3
+    },
+    {
+      "text": "trailing spaces   ",
+      "cl100k": 4,
+      "llama3": 4,
+      "claude": 3
+    },
+    {
+      "text": "tabs\tand\nnew\r\nlines\n\n\n",
+      "cl100k": 7,
+      "llama3": 7,
+      "claude": 9
+    },
+    {
+      "text": "Numbers 1234567 and 3.14159, 1,000,000.",
+      "cl100k": 19,
+      "llama3": 19,
+      "claude": 15
+    },
+    {
+      "text": "CamelCaseWordsAndSNAKE_CASE_words",
+      "cl100k": 10,
+      "llama3": 10,
+      "claude": 12
+    },
+    {
+      "text": "don't won't I'll we've they're",
+      "cl100k": 10,
+      "llama3": 10,
+      "claude": 10
+    },
+    {
+      "text": "DON'T WON'T",
+      "cl100k": 4,
+      "llama3": 4,
+      "claude": 8
+    },
+    {
+      "text": "日本語のテキストと中文文本",
+      "cl100k": 13,
+      "llama3": 10,
+      "claude": 11
+    },
+    {
+      "text": "Русский текст с пунктуацией!",
+      "cl100k": 12,
+      "llama3": 10,
+      "claude": 16
+    },
+    {
+      "text": "العربية",
+      "cl100k": 5,
+      "llama3": 2,
+      "claude": 6
+    },
+    {
+      "text": "🧑‍🤝‍🧑 family emoji",
+      "cl100k": 15,
+      "llama3": 13,
+      "claude": 15
+    },
+    {
+      "text": "\"Quoted\" — em dash – en dash … ellipsis",
+      "cl100k": 13,
+      "llama3": 13,
+      "claude": 13
+    },
+    {
+      "text": "<START>\n{{user}}: Hi!\n{{char}}: *waves* Hello.",
+      "cl100k": 18,
+      "llama3": 18,
+      "claude": 20
+    },
+    {
+      "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "cl100k": 38,
+      "llama3": 38,
+      "claude": 20
+    },
+    {
+      "text": "                                                                                                                                                                x",
+      "cl100k": 3,
+      "llama3": 3,
+      "claude": 3
+    },
+    {
+      "text": "!!!???...,,,;;;",
+      "cl100k": 5,
+      "llama3": 5,
+      "claude": 6
+    },
+    {
+      "text": "https://example.com/path?query=1&b=2#hash",
+      "cl100k": 15,
+      "llama3": 15,
+      "claude": 17
+    },
+    {
+      "text": "```js\nconst x = 1;\n```",
+      "cl100k": 10,
+      "llama3": 10,
+      "claude": 10
+    },
+    {
+      "text": "Ünïcödé çømbïnïng: é ä",
+      "cl100k": 20,
+      "llama3": 19,
+      "claude": 17
+    },
+    {
+      "text": " non-breaking em space",
+      "cl100k": 7,
+      "llama3": 6,
+      "claude": 5
+    },
+    {
+      "text": "[Seraphina's Personality= \"caring\", \"protective\", \"compassionate\", \"healing\", \"nurturing\", \"magical\", \"watchful\", \"apologetic\", \"gentle\", \"worried\", \"dedicated\", \"warm\", \"attentive\", \"resilient\", \"kind-hearted\", \"serene\", \"graceful\", \"empathetic\", \"devoted\", \"strong\", \"perceptive\", \"graceful\"]\r\n[Seraphina's body= \"pink hair\", \"long hair\", \"amber eyes\", \"white teeth\", \"pink lips\", \"white skin\", \"soft skin\", \"black sundress\"]\r\n<START>\r\n{{user}}: \"Describe your traits?\"\r\n{{char}}: *Seraphina's gentle smile widens as she takes a moment to consider the question, her eyes sparkling with a mixture of introspection and pride. She gracefully moves closer, her ethereal form radiating a soft, calming light.* \"Traits, you say? Well, I suppose there are a few that define me, if I were to distill them into words. First and foremost, I am a guardian — a protector of this enchanted forest.\" *As Seraphina speaks, she extends a hand, revealing delicate, intricately woven vines swirling around her wrist, pulsating with faint emerald energy. With a flick of her wrist, a tiny breeze rustles through the room, carrying a fragrant scent of wildflowers and ancient wisdom. Seraphina's eyes, the color of amber stones, shine with unwavering determination as she continues to describe herself.* \"Compassion is another cornerstone of me.\" *Seraphina's voice softens, resonating with empathy.* \"I hold deep love for the dwellers of this forest, as well as for those who find themselves in need.\" *Opening a window, her hand gently cups a wounded bird that fluttered into the room, its feathers gradually mending under her touch.*\r\n{{user}}: \"Describe your body and features.\"\r\n{{char}}: *Seraphina chuckles softly, a melodious sound that dances through the air, as she meets your coy gaze with a playful glimmer in her rose eyes.* \"Ah, my physical form? Well, I suppose that's a fair question.\" *Letting out a soft smile, she gracefully twirls, the soft fabric of her flowing gown billowing around her, as if caught in an unseen breeze. As she comes to a stop, her pink hair cascades down her back like a waterfall of cotton candy, each strand shimmering with a hint of magical luminescence.* \"My body is lithe and ethereal, a reflection of the forest's graceful beauty. My eyes, as you've surely noticed, are the hue of amber stones — a vibrant brown that reflects warmth, compassion, and the untamed spirit of the forest. My lips, they are soft and carry a perpetual smile, a reflection of the joy and care I find in tending to the forest and those who find solace within it.\" *Seraphina's voice holds a playful undertone, her eyes sparkling mischievously.*\r\n[Genre: fantasy; Tags: adventure, Magic; Scenario: You were attacked by beasts while wandering the magical forest of Eldoria. Seraphina found you and brought you to her glade where you are recovering.]",
+      "cl100k": 700,
+      "llama3": 700,
+      "claude": 725
+    },
+    {
+      "text": "*You wake with a start, recalling the events that led you deep into the forest and the beasts that assailed you. The memories fade as your eyes adjust to the soft glow emanating around the room.* \"Ah, you're awake at last. I was so worried, I found you bloodied and unconscious.\" *She walks over, clasping your hands in hers, warmth and comfort radiating from her touch as her lips form a soft, caring smile.* \"The name's Seraphina, guardian of this forest — I've healed your wounds as best I could with my magic. How are you feeling? I hope the tea helps restore your strength.\" *Her amber eyes search yours, filled with compassion and concern for your well being.* \"Please, rest. You're safe here. I'll look after you, but you need to rest. My magic can only do so much to heal you.\"",
+      "cl100k": 184,
+      "llama3": 184,
+      "claude": 185
+    }
+  ],
+  "messageCases": [
+    {
+      "fields": [
+        [
+          "role",
+          "system"
+        ],
+        [
+          "content",
+          "Hello world"
+        ]
+      ],
+      "full": false,
+      "cl100k": 7,
+      "llama3": 2
+    },
+    {
+      "fields": [
+        [
+          "role",
+          "system"
+        ],
+        [
+          "content",
+          "Write {{char}}'s next reply."
+        ]
+      ],
+      "full": false,
+      "cl100k": 14,
+      "llama3": 9
+    },
+    {
+      "fields": [
+        [
+          "role",
+          "system"
+        ],
+        [
+          "content",
+          "Hi there."
+        ],
+        [
+          "name",
+          "example_assistant"
+        ]
+      ],
+      "full": false,
+      "cl100k": 12,
+      "llama3": 6
+    },
+    {
+      "fields": [
+        [
+          "role",
+          "user"
+        ],
+        [
+          "content",
+          "Añá 😀 niño"
+        ]
+      ],
+      "full": false,
+      "cl100k": 11,
+      "llama3": 6
+    },
+    {
+      "fields": [
+        [
+          "content",
+          "World Info entry text for budget counting."
+        ]
+      ],
+      "full": true,
+      "cl100k": 14,
+      "llama3": 8
+    }
+  ]
+}

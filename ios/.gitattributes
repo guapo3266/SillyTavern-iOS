@@ -1,0 +1,2 @@
+# Tokenizer tables are binary; never convert line endings in them.
+*.stbpe binary

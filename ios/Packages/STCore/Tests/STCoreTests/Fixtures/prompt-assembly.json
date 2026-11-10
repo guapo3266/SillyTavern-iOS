@@ -1,0 +1,5550 @@
+{
+  "scenarios": [
+    {
+      "name": "default prompt order",
+      "oai": {
+        "openai_max_context": 4095,
+        "openai_max_tokens": 300,
+        "prompts": [
+          {
+            "name": "Main Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "Write {{char}}'s next reply in a fictional chat between {{charIfNotGroup}} and {{user}}.",
+            "identifier": "main"
+          },
+          {
+            "name": "Auxiliary Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "nsfw"
+          },
+          {
+            "identifier": "dialogueExamples",
+            "name": "Chat Examples",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "name": "Post-History Instructions",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "jailbreak"
+          },
+          {
+            "identifier": "chatHistory",
+            "name": "Chat History",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoAfter",
+            "name": "World Info (after)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoBefore",
+            "name": "World Info (before)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "enhanceDefinitions",
+            "role": "system",
+            "name": "Enhance Definitions",
+            "content": "If you have more knowledge of {{char}}, add to the character's lore and personality to enhance them but keep the Character Sheet's definitions absolute.",
+            "system_prompt": true,
+            "marker": false
+          },
+          {
+            "identifier": "charDescription",
+            "name": "Char Description",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "charPersonality",
+            "name": "Char Personality",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "scenario",
+            "name": "Scenario",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "personaDescription",
+            "name": "Persona Description",
+            "system_prompt": true,
+            "marker": true
+          }
+        ],
+        "prompt_order": [],
+        "send_if_empty": "",
+        "impersonation_prompt": "[Write your next reply from the point of view of {{user}}.]",
+        "new_chat_prompt": "[Start a new Chat]",
+        "new_group_chat_prompt": "[Start a new group chat. Group members: {{group}}]",
+        "new_example_chat_prompt": "[Example Chat]",
+        "continue_nudge_prompt": "[Continue your last message without repeating its original content.]",
+        "wi_format": "{0}",
+        "scenario_format": "{{scenario}}",
+        "personality_format": "{{personality}}",
+        "group_nudge_prompt": "[Write the next reply only as {{char}}.]",
+        "names_behavior": 0,
+        "squash_system_messages": false,
+        "continue_prefill": false,
+        "assistant_prefill": "",
+        "chat_completion_source": "deepseek",
+        "deepseek_model": "deepseek-v4-flash",
+        "media_inlining": false
+      },
+      "powerUser": {
+        "pin_examples": false,
+        "persona_description": "",
+        "persona_description_position": 0,
+        "console_log_prompts": false,
+        "media_display": "list"
+      },
+      "group": false,
+      "groupMembers": [],
+      "name1": "Alex",
+      "name2": "Seraphina",
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex",
+        "charIfNotGroup": "Seraphina",
+        "group": "Seraphina",
+        "scenario": "A quiet forest glade.",
+        "personality": "Kind and protective."
+      },
+      "extensionPrompts": [],
+      "chat": [
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "*Seraphina smiles.* Welcome, traveler.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Hi! Where am I?",
+          "extra": {}
+        },
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "You are in my glade.\r\nRest here.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Thank you, {{char}}.",
+          "extra": {}
+        }
+      ],
+      "mesExamples": [
+        "<START>\nAlex: Hello?\nSeraphina: *waves* Hi there.\nAlex: Nice to meet you.",
+        "<start>\nSeraphina: Stay safe.\nAlex: I will."
+      ],
+      "input": {
+        "charDescription": "Seraphina is a forest guardian.",
+        "charPersonality": "Kind and protective.",
+        "scenario": "A quiet forest glade.",
+        "worldInfoBefore": "The glade is enchanted.",
+        "worldInfoAfter": "Wolves roam at night.",
+        "bias": "",
+        "type": "normal",
+        "quietPrompt": "",
+        "cyclePrompt": "",
+        "systemPromptOverride": "",
+        "jailbreakPromptOverride": ""
+      },
+      "dryRun": false,
+      "expected": [
+        {
+          "role": "system",
+          "content": "Write Seraphina's next reply in a fictional chat between Seraphina and Alex."
+        },
+        {
+          "role": "system",
+          "content": "The glade is enchanted."
+        },
+        {
+          "role": "system",
+          "content": "Seraphina is a forest guardian."
+        },
+        {
+          "role": "system",
+          "content": "Kind and protective."
+        },
+        {
+          "role": "system",
+          "content": "A quiet forest glade."
+        },
+        {
+          "role": "system",
+          "content": "Wolves roam at night."
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Hello?",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "*waves* Hi there.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "Nice to meet you.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Stay safe.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "I will.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "*Seraphina smiles.* Welcome, traveler."
+        },
+        {
+          "role": "user",
+          "content": "Hi! Where am I?"
+        },
+        {
+          "role": "assistant",
+          "content": "You are in my glade.\nRest here."
+        },
+        {
+          "role": "user",
+          "content": "Thank you, Seraphina."
+        }
+      ],
+      "budgetError": false
+    },
+    {
+      "name": "tight budget drops old messages and examples",
+      "oai": {
+        "openai_max_context": 380,
+        "openai_max_tokens": 200,
+        "prompts": [
+          {
+            "name": "Main Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "Write {{char}}'s next reply in a fictional chat between {{charIfNotGroup}} and {{user}}.",
+            "identifier": "main"
+          },
+          {
+            "name": "Auxiliary Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "nsfw"
+          },
+          {
+            "identifier": "dialogueExamples",
+            "name": "Chat Examples",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "name": "Post-History Instructions",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "jailbreak"
+          },
+          {
+            "identifier": "chatHistory",
+            "name": "Chat History",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoAfter",
+            "name": "World Info (after)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoBefore",
+            "name": "World Info (before)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "enhanceDefinitions",
+            "role": "system",
+            "name": "Enhance Definitions",
+            "content": "If you have more knowledge of {{char}}, add to the character's lore and personality to enhance them but keep the Character Sheet's definitions absolute.",
+            "system_prompt": true,
+            "marker": false
+          },
+          {
+            "identifier": "charDescription",
+            "name": "Char Description",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "charPersonality",
+            "name": "Char Personality",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "scenario",
+            "name": "Scenario",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "personaDescription",
+            "name": "Persona Description",
+            "system_prompt": true,
+            "marker": true
+          }
+        ],
+        "prompt_order": [],
+        "send_if_empty": "",
+        "impersonation_prompt": "[Write your next reply from the point of view of {{user}}.]",
+        "new_chat_prompt": "[Start a new Chat]",
+        "new_group_chat_prompt": "[Start a new group chat. Group members: {{group}}]",
+        "new_example_chat_prompt": "[Example Chat]",
+        "continue_nudge_prompt": "[Continue your last message without repeating its original content.]",
+        "wi_format": "{0}",
+        "scenario_format": "{{scenario}}",
+        "personality_format": "{{personality}}",
+        "group_nudge_prompt": "[Write the next reply only as {{char}}.]",
+        "names_behavior": 0,
+        "squash_system_messages": false,
+        "continue_prefill": false,
+        "assistant_prefill": "",
+        "chat_completion_source": "deepseek",
+        "deepseek_model": "deepseek-v4-flash",
+        "media_inlining": false
+      },
+      "powerUser": {
+        "pin_examples": false,
+        "persona_description": "",
+        "persona_description_position": 0,
+        "console_log_prompts": false,
+        "media_display": "list"
+      },
+      "group": false,
+      "groupMembers": [],
+      "name1": "Alex",
+      "name2": "Seraphina",
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex",
+        "charIfNotGroup": "Seraphina",
+        "group": "Seraphina",
+        "scenario": "A quiet forest glade.",
+        "personality": "Kind and protective."
+      },
+      "extensionPrompts": [],
+      "chat": [
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "*Seraphina smiles.* Welcome, traveler.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Hi! Where am I?",
+          "extra": {}
+        },
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "You are in my glade.\r\nRest here.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Thank you, {{char}}.",
+          "extra": {}
+        }
+      ],
+      "mesExamples": [
+        "<START>\nAlex: Hello?\nSeraphina: *waves* Hi there.\nAlex: Nice to meet you.",
+        "<start>\nSeraphina: Stay safe.\nAlex: I will."
+      ],
+      "input": {
+        "charDescription": "Seraphina is a forest guardian.",
+        "charPersonality": "Kind and protective.",
+        "scenario": "A quiet forest glade.",
+        "worldInfoBefore": "The glade is enchanted.",
+        "worldInfoAfter": "Wolves roam at night.",
+        "bias": "",
+        "type": "normal",
+        "quietPrompt": "",
+        "cyclePrompt": "",
+        "systemPromptOverride": "",
+        "jailbreakPromptOverride": ""
+      },
+      "dryRun": false,
+      "expected": [
+        {
+          "role": "system",
+          "content": "Write Seraphina's next reply in a fictional chat between Seraphina and Alex."
+        },
+        {
+          "role": "system",
+          "content": "The glade is enchanted."
+        },
+        {
+          "role": "system",
+          "content": "Seraphina is a forest guardian."
+        },
+        {
+          "role": "system",
+          "content": "Kind and protective."
+        },
+        {
+          "role": "system",
+          "content": "A quiet forest glade."
+        },
+        {
+          "role": "system",
+          "content": "Wolves roam at night."
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Hello?",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "*waves* Hi there.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "Nice to meet you.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Stay safe.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "I will.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "*Seraphina smiles.* Welcome, traveler."
+        },
+        {
+          "role": "user",
+          "content": "Hi! Where am I?"
+        },
+        {
+          "role": "assistant",
+          "content": "You are in my glade.\nRest here."
+        },
+        {
+          "role": "user",
+          "content": "Thank you, Seraphina."
+        }
+      ],
+      "budgetError": false
+    },
+    {
+      "name": "mandatory prompts exceed the budget",
+      "oai": {
+        "openai_max_context": 120,
+        "openai_max_tokens": 100,
+        "prompts": [
+          {
+            "name": "Main Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "Write {{char}}'s next reply in a fictional chat between {{charIfNotGroup}} and {{user}}.",
+            "identifier": "main"
+          },
+          {
+            "name": "Auxiliary Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "nsfw"
+          },
+          {
+            "identifier": "dialogueExamples",
+            "name": "Chat Examples",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "name": "Post-History Instructions",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "jailbreak"
+          },
+          {
+            "identifier": "chatHistory",
+            "name": "Chat History",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoAfter",
+            "name": "World Info (after)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoBefore",
+            "name": "World Info (before)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "enhanceDefinitions",
+            "role": "system",
+            "name": "Enhance Definitions",
+            "content": "If you have more knowledge of {{char}}, add to the character's lore and personality to enhance them but keep the Character Sheet's definitions absolute.",
+            "system_prompt": true,
+            "marker": false
+          },
+          {
+            "identifier": "charDescription",
+            "name": "Char Description",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "charPersonality",
+            "name": "Char Personality",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "scenario",
+            "name": "Scenario",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "personaDescription",
+            "name": "Persona Description",
+            "system_prompt": true,
+            "marker": true
+          }
+        ],
+        "prompt_order": [],
+        "send_if_empty": "",
+        "impersonation_prompt": "[Write your next reply from the point of view of {{user}}.]",
+        "new_chat_prompt": "[Start a new Chat]",
+        "new_group_chat_prompt": "[Start a new group chat. Group members: {{group}}]",
+        "new_example_chat_prompt": "[Example Chat]",
+        "continue_nudge_prompt": "[Continue your last message without repeating its original content.]",
+        "wi_format": "{0}",
+        "scenario_format": "{{scenario}}",
+        "personality_format": "{{personality}}",
+        "group_nudge_prompt": "[Write the next reply only as {{char}}.]",
+        "names_behavior": 0,
+        "squash_system_messages": false,
+        "continue_prefill": false,
+        "assistant_prefill": "",
+        "chat_completion_source": "deepseek",
+        "deepseek_model": "deepseek-v4-flash",
+        "media_inlining": false
+      },
+      "powerUser": {
+        "pin_examples": false,
+        "persona_description": "",
+        "persona_description_position": 0,
+        "console_log_prompts": false,
+        "media_display": "list"
+      },
+      "group": false,
+      "groupMembers": [],
+      "name1": "Alex",
+      "name2": "Seraphina",
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex",
+        "charIfNotGroup": "Seraphina",
+        "group": "Seraphina",
+        "scenario": "A quiet forest glade.",
+        "personality": "Kind and protective."
+      },
+      "extensionPrompts": [],
+      "chat": [
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "*Seraphina smiles.* Welcome, traveler.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Hi! Where am I?",
+          "extra": {}
+        },
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "You are in my glade.\r\nRest here.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Thank you, {{char}}.",
+          "extra": {}
+        }
+      ],
+      "mesExamples": [
+        "<START>\nAlex: Hello?\nSeraphina: *waves* Hi there.\nAlex: Nice to meet you.",
+        "<start>\nSeraphina: Stay safe.\nAlex: I will."
+      ],
+      "input": {
+        "charDescription": "Seraphina is a forest guardian.",
+        "charPersonality": "Kind and protective.",
+        "scenario": "A quiet forest glade.",
+        "worldInfoBefore": "The glade is enchanted.",
+        "worldInfoAfter": "Wolves roam at night.",
+        "bias": "",
+        "type": "normal",
+        "quietPrompt": "",
+        "cyclePrompt": "",
+        "systemPromptOverride": "",
+        "jailbreakPromptOverride": ""
+      },
+      "dryRun": false,
+      "expected": [
+        {
+          "role": "system",
+          "content": "The glade is enchanted."
+        }
+      ],
+      "budgetError": true
+    },
+    {
+      "name": "in-chat extension prompts at depth",
+      "oai": {
+        "openai_max_context": 4095,
+        "openai_max_tokens": 300,
+        "prompts": [
+          {
+            "name": "Main Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "Write {{char}}'s next reply in a fictional chat between {{charIfNotGroup}} and {{user}}.",
+            "identifier": "main"
+          },
+          {
+            "name": "Auxiliary Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "nsfw"
+          },
+          {
+            "identifier": "dialogueExamples",
+            "name": "Chat Examples",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "name": "Post-History Instructions",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "jailbreak"
+          },
+          {
+            "identifier": "chatHistory",
+            "name": "Chat History",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoAfter",
+            "name": "World Info (after)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoBefore",
+            "name": "World Info (before)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "enhanceDefinitions",
+            "role": "system",
+            "name": "Enhance Definitions",
+            "content": "If you have more knowledge of {{char}}, add to the character's lore and personality to enhance them but keep the Character Sheet's definitions absolute.",
+            "system_prompt": true,
+            "marker": false
+          },
+          {
+            "identifier": "charDescription",
+            "name": "Char Description",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "charPersonality",
+            "name": "Char Personality",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "scenario",
+            "name": "Scenario",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "personaDescription",
+            "name": "Persona Description",
+            "system_prompt": true,
+            "marker": true
+          }
+        ],
+        "prompt_order": [],
+        "send_if_empty": "",
+        "impersonation_prompt": "[Write your next reply from the point of view of {{user}}.]",
+        "new_chat_prompt": "[Start a new Chat]",
+        "new_group_chat_prompt": "[Start a new group chat. Group members: {{group}}]",
+        "new_example_chat_prompt": "[Example Chat]",
+        "continue_nudge_prompt": "[Continue your last message without repeating its original content.]",
+        "wi_format": "{0}",
+        "scenario_format": "{{scenario}}",
+        "personality_format": "{{personality}}",
+        "group_nudge_prompt": "[Write the next reply only as {{char}}.]",
+        "names_behavior": 0,
+        "squash_system_messages": false,
+        "continue_prefill": false,
+        "assistant_prefill": "",
+        "chat_completion_source": "deepseek",
+        "deepseek_model": "deepseek-v4-flash",
+        "media_inlining": false
+      },
+      "powerUser": {
+        "pin_examples": false,
+        "persona_description": "",
+        "persona_description_position": 0,
+        "console_log_prompts": false,
+        "media_display": "list"
+      },
+      "group": false,
+      "groupMembers": [],
+      "name1": "Alex",
+      "name2": "Seraphina",
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex",
+        "charIfNotGroup": "Seraphina",
+        "group": "Seraphina",
+        "scenario": "A quiet forest glade.",
+        "personality": "Kind and protective."
+      },
+      "extensionPrompts": [
+        {
+          "key": "2_floating_prompt",
+          "value": "[Author note: keep it short]",
+          "position": 1,
+          "depth": 2,
+          "role": 0
+        },
+        {
+          "key": "DEPTH_PROMPT",
+          "value": "{{char}} is secretly a dragon.",
+          "position": 1,
+          "depth": 0,
+          "role": 0
+        },
+        {
+          "key": "customDepthWI_1_1",
+          "value": "Lore entry for the user.",
+          "position": 1,
+          "depth": 1,
+          "role": 1
+        },
+        {
+          "key": "customDepthWI_1_0",
+          "value": "Lore entry, system.",
+          "position": 1,
+          "depth": 1,
+          "role": 0
+        },
+        {
+          "key": "PERSONA_DESCRIPTION",
+          "value": "Alex is a lost hiker.",
+          "position": 1,
+          "depth": 3,
+          "role": 0
+        },
+        {
+          "key": "customDepthWI_9_2",
+          "value": "Too deep to fit.",
+          "position": 1,
+          "depth": 9,
+          "role": 2
+        }
+      ],
+      "chat": [
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "*Seraphina smiles.* Welcome, traveler.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Hi! Where am I?",
+          "extra": {}
+        },
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "You are in my glade.\r\nRest here.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Thank you, {{char}}.",
+          "extra": {}
+        }
+      ],
+      "mesExamples": [
+        "<START>\nAlex: Hello?\nSeraphina: *waves* Hi there.\nAlex: Nice to meet you.",
+        "<start>\nSeraphina: Stay safe.\nAlex: I will."
+      ],
+      "input": {
+        "charDescription": "Seraphina is a forest guardian.",
+        "charPersonality": "Kind and protective.",
+        "scenario": "A quiet forest glade.",
+        "worldInfoBefore": "The glade is enchanted.",
+        "worldInfoAfter": "Wolves roam at night.",
+        "bias": "",
+        "type": "normal",
+        "quietPrompt": "",
+        "cyclePrompt": "",
+        "systemPromptOverride": "",
+        "jailbreakPromptOverride": ""
+      },
+      "dryRun": false,
+      "expected": [
+        {
+          "role": "system",
+          "content": "Write Seraphina's next reply in a fictional chat between Seraphina and Alex."
+        },
+        {
+          "role": "system",
+          "content": "The glade is enchanted."
+        },
+        {
+          "role": "system",
+          "content": "Seraphina is a forest guardian."
+        },
+        {
+          "role": "system",
+          "content": "Kind and protective."
+        },
+        {
+          "role": "system",
+          "content": "A quiet forest glade."
+        },
+        {
+          "role": "system",
+          "content": "Wolves roam at night."
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Hello?",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "*waves* Hi there.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "Nice to meet you.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Stay safe.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "I will.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "Too deep to fit."
+        },
+        {
+          "role": "assistant",
+          "content": "*Seraphina smiles.* Welcome, traveler."
+        },
+        {
+          "role": "system",
+          "content": "Alex is a lost hiker."
+        },
+        {
+          "role": "user",
+          "content": "Hi! Where am I?"
+        },
+        {
+          "role": "system",
+          "content": "[Author note: keep it short]"
+        },
+        {
+          "role": "assistant",
+          "content": "You are in my glade.\nRest here."
+        },
+        {
+          "role": "user",
+          "content": "Lore entry for the user."
+        },
+        {
+          "role": "system",
+          "content": "Lore entry, system."
+        },
+        {
+          "role": "user",
+          "content": "Thank you, Seraphina."
+        },
+        {
+          "role": "system",
+          "content": "Seraphina is secretly a dragon."
+        }
+      ],
+      "budgetError": false
+    },
+    {
+      "name": "custom prompts, absolute prompts and toggles",
+      "oai": {
+        "openai_max_context": 4095,
+        "openai_max_tokens": 300,
+        "prompts": [
+          {
+            "name": "Main Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "Write {{char}}'s next reply in a fictional chat between {{charIfNotGroup}} and {{user}}.",
+            "identifier": "main"
+          },
+          {
+            "name": "Auxiliary Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "Mature themes are allowed.",
+            "identifier": "nsfw"
+          },
+          {
+            "identifier": "dialogueExamples",
+            "name": "Chat Examples",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "name": "Post-History Instructions",
+            "system_prompt": true,
+            "role": "system",
+            "content": "Stay in character as {{char}}.",
+            "identifier": "jailbreak"
+          },
+          {
+            "identifier": "chatHistory",
+            "name": "Chat History",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoAfter",
+            "name": "World Info (after)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoBefore",
+            "name": "World Info (before)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "enhanceDefinitions",
+            "role": "system",
+            "name": "Enhance Definitions",
+            "content": "If you have more knowledge of {{char}}, add to the character's lore and personality to enhance them but keep the Character Sheet's definitions absolute.",
+            "system_prompt": true,
+            "marker": false
+          },
+          {
+            "identifier": "charDescription",
+            "name": "Char Description",
+            "system_prompt": true,
+            "marker": true,
+            "injection_position": 1,
+            "injection_depth": 3,
+            "role": "user"
+          },
+          {
+            "identifier": "charPersonality",
+            "name": "Char Personality",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "scenario",
+            "name": "Scenario",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "personaDescription",
+            "name": "Persona Description",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "custom-relative",
+            "name": "Style",
+            "role": "system",
+            "content": "Write vivid prose.",
+            "system_prompt": false,
+            "marker": false
+          },
+          {
+            "identifier": "custom-depth",
+            "name": "Reminder",
+            "role": "user",
+            "content": "(Reminder for {{user}})",
+            "system_prompt": false,
+            "marker": false,
+            "injection_position": 1,
+            "injection_depth": 1,
+            "injection_order": 50
+          },
+          {
+            "identifier": "custom-depth-high",
+            "name": "Priority",
+            "role": "system",
+            "content": "High priority note.",
+            "system_prompt": false,
+            "marker": false,
+            "injection_position": 1,
+            "injection_depth": 1,
+            "injection_order": 200
+          },
+          {
+            "identifier": "impersonate-only",
+            "name": "Only on impersonate",
+            "role": "system",
+            "content": "Impersonation hint.",
+            "system_prompt": false,
+            "injection_trigger": [
+              "impersonate"
+            ]
+          }
+        ],
+        "prompt_order": [
+          {
+            "character_id": 100001,
+            "order": [
+              {
+                "identifier": "main",
+                "enabled": true
+              },
+              {
+                "identifier": "worldInfoBefore",
+                "enabled": true
+              },
+              {
+                "identifier": "custom-relative",
+                "enabled": true
+              },
+              {
+                "identifier": "custom-depth",
+                "enabled": true
+              },
+              {
+                "identifier": "custom-depth-high",
+                "enabled": true
+              },
+              {
+                "identifier": "impersonate-only",
+                "enabled": true
+              },
+              {
+                "identifier": "personaDescription",
+                "enabled": true
+              },
+              {
+                "identifier": "charDescription",
+                "enabled": true
+              },
+              {
+                "identifier": "charPersonality",
+                "enabled": true
+              },
+              {
+                "identifier": "scenario",
+                "enabled": true
+              },
+              {
+                "identifier": "enhanceDefinitions",
+                "enabled": true
+              },
+              {
+                "identifier": "nsfw",
+                "enabled": true
+              },
+              {
+                "identifier": "worldInfoAfter",
+                "enabled": false
+              },
+              {
+                "identifier": "dialogueExamples",
+                "enabled": true
+              },
+              {
+                "identifier": "chatHistory",
+                "enabled": true
+              },
+              {
+                "identifier": "jailbreak",
+                "enabled": true
+              }
+            ]
+          }
+        ],
+        "send_if_empty": "",
+        "impersonation_prompt": "[Write your next reply from the point of view of {{user}}.]",
+        "new_chat_prompt": "[Start a new Chat]",
+        "new_group_chat_prompt": "[Start a new group chat. Group members: {{group}}]",
+        "new_example_chat_prompt": "[Example Chat]",
+        "continue_nudge_prompt": "[Continue your last message without repeating its original content.]",
+        "wi_format": "{0}",
+        "scenario_format": "{{scenario}}",
+        "personality_format": "{{personality}}",
+        "group_nudge_prompt": "[Write the next reply only as {{char}}.]",
+        "names_behavior": 0,
+        "squash_system_messages": false,
+        "continue_prefill": false,
+        "assistant_prefill": "",
+        "chat_completion_source": "deepseek",
+        "deepseek_model": "deepseek-v4-flash",
+        "media_inlining": false
+      },
+      "powerUser": {
+        "pin_examples": false,
+        "persona_description": "",
+        "persona_description_position": 0,
+        "console_log_prompts": false,
+        "media_display": "list"
+      },
+      "group": false,
+      "groupMembers": [],
+      "name1": "Alex",
+      "name2": "Seraphina",
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex",
+        "charIfNotGroup": "Seraphina",
+        "group": "Seraphina",
+        "scenario": "A quiet forest glade.",
+        "personality": "Kind and protective."
+      },
+      "extensionPrompts": [
+        {
+          "key": "2_floating_prompt",
+          "value": "Same depth as the reminder.",
+          "position": 1,
+          "depth": 1,
+          "role": 1
+        }
+      ],
+      "chat": [
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "*Seraphina smiles.* Welcome, traveler.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Hi! Where am I?",
+          "extra": {}
+        },
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "You are in my glade.\r\nRest here.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Thank you, {{char}}.",
+          "extra": {}
+        }
+      ],
+      "mesExamples": [
+        "<START>\nAlex: Hello?\nSeraphina: *waves* Hi there.\nAlex: Nice to meet you.",
+        "<start>\nSeraphina: Stay safe.\nAlex: I will."
+      ],
+      "input": {
+        "charDescription": "Seraphina is a forest guardian.",
+        "charPersonality": "Kind and protective.",
+        "scenario": "A quiet forest glade.",
+        "worldInfoBefore": "The glade is enchanted.",
+        "worldInfoAfter": "Wolves roam at night.",
+        "bias": "",
+        "type": "normal",
+        "quietPrompt": "",
+        "cyclePrompt": "",
+        "systemPromptOverride": "",
+        "jailbreakPromptOverride": ""
+      },
+      "dryRun": false,
+      "expected": [
+        {
+          "role": "system",
+          "content": "Write Seraphina's next reply in a fictional chat between Seraphina and Alex."
+        },
+        {
+          "role": "system",
+          "content": "The glade is enchanted."
+        },
+        {
+          "role": "system",
+          "content": "Write vivid prose."
+        },
+        {
+          "role": "system",
+          "content": "Kind and protective."
+        },
+        {
+          "role": "system",
+          "content": "A quiet forest glade."
+        },
+        {
+          "role": "system",
+          "content": "If you have more knowledge of Seraphina, add to the character's lore and personality to enhance them but keep the Character Sheet's definitions absolute."
+        },
+        {
+          "role": "system",
+          "content": "Mature themes are allowed."
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Hello?",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "*waves* Hi there.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "Nice to meet you.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Stay safe.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "I will.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "*Seraphina smiles.* Welcome, traveler."
+        },
+        {
+          "role": "user",
+          "content": "Seraphina is a forest guardian."
+        },
+        {
+          "role": "user",
+          "content": "Hi! Where am I?"
+        },
+        {
+          "role": "assistant",
+          "content": "You are in my glade.\nRest here."
+        },
+        {
+          "role": "user",
+          "content": "(Reminder for Alex)"
+        },
+        {
+          "role": "user",
+          "content": "Same depth as the reminder."
+        },
+        {
+          "role": "system",
+          "content": "High priority note."
+        },
+        {
+          "role": "user",
+          "content": "Thank you, Seraphina."
+        },
+        {
+          "role": "system",
+          "content": "Stay in character as Seraphina."
+        }
+      ],
+      "budgetError": false
+    },
+    {
+      "name": "relative extension prompts attach to main",
+      "oai": {
+        "openai_max_context": 4095,
+        "openai_max_tokens": 300,
+        "prompts": [
+          {
+            "name": "Main Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "Write {{char}}'s next reply in a fictional chat between {{charIfNotGroup}} and {{user}}.",
+            "identifier": "main"
+          },
+          {
+            "name": "Auxiliary Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "nsfw"
+          },
+          {
+            "identifier": "dialogueExamples",
+            "name": "Chat Examples",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "name": "Post-History Instructions",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "jailbreak"
+          },
+          {
+            "identifier": "chatHistory",
+            "name": "Chat History",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoAfter",
+            "name": "World Info (after)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoBefore",
+            "name": "World Info (before)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "enhanceDefinitions",
+            "role": "system",
+            "name": "Enhance Definitions",
+            "content": "If you have more knowledge of {{char}}, add to the character's lore and personality to enhance them but keep the Character Sheet's definitions absolute.",
+            "system_prompt": true,
+            "marker": false
+          },
+          {
+            "identifier": "charDescription",
+            "name": "Char Description",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "charPersonality",
+            "name": "Char Personality",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "scenario",
+            "name": "Scenario",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "personaDescription",
+            "name": "Persona Description",
+            "system_prompt": true,
+            "marker": true
+          }
+        ],
+        "prompt_order": [],
+        "send_if_empty": "",
+        "impersonation_prompt": "[Write your next reply from the point of view of {{user}}.]",
+        "new_chat_prompt": "[Start a new Chat]",
+        "new_group_chat_prompt": "[Start a new group chat. Group members: {{group}}]",
+        "new_example_chat_prompt": "[Example Chat]",
+        "continue_nudge_prompt": "[Continue your last message without repeating its original content.]",
+        "wi_format": "{0}",
+        "scenario_format": "{{scenario}}",
+        "personality_format": "{{personality}}",
+        "group_nudge_prompt": "[Write the next reply only as {{char}}.]",
+        "names_behavior": 0,
+        "squash_system_messages": false,
+        "continue_prefill": false,
+        "assistant_prefill": "",
+        "chat_completion_source": "deepseek",
+        "deepseek_model": "deepseek-v4-flash",
+        "media_inlining": false
+      },
+      "powerUser": {
+        "pin_examples": false,
+        "persona_description": "",
+        "persona_description_position": 0,
+        "console_log_prompts": false,
+        "media_display": "list"
+      },
+      "group": false,
+      "groupMembers": [],
+      "name1": "Alex",
+      "name2": "Seraphina",
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex",
+        "charIfNotGroup": "Seraphina",
+        "group": "Seraphina",
+        "scenario": "A quiet forest glade.",
+        "personality": "Kind and protective."
+      },
+      "extensionPrompts": [
+        {
+          "key": "2_floating_prompt",
+          "value": "Author note before.",
+          "position": 2,
+          "depth": 4,
+          "role": 0
+        },
+        {
+          "key": "1_memory",
+          "value": "Summary: they met.",
+          "position": 0,
+          "depth": 2,
+          "role": 0
+        },
+        {
+          "key": "my-extension!",
+          "value": "Extension text.",
+          "position": 0,
+          "depth": 0,
+          "role": 1
+        },
+        {
+          "key": "ignored-none",
+          "value": "Not used.",
+          "position": -1,
+          "depth": 0,
+          "role": 0
+        }
+      ],
+      "chat": [
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "*Seraphina smiles.* Welcome, traveler.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Hi! Where am I?",
+          "extra": {}
+        },
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "You are in my glade.\r\nRest here.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Thank you, {{char}}.",
+          "extra": {}
+        }
+      ],
+      "mesExamples": [
+        "<START>\nAlex: Hello?\nSeraphina: *waves* Hi there.\nAlex: Nice to meet you.",
+        "<start>\nSeraphina: Stay safe.\nAlex: I will."
+      ],
+      "input": {
+        "charDescription": "Seraphina is a forest guardian.",
+        "charPersonality": "Kind and protective.",
+        "scenario": "A quiet forest glade.",
+        "worldInfoBefore": "The glade is enchanted.",
+        "worldInfoAfter": "Wolves roam at night.",
+        "bias": "",
+        "type": "normal",
+        "quietPrompt": "",
+        "cyclePrompt": "",
+        "systemPromptOverride": "",
+        "jailbreakPromptOverride": ""
+      },
+      "dryRun": false,
+      "expected": [
+        {
+          "role": "system",
+          "content": "Author note before."
+        },
+        {
+          "role": "system",
+          "content": "Write Seraphina's next reply in a fictional chat between Seraphina and Alex."
+        },
+        {
+          "role": "system",
+          "content": "Summary: they met."
+        },
+        {
+          "role": "user",
+          "content": "Extension text."
+        },
+        {
+          "role": "system",
+          "content": "The glade is enchanted."
+        },
+        {
+          "role": "system",
+          "content": "Seraphina is a forest guardian."
+        },
+        {
+          "role": "system",
+          "content": "Kind and protective."
+        },
+        {
+          "role": "system",
+          "content": "A quiet forest glade."
+        },
+        {
+          "role": "system",
+          "content": "Wolves roam at night."
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Hello?",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "*waves* Hi there.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "Nice to meet you.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Stay safe.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "I will.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "*Seraphina smiles.* Welcome, traveler."
+        },
+        {
+          "role": "user",
+          "content": "Hi! Where am I?"
+        },
+        {
+          "role": "assistant",
+          "content": "You are in my glade.\nRest here."
+        },
+        {
+          "role": "user",
+          "content": "Thank you, Seraphina."
+        }
+      ],
+      "budgetError": false
+    },
+    {
+      "name": "relative extension prompts with an in-chat main prompt",
+      "oai": {
+        "openai_max_context": 4095,
+        "openai_max_tokens": 300,
+        "prompts": [
+          {
+            "name": "Main Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "Write {{char}}'s next reply in a fictional chat between {{charIfNotGroup}} and {{user}}.",
+            "identifier": "main",
+            "injection_position": 1,
+            "injection_depth": 2,
+            "injection_order": 100
+          },
+          {
+            "name": "Auxiliary Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "nsfw"
+          },
+          {
+            "identifier": "dialogueExamples",
+            "name": "Chat Examples",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "name": "Post-History Instructions",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "jailbreak"
+          },
+          {
+            "identifier": "chatHistory",
+            "name": "Chat History",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoAfter",
+            "name": "World Info (after)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoBefore",
+            "name": "World Info (before)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "enhanceDefinitions",
+            "role": "system",
+            "name": "Enhance Definitions",
+            "content": "If you have more knowledge of {{char}}, add to the character's lore and personality to enhance them but keep the Character Sheet's definitions absolute.",
+            "system_prompt": true,
+            "marker": false
+          },
+          {
+            "identifier": "charDescription",
+            "name": "Char Description",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "charPersonality",
+            "name": "Char Personality",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "scenario",
+            "name": "Scenario",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "personaDescription",
+            "name": "Persona Description",
+            "system_prompt": true,
+            "marker": true
+          }
+        ],
+        "prompt_order": [],
+        "send_if_empty": "",
+        "impersonation_prompt": "[Write your next reply from the point of view of {{user}}.]",
+        "new_chat_prompt": "[Start a new Chat]",
+        "new_group_chat_prompt": "[Start a new group chat. Group members: {{group}}]",
+        "new_example_chat_prompt": "[Example Chat]",
+        "continue_nudge_prompt": "[Continue your last message without repeating its original content.]",
+        "wi_format": "{0}",
+        "scenario_format": "{{scenario}}",
+        "personality_format": "{{personality}}",
+        "group_nudge_prompt": "[Write the next reply only as {{char}}.]",
+        "names_behavior": 0,
+        "squash_system_messages": false,
+        "continue_prefill": false,
+        "assistant_prefill": "",
+        "chat_completion_source": "deepseek",
+        "deepseek_model": "deepseek-v4-flash",
+        "media_inlining": false
+      },
+      "powerUser": {
+        "pin_examples": false,
+        "persona_description": "",
+        "persona_description_position": 0,
+        "console_log_prompts": false,
+        "media_display": "list"
+      },
+      "group": false,
+      "groupMembers": [],
+      "name1": "Alex",
+      "name2": "Seraphina",
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex",
+        "charIfNotGroup": "Seraphina",
+        "group": "Seraphina",
+        "scenario": "A quiet forest glade.",
+        "personality": "Kind and protective."
+      },
+      "extensionPrompts": [
+        {
+          "key": "2_floating_prompt",
+          "value": "Author note before.",
+          "position": 2,
+          "depth": 4,
+          "role": 0
+        },
+        {
+          "key": "1_memory",
+          "value": "Summary after.",
+          "position": 0,
+          "depth": 2,
+          "role": 0
+        }
+      ],
+      "chat": [
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "*Seraphina smiles.* Welcome, traveler.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Hi! Where am I?",
+          "extra": {}
+        },
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "You are in my glade.\r\nRest here.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Thank you, {{char}}.",
+          "extra": {}
+        }
+      ],
+      "mesExamples": [
+        "<START>\nAlex: Hello?\nSeraphina: *waves* Hi there.\nAlex: Nice to meet you.",
+        "<start>\nSeraphina: Stay safe.\nAlex: I will."
+      ],
+      "input": {
+        "charDescription": "Seraphina is a forest guardian.",
+        "charPersonality": "Kind and protective.",
+        "scenario": "A quiet forest glade.",
+        "worldInfoBefore": "The glade is enchanted.",
+        "worldInfoAfter": "Wolves roam at night.",
+        "bias": "",
+        "type": "normal",
+        "quietPrompt": "",
+        "cyclePrompt": "",
+        "systemPromptOverride": "",
+        "jailbreakPromptOverride": ""
+      },
+      "dryRun": false,
+      "expected": [
+        {
+          "role": "system",
+          "content": "The glade is enchanted."
+        },
+        {
+          "role": "system",
+          "content": "Seraphina is a forest guardian."
+        },
+        {
+          "role": "system",
+          "content": "Kind and protective."
+        },
+        {
+          "role": "system",
+          "content": "A quiet forest glade."
+        },
+        {
+          "role": "system",
+          "content": "Wolves roam at night."
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Hello?",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "*waves* Hi there.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "Nice to meet you.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Stay safe.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "I will.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "*Seraphina smiles.* Welcome, traveler."
+        },
+        {
+          "role": "user",
+          "content": "Hi! Where am I?"
+        },
+        {
+          "role": "system",
+          "content": "Author note before.\nWrite Seraphina's next reply in a fictional chat between Seraphina and Alex.\nSummary after."
+        },
+        {
+          "role": "assistant",
+          "content": "You are in my glade.\nRest here."
+        },
+        {
+          "role": "user",
+          "content": "Thank you, Seraphina."
+        }
+      ],
+      "budgetError": false
+    },
+    {
+      "name": "disabled main prompt keeps relative inserts",
+      "oai": {
+        "openai_max_context": 4095,
+        "openai_max_tokens": 300,
+        "prompts": [
+          {
+            "name": "Main Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "Write {{char}}'s next reply in a fictional chat between {{charIfNotGroup}} and {{user}}.",
+            "identifier": "main"
+          },
+          {
+            "name": "Auxiliary Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "nsfw"
+          },
+          {
+            "identifier": "dialogueExamples",
+            "name": "Chat Examples",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "name": "Post-History Instructions",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "jailbreak"
+          },
+          {
+            "identifier": "chatHistory",
+            "name": "Chat History",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoAfter",
+            "name": "World Info (after)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoBefore",
+            "name": "World Info (before)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "enhanceDefinitions",
+            "role": "system",
+            "name": "Enhance Definitions",
+            "content": "If you have more knowledge of {{char}}, add to the character's lore and personality to enhance them but keep the Character Sheet's definitions absolute.",
+            "system_prompt": true,
+            "marker": false
+          },
+          {
+            "identifier": "charDescription",
+            "name": "Char Description",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "charPersonality",
+            "name": "Char Personality",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "scenario",
+            "name": "Scenario",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "personaDescription",
+            "name": "Persona Description",
+            "system_prompt": true,
+            "marker": true
+          }
+        ],
+        "prompt_order": [
+          {
+            "character_id": 100001,
+            "order": [
+              {
+                "identifier": "main",
+                "enabled": false
+              },
+              {
+                "identifier": "worldInfoBefore",
+                "enabled": true
+              },
+              {
+                "identifier": "personaDescription",
+                "enabled": true
+              },
+              {
+                "identifier": "charDescription",
+                "enabled": true
+              },
+              {
+                "identifier": "charPersonality",
+                "enabled": true
+              },
+              {
+                "identifier": "scenario",
+                "enabled": true
+              },
+              {
+                "identifier": "enhanceDefinitions",
+                "enabled": false
+              },
+              {
+                "identifier": "nsfw",
+                "enabled": true
+              },
+              {
+                "identifier": "worldInfoAfter",
+                "enabled": true
+              },
+              {
+                "identifier": "dialogueExamples",
+                "enabled": true
+              },
+              {
+                "identifier": "chatHistory",
+                "enabled": true
+              },
+              {
+                "identifier": "jailbreak",
+                "enabled": true
+              }
+            ]
+          }
+        ],
+        "send_if_empty": "",
+        "impersonation_prompt": "[Write your next reply from the point of view of {{user}}.]",
+        "new_chat_prompt": "[Start a new Chat]",
+        "new_group_chat_prompt": "[Start a new group chat. Group members: {{group}}]",
+        "new_example_chat_prompt": "[Example Chat]",
+        "continue_nudge_prompt": "[Continue your last message without repeating its original content.]",
+        "wi_format": "{0}",
+        "scenario_format": "{{scenario}}",
+        "personality_format": "{{personality}}",
+        "group_nudge_prompt": "[Write the next reply only as {{char}}.]",
+        "names_behavior": 0,
+        "squash_system_messages": false,
+        "continue_prefill": false,
+        "assistant_prefill": "",
+        "chat_completion_source": "deepseek",
+        "deepseek_model": "deepseek-v4-flash",
+        "media_inlining": false
+      },
+      "powerUser": {
+        "pin_examples": false,
+        "persona_description": "",
+        "persona_description_position": 0,
+        "console_log_prompts": false,
+        "media_display": "list"
+      },
+      "group": false,
+      "groupMembers": [],
+      "name1": "Alex",
+      "name2": "Seraphina",
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex",
+        "charIfNotGroup": "Seraphina",
+        "group": "Seraphina",
+        "scenario": "A quiet forest glade.",
+        "personality": "Kind and protective."
+      },
+      "extensionPrompts": [
+        {
+          "key": "2_floating_prompt",
+          "value": "Author note.",
+          "position": 0,
+          "depth": 4,
+          "role": 0
+        }
+      ],
+      "chat": [
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "*Seraphina smiles.* Welcome, traveler.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Hi! Where am I?",
+          "extra": {}
+        },
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "You are in my glade.\r\nRest here.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Thank you, {{char}}.",
+          "extra": {}
+        }
+      ],
+      "mesExamples": [
+        "<START>\nAlex: Hello?\nSeraphina: *waves* Hi there.\nAlex: Nice to meet you.",
+        "<start>\nSeraphina: Stay safe.\nAlex: I will."
+      ],
+      "input": {
+        "charDescription": "Seraphina is a forest guardian.",
+        "charPersonality": "Kind and protective.",
+        "scenario": "A quiet forest glade.",
+        "worldInfoBefore": "The glade is enchanted.",
+        "worldInfoAfter": "Wolves roam at night.",
+        "bias": "",
+        "type": "normal",
+        "quietPrompt": "",
+        "cyclePrompt": "",
+        "systemPromptOverride": "",
+        "jailbreakPromptOverride": ""
+      },
+      "dryRun": false,
+      "expected": [
+        {
+          "role": "system",
+          "content": "Author note."
+        },
+        {
+          "role": "system",
+          "content": "The glade is enchanted."
+        },
+        {
+          "role": "system",
+          "content": "Seraphina is a forest guardian."
+        },
+        {
+          "role": "system",
+          "content": "Kind and protective."
+        },
+        {
+          "role": "system",
+          "content": "A quiet forest glade."
+        },
+        {
+          "role": "system",
+          "content": "Wolves roam at night."
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Hello?",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "*waves* Hi there.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "Nice to meet you.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Stay safe.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "I will.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "*Seraphina smiles.* Welcome, traveler."
+        },
+        {
+          "role": "user",
+          "content": "Hi! Where am I?"
+        },
+        {
+          "role": "assistant",
+          "content": "You are in my glade.\nRest here."
+        },
+        {
+          "role": "user",
+          "content": "Thank you, Seraphina."
+        }
+      ],
+      "budgetError": false
+    },
+    {
+      "name": "continue with nudge",
+      "oai": {
+        "openai_max_context": 4095,
+        "openai_max_tokens": 300,
+        "prompts": [
+          {
+            "name": "Main Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "Write {{char}}'s next reply in a fictional chat between {{charIfNotGroup}} and {{user}}.",
+            "identifier": "main"
+          },
+          {
+            "name": "Auxiliary Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "nsfw"
+          },
+          {
+            "identifier": "dialogueExamples",
+            "name": "Chat Examples",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "name": "Post-History Instructions",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "jailbreak"
+          },
+          {
+            "identifier": "chatHistory",
+            "name": "Chat History",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoAfter",
+            "name": "World Info (after)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoBefore",
+            "name": "World Info (before)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "enhanceDefinitions",
+            "role": "system",
+            "name": "Enhance Definitions",
+            "content": "If you have more knowledge of {{char}}, add to the character's lore and personality to enhance them but keep the Character Sheet's definitions absolute.",
+            "system_prompt": true,
+            "marker": false
+          },
+          {
+            "identifier": "charDescription",
+            "name": "Char Description",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "charPersonality",
+            "name": "Char Personality",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "scenario",
+            "name": "Scenario",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "personaDescription",
+            "name": "Persona Description",
+            "system_prompt": true,
+            "marker": true
+          }
+        ],
+        "prompt_order": [],
+        "send_if_empty": "",
+        "impersonation_prompt": "[Write your next reply from the point of view of {{user}}.]",
+        "new_chat_prompt": "[Start a new Chat]",
+        "new_group_chat_prompt": "[Start a new group chat. Group members: {{group}}]",
+        "new_example_chat_prompt": "[Example Chat]",
+        "continue_nudge_prompt": "[Continue your last message without repeating its original content.]",
+        "wi_format": "{0}",
+        "scenario_format": "{{scenario}}",
+        "personality_format": "{{personality}}",
+        "group_nudge_prompt": "[Write the next reply only as {{char}}.]",
+        "names_behavior": 0,
+        "squash_system_messages": false,
+        "continue_prefill": false,
+        "assistant_prefill": "",
+        "chat_completion_source": "deepseek",
+        "deepseek_model": "deepseek-v4-flash",
+        "media_inlining": false
+      },
+      "powerUser": {
+        "pin_examples": false,
+        "persona_description": "",
+        "persona_description_position": 0,
+        "console_log_prompts": false,
+        "media_display": "list"
+      },
+      "group": false,
+      "groupMembers": [],
+      "name1": "Alex",
+      "name2": "Seraphina",
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex",
+        "charIfNotGroup": "Seraphina",
+        "group": "Seraphina",
+        "scenario": "A quiet forest glade.",
+        "personality": "Kind and protective."
+      },
+      "extensionPrompts": [
+        {
+          "key": "DEPTH_PROMPT",
+          "value": "Depth zero note.",
+          "position": 1,
+          "depth": 0,
+          "role": 0
+        }
+      ],
+      "chat": [
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "*Seraphina smiles.* Welcome, traveler.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Hi! Where am I?",
+          "extra": {}
+        },
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "You are in my glade.\r\nRest here.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Thank you, {{char}}.",
+          "extra": {}
+        }
+      ],
+      "mesExamples": [
+        "<START>\nAlex: Hello?\nSeraphina: *waves* Hi there.\nAlex: Nice to meet you.",
+        "<start>\nSeraphina: Stay safe.\nAlex: I will."
+      ],
+      "input": {
+        "charDescription": "Seraphina is a forest guardian.",
+        "charPersonality": "Kind and protective.",
+        "scenario": "A quiet forest glade.",
+        "worldInfoBefore": "The glade is enchanted.",
+        "worldInfoAfter": "Wolves roam at night.",
+        "bias": "",
+        "type": "continue",
+        "quietPrompt": "",
+        "cyclePrompt": "Thank you, {{char}}.  ",
+        "systemPromptOverride": "",
+        "jailbreakPromptOverride": ""
+      },
+      "dryRun": false,
+      "expected": [
+        {
+          "role": "system",
+          "content": "Write Seraphina's next reply in a fictional chat between Seraphina and Alex."
+        },
+        {
+          "role": "system",
+          "content": "The glade is enchanted."
+        },
+        {
+          "role": "system",
+          "content": "Seraphina is a forest guardian."
+        },
+        {
+          "role": "system",
+          "content": "Kind and protective."
+        },
+        {
+          "role": "system",
+          "content": "A quiet forest glade."
+        },
+        {
+          "role": "system",
+          "content": "Wolves roam at night."
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Hello?",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "*waves* Hi there.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "Nice to meet you.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Stay safe.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "I will.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "*Seraphina smiles.* Welcome, traveler."
+        },
+        {
+          "role": "user",
+          "content": "Hi! Where am I?"
+        },
+        {
+          "role": "assistant",
+          "content": "You are in my glade.\nRest here."
+        },
+        {
+          "role": "system",
+          "content": "Depth zero note."
+        },
+        {
+          "role": "user",
+          "content": "Thank you, Seraphina."
+        },
+        {
+          "role": "system",
+          "content": "[Continue your last message without repeating its original content.]"
+        }
+      ],
+      "budgetError": false
+    },
+    {
+      "name": "continue with prefill",
+      "oai": {
+        "openai_max_context": 4095,
+        "openai_max_tokens": 300,
+        "prompts": [
+          {
+            "name": "Main Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "Write {{char}}'s next reply in a fictional chat between {{charIfNotGroup}} and {{user}}.",
+            "identifier": "main"
+          },
+          {
+            "name": "Auxiliary Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "nsfw"
+          },
+          {
+            "identifier": "dialogueExamples",
+            "name": "Chat Examples",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "name": "Post-History Instructions",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "jailbreak"
+          },
+          {
+            "identifier": "chatHistory",
+            "name": "Chat History",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoAfter",
+            "name": "World Info (after)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoBefore",
+            "name": "World Info (before)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "enhanceDefinitions",
+            "role": "system",
+            "name": "Enhance Definitions",
+            "content": "If you have more knowledge of {{char}}, add to the character's lore and personality to enhance them but keep the Character Sheet's definitions absolute.",
+            "system_prompt": true,
+            "marker": false
+          },
+          {
+            "identifier": "charDescription",
+            "name": "Char Description",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "charPersonality",
+            "name": "Char Personality",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "scenario",
+            "name": "Scenario",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "personaDescription",
+            "name": "Persona Description",
+            "system_prompt": true,
+            "marker": true
+          }
+        ],
+        "prompt_order": [],
+        "send_if_empty": "",
+        "impersonation_prompt": "[Write your next reply from the point of view of {{user}}.]",
+        "new_chat_prompt": "[Start a new Chat]",
+        "new_group_chat_prompt": "[Start a new group chat. Group members: {{group}}]",
+        "new_example_chat_prompt": "[Example Chat]",
+        "continue_nudge_prompt": "[Continue your last message without repeating its original content.]",
+        "wi_format": "{0}",
+        "scenario_format": "{{scenario}}",
+        "personality_format": "{{personality}}",
+        "group_nudge_prompt": "[Write the next reply only as {{char}}.]",
+        "names_behavior": 1,
+        "squash_system_messages": false,
+        "continue_prefill": true,
+        "assistant_prefill": "",
+        "chat_completion_source": "deepseek",
+        "deepseek_model": "deepseek-v4-flash",
+        "media_inlining": false
+      },
+      "powerUser": {
+        "pin_examples": false,
+        "persona_description": "",
+        "persona_description_position": 0,
+        "console_log_prompts": false,
+        "media_display": "list"
+      },
+      "group": false,
+      "groupMembers": [],
+      "name1": "Alex",
+      "name2": "Seraphina",
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex",
+        "charIfNotGroup": "Seraphina",
+        "group": "Seraphina",
+        "scenario": "A quiet forest glade.",
+        "personality": "Kind and protective."
+      },
+      "extensionPrompts": [],
+      "chat": [
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "*Seraphina smiles.* Welcome, traveler.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Hi! Where am I?",
+          "extra": {}
+        },
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "You are in my glade.\r\nRest here.",
+          "extra": {}
+        }
+      ],
+      "mesExamples": [
+        "<START>\nAlex: Hello?\nSeraphina: *waves* Hi there.\nAlex: Nice to meet you.",
+        "<start>\nSeraphina: Stay safe.\nAlex: I will."
+      ],
+      "input": {
+        "charDescription": "Seraphina is a forest guardian.",
+        "charPersonality": "Kind and protective.",
+        "scenario": "A quiet forest glade.",
+        "worldInfoBefore": "The glade is enchanted.",
+        "worldInfoAfter": "Wolves roam at night.",
+        "bias": "",
+        "type": "continue",
+        "quietPrompt": "",
+        "cyclePrompt": "You are in my glade.",
+        "systemPromptOverride": "",
+        "jailbreakPromptOverride": ""
+      },
+      "dryRun": false,
+      "expected": [
+        {
+          "role": "system",
+          "content": "Write Seraphina's next reply in a fictional chat between Seraphina and Alex."
+        },
+        {
+          "role": "system",
+          "content": "The glade is enchanted."
+        },
+        {
+          "role": "system",
+          "content": "Seraphina is a forest guardian."
+        },
+        {
+          "role": "system",
+          "content": "Kind and protective."
+        },
+        {
+          "role": "system",
+          "content": "A quiet forest glade."
+        },
+        {
+          "role": "system",
+          "content": "Wolves roam at night."
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Hello?",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "*waves* Hi there.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "Nice to meet you.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Stay safe.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "I will.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "*Seraphina smiles.* Welcome, traveler.",
+          "name": "Seraphina"
+        },
+        {
+          "role": "user",
+          "content": "Hi! Where am I?",
+          "name": "Alex"
+        },
+        {
+          "role": "assistant",
+          "content": "You are in my glade.\nRest here.",
+          "name": "Seraphina"
+        }
+      ],
+      "budgetError": false
+    },
+    {
+      "name": "impersonate and quiet prompts",
+      "oai": {
+        "openai_max_context": 4095,
+        "openai_max_tokens": 300,
+        "prompts": [
+          {
+            "name": "Main Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "Write {{char}}'s next reply in a fictional chat between {{charIfNotGroup}} and {{user}}.",
+            "identifier": "main"
+          },
+          {
+            "name": "Auxiliary Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "nsfw"
+          },
+          {
+            "identifier": "dialogueExamples",
+            "name": "Chat Examples",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "name": "Post-History Instructions",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "jailbreak"
+          },
+          {
+            "identifier": "chatHistory",
+            "name": "Chat History",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoAfter",
+            "name": "World Info (after)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoBefore",
+            "name": "World Info (before)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "enhanceDefinitions",
+            "role": "system",
+            "name": "Enhance Definitions",
+            "content": "If you have more knowledge of {{char}}, add to the character's lore and personality to enhance them but keep the Character Sheet's definitions absolute.",
+            "system_prompt": true,
+            "marker": false
+          },
+          {
+            "identifier": "charDescription",
+            "name": "Char Description",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "charPersonality",
+            "name": "Char Personality",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "scenario",
+            "name": "Scenario",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "personaDescription",
+            "name": "Persona Description",
+            "system_prompt": true,
+            "marker": true
+          }
+        ],
+        "prompt_order": [],
+        "send_if_empty": "",
+        "impersonation_prompt": "[Write your next reply from the point of view of {{user}}.]",
+        "new_chat_prompt": "[Start a new Chat]",
+        "new_group_chat_prompt": "[Start a new group chat. Group members: {{group}}]",
+        "new_example_chat_prompt": "[Example Chat]",
+        "continue_nudge_prompt": "[Continue your last message without repeating its original content.]",
+        "wi_format": "{0}",
+        "scenario_format": "{{scenario}}",
+        "personality_format": "{{personality}}",
+        "group_nudge_prompt": "[Write the next reply only as {{char}}.]",
+        "names_behavior": 0,
+        "squash_system_messages": false,
+        "continue_prefill": false,
+        "assistant_prefill": "",
+        "chat_completion_source": "deepseek",
+        "deepseek_model": "deepseek-v4-flash",
+        "media_inlining": false
+      },
+      "powerUser": {
+        "pin_examples": false,
+        "persona_description": "",
+        "persona_description_position": 0,
+        "console_log_prompts": false,
+        "media_display": "list"
+      },
+      "group": false,
+      "groupMembers": [],
+      "name1": "Alex",
+      "name2": "Seraphina",
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex",
+        "charIfNotGroup": "Seraphina",
+        "group": "Seraphina",
+        "scenario": "A quiet forest glade.",
+        "personality": "Kind and protective."
+      },
+      "extensionPrompts": [],
+      "chat": [
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "*Seraphina smiles.* Welcome, traveler.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Hi! Where am I?",
+          "extra": {}
+        },
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "You are in my glade.\r\nRest here.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Thank you, {{char}}.",
+          "extra": {}
+        }
+      ],
+      "mesExamples": [
+        "<START>\nAlex: Hello?\nSeraphina: *waves* Hi there.\nAlex: Nice to meet you.",
+        "<start>\nSeraphina: Stay safe.\nAlex: I will."
+      ],
+      "input": {
+        "charDescription": "Seraphina is a forest guardian.",
+        "charPersonality": "Kind and protective.",
+        "scenario": "A quiet forest glade.",
+        "worldInfoBefore": "The glade is enchanted.",
+        "worldInfoAfter": "Wolves roam at night.",
+        "bias": "",
+        "type": "impersonate",
+        "quietPrompt": "Answer briefly as {{user}}.",
+        "cyclePrompt": "",
+        "systemPromptOverride": "",
+        "jailbreakPromptOverride": ""
+      },
+      "dryRun": false,
+      "expected": [
+        {
+          "role": "system",
+          "content": "Write Seraphina's next reply in a fictional chat between Seraphina and Alex."
+        },
+        {
+          "role": "system",
+          "content": "The glade is enchanted."
+        },
+        {
+          "role": "system",
+          "content": "Seraphina is a forest guardian."
+        },
+        {
+          "role": "system",
+          "content": "Kind and protective."
+        },
+        {
+          "role": "system",
+          "content": "A quiet forest glade."
+        },
+        {
+          "role": "system",
+          "content": "Wolves roam at night."
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Hello?",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "*waves* Hi there.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "Nice to meet you.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Stay safe.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "I will.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "*Seraphina smiles.* Welcome, traveler."
+        },
+        {
+          "role": "user",
+          "content": "Hi! Where am I?"
+        },
+        {
+          "role": "assistant",
+          "content": "You are in my glade.\nRest here."
+        },
+        {
+          "role": "user",
+          "content": "Thank you, Seraphina."
+        },
+        {
+          "role": "system",
+          "content": "[Write your next reply from the point of view of Alex.]"
+        },
+        {
+          "role": "system",
+          "content": "Answer briefly as Alex."
+        }
+      ],
+      "budgetError": false
+    },
+    {
+      "name": "names in completion field",
+      "oai": {
+        "openai_max_context": 4095,
+        "openai_max_tokens": 300,
+        "prompts": [
+          {
+            "name": "Main Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "Write {{char}}'s next reply in a fictional chat between {{charIfNotGroup}} and {{user}}.",
+            "identifier": "main"
+          },
+          {
+            "name": "Auxiliary Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "nsfw"
+          },
+          {
+            "identifier": "dialogueExamples",
+            "name": "Chat Examples",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "name": "Post-History Instructions",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "jailbreak"
+          },
+          {
+            "identifier": "chatHistory",
+            "name": "Chat History",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoAfter",
+            "name": "World Info (after)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoBefore",
+            "name": "World Info (before)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "enhanceDefinitions",
+            "role": "system",
+            "name": "Enhance Definitions",
+            "content": "If you have more knowledge of {{char}}, add to the character's lore and personality to enhance them but keep the Character Sheet's definitions absolute.",
+            "system_prompt": true,
+            "marker": false
+          },
+          {
+            "identifier": "charDescription",
+            "name": "Char Description",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "charPersonality",
+            "name": "Char Personality",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "scenario",
+            "name": "Scenario",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "personaDescription",
+            "name": "Persona Description",
+            "system_prompt": true,
+            "marker": true
+          }
+        ],
+        "prompt_order": [],
+        "send_if_empty": "",
+        "impersonation_prompt": "[Write your next reply from the point of view of {{user}}.]",
+        "new_chat_prompt": "[Start a new Chat]",
+        "new_group_chat_prompt": "[Start a new group chat. Group members: {{group}}]",
+        "new_example_chat_prompt": "[Example Chat]",
+        "continue_nudge_prompt": "[Continue your last message without repeating its original content.]",
+        "wi_format": "{0}",
+        "scenario_format": "{{scenario}}",
+        "personality_format": "{{personality}}",
+        "group_nudge_prompt": "[Write the next reply only as {{char}}.]",
+        "names_behavior": 1,
+        "squash_system_messages": false,
+        "continue_prefill": false,
+        "assistant_prefill": "",
+        "chat_completion_source": "deepseek",
+        "deepseek_model": "deepseek-v4-flash",
+        "media_inlining": false
+      },
+      "powerUser": {
+        "pin_examples": false,
+        "persona_description": "",
+        "persona_description_position": 0,
+        "console_log_prompts": false,
+        "media_display": "list"
+      },
+      "group": false,
+      "groupMembers": [],
+      "name1": "Alex",
+      "name2": "Seraphina",
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex",
+        "charIfNotGroup": "Seraphina",
+        "group": "Seraphina",
+        "scenario": "A quiet forest glade.",
+        "personality": "Kind and protective."
+      },
+      "extensionPrompts": [],
+      "chat": [
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "*Seraphina smiles.* Welcome, traveler.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Hi! Where am I?",
+          "extra": {}
+        },
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "You are in my glade.\r\nRest here.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Thank you, {{char}}.",
+          "extra": {}
+        },
+        {
+          "name": "Señor López",
+          "is_user": false,
+          "is_system": false,
+          "mes": "Greetings from me.",
+          "extra": {
+            "type": "narrator"
+          }
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Who are you?",
+          "extra": {}
+        }
+      ],
+      "mesExamples": [
+        "<START>\nAlex: Hello?\nSeraphina: *waves* Hi there.\nAlex: Nice to meet you.",
+        "<start>\nSeraphina: Stay safe.\nAlex: I will."
+      ],
+      "input": {
+        "charDescription": "Seraphina is a forest guardian.",
+        "charPersonality": "Kind and protective.",
+        "scenario": "A quiet forest glade.",
+        "worldInfoBefore": "The glade is enchanted.",
+        "worldInfoAfter": "Wolves roam at night.",
+        "bias": "",
+        "type": "normal",
+        "quietPrompt": "",
+        "cyclePrompt": "",
+        "systemPromptOverride": "",
+        "jailbreakPromptOverride": ""
+      },
+      "dryRun": false,
+      "expected": [
+        {
+          "role": "system",
+          "content": "Write Seraphina's next reply in a fictional chat between Seraphina and Alex."
+        },
+        {
+          "role": "system",
+          "content": "The glade is enchanted."
+        },
+        {
+          "role": "system",
+          "content": "Seraphina is a forest guardian."
+        },
+        {
+          "role": "system",
+          "content": "Kind and protective."
+        },
+        {
+          "role": "system",
+          "content": "A quiet forest glade."
+        },
+        {
+          "role": "system",
+          "content": "Wolves roam at night."
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Hello?",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "*waves* Hi there.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "Nice to meet you.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Stay safe.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "I will.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "*Seraphina smiles.* Welcome, traveler.",
+          "name": "Seraphina"
+        },
+        {
+          "role": "user",
+          "content": "Hi! Where am I?",
+          "name": "Alex"
+        },
+        {
+          "role": "assistant",
+          "content": "You are in my glade.\nRest here.",
+          "name": "Seraphina"
+        },
+        {
+          "role": "user",
+          "content": "Thank you, Seraphina.",
+          "name": "Alex"
+        },
+        {
+          "role": "system",
+          "content": "Greetings from me.",
+          "name": "Se_or_L_pez"
+        },
+        {
+          "role": "user",
+          "content": "Who are you?",
+          "name": "Alex"
+        }
+      ],
+      "budgetError": false
+    },
+    {
+      "name": "names in content with narrator",
+      "oai": {
+        "openai_max_context": 4095,
+        "openai_max_tokens": 300,
+        "prompts": [
+          {
+            "name": "Main Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "Write {{char}}'s next reply in a fictional chat between {{charIfNotGroup}} and {{user}}.",
+            "identifier": "main"
+          },
+          {
+            "name": "Auxiliary Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "nsfw"
+          },
+          {
+            "identifier": "dialogueExamples",
+            "name": "Chat Examples",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "name": "Post-History Instructions",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "jailbreak"
+          },
+          {
+            "identifier": "chatHistory",
+            "name": "Chat History",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoAfter",
+            "name": "World Info (after)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoBefore",
+            "name": "World Info (before)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "enhanceDefinitions",
+            "role": "system",
+            "name": "Enhance Definitions",
+            "content": "If you have more knowledge of {{char}}, add to the character's lore and personality to enhance them but keep the Character Sheet's definitions absolute.",
+            "system_prompt": true,
+            "marker": false
+          },
+          {
+            "identifier": "charDescription",
+            "name": "Char Description",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "charPersonality",
+            "name": "Char Personality",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "scenario",
+            "name": "Scenario",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "personaDescription",
+            "name": "Persona Description",
+            "system_prompt": true,
+            "marker": true
+          }
+        ],
+        "prompt_order": [],
+        "send_if_empty": "",
+        "impersonation_prompt": "[Write your next reply from the point of view of {{user}}.]",
+        "new_chat_prompt": "[Start a new Chat]",
+        "new_group_chat_prompt": "[Start a new group chat. Group members: {{group}}]",
+        "new_example_chat_prompt": "[Example Chat]",
+        "continue_nudge_prompt": "[Continue your last message without repeating its original content.]",
+        "wi_format": "{0}",
+        "scenario_format": "{{scenario}}",
+        "personality_format": "{{personality}}",
+        "group_nudge_prompt": "[Write the next reply only as {{char}}.]",
+        "names_behavior": 2,
+        "squash_system_messages": false,
+        "continue_prefill": false,
+        "assistant_prefill": "",
+        "chat_completion_source": "deepseek",
+        "deepseek_model": "deepseek-v4-flash",
+        "media_inlining": false
+      },
+      "powerUser": {
+        "pin_examples": false,
+        "persona_description": "",
+        "persona_description_position": 0,
+        "console_log_prompts": false,
+        "media_display": "list"
+      },
+      "group": false,
+      "groupMembers": [],
+      "name1": "Alex",
+      "name2": "Seraphina",
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex",
+        "charIfNotGroup": "Seraphina",
+        "group": "Seraphina",
+        "scenario": "A quiet forest glade.",
+        "personality": "Kind and protective."
+      },
+      "extensionPrompts": [],
+      "chat": [
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "*Seraphina smiles.* Welcome, traveler.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Hi! Where am I?",
+          "extra": {}
+        },
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "You are in my glade.\r\nRest here.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Thank you, {{char}}.",
+          "extra": {}
+        },
+        {
+          "name": "System",
+          "is_user": false,
+          "is_system": false,
+          "mes": "The wind howls.",
+          "extra": {
+            "type": "narrator"
+          }
+        }
+      ],
+      "mesExamples": [
+        "<START>\nAlex: Hello?\nSeraphina: *waves* Hi there.\nAlex: Nice to meet you.",
+        "<start>\nSeraphina: Stay safe.\nAlex: I will."
+      ],
+      "input": {
+        "charDescription": "Seraphina is a forest guardian.",
+        "charPersonality": "Kind and protective.",
+        "scenario": "A quiet forest glade.",
+        "worldInfoBefore": "The glade is enchanted.",
+        "worldInfoAfter": "Wolves roam at night.",
+        "bias": "",
+        "type": "normal",
+        "quietPrompt": "",
+        "cyclePrompt": "",
+        "systemPromptOverride": "",
+        "jailbreakPromptOverride": ""
+      },
+      "dryRun": false,
+      "expected": [
+        {
+          "role": "system",
+          "content": "Write Seraphina's next reply in a fictional chat between Seraphina and Alex."
+        },
+        {
+          "role": "system",
+          "content": "The glade is enchanted."
+        },
+        {
+          "role": "system",
+          "content": "Seraphina is a forest guardian."
+        },
+        {
+          "role": "system",
+          "content": "Kind and protective."
+        },
+        {
+          "role": "system",
+          "content": "A quiet forest glade."
+        },
+        {
+          "role": "system",
+          "content": "Wolves roam at night."
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Hello?",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "*waves* Hi there.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "Nice to meet you.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Stay safe.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "I will.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "Seraphina: *Seraphina smiles.* Welcome, traveler."
+        },
+        {
+          "role": "user",
+          "content": "Alex: Hi! Where am I?"
+        },
+        {
+          "role": "assistant",
+          "content": "Seraphina: You are in my glade.\nRest here."
+        },
+        {
+          "role": "user",
+          "content": "Alex: Thank you, Seraphina."
+        },
+        {
+          "role": "system",
+          "content": "The wind howls."
+        }
+      ],
+      "budgetError": false
+    },
+    {
+      "name": "group chat",
+      "oai": {
+        "openai_max_context": 4095,
+        "openai_max_tokens": 300,
+        "prompts": [
+          {
+            "name": "Main Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "Write {{char}}'s next reply in a fictional chat between {{charIfNotGroup}} and {{user}}.",
+            "identifier": "main"
+          },
+          {
+            "name": "Auxiliary Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "nsfw"
+          },
+          {
+            "identifier": "dialogueExamples",
+            "name": "Chat Examples",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "name": "Post-History Instructions",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "jailbreak"
+          },
+          {
+            "identifier": "chatHistory",
+            "name": "Chat History",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoAfter",
+            "name": "World Info (after)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoBefore",
+            "name": "World Info (before)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "enhanceDefinitions",
+            "role": "system",
+            "name": "Enhance Definitions",
+            "content": "If you have more knowledge of {{char}}, add to the character's lore and personality to enhance them but keep the Character Sheet's definitions absolute.",
+            "system_prompt": true,
+            "marker": false
+          },
+          {
+            "identifier": "charDescription",
+            "name": "Char Description",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "charPersonality",
+            "name": "Char Personality",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "scenario",
+            "name": "Scenario",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "personaDescription",
+            "name": "Persona Description",
+            "system_prompt": true,
+            "marker": true
+          }
+        ],
+        "prompt_order": [],
+        "send_if_empty": "",
+        "impersonation_prompt": "[Write your next reply from the point of view of {{user}}.]",
+        "new_chat_prompt": "[Start a new Chat]",
+        "new_group_chat_prompt": "[Start a new group chat. Group members: {{group}}]",
+        "new_example_chat_prompt": "[Example Chat]",
+        "continue_nudge_prompt": "[Continue your last message without repeating its original content.]",
+        "wi_format": "{0}",
+        "scenario_format": "{{scenario}}",
+        "personality_format": "{{personality}}",
+        "group_nudge_prompt": "[Write the next reply only as {{char}}.]",
+        "names_behavior": 0,
+        "squash_system_messages": false,
+        "continue_prefill": false,
+        "assistant_prefill": "",
+        "chat_completion_source": "deepseek",
+        "deepseek_model": "deepseek-v4-flash",
+        "media_inlining": false
+      },
+      "powerUser": {
+        "pin_examples": false,
+        "persona_description": "",
+        "persona_description_position": 0,
+        "console_log_prompts": false,
+        "media_display": "list"
+      },
+      "group": true,
+      "groupMembers": [
+        "Seraphina",
+        "Lumen"
+      ],
+      "name1": "Alex",
+      "name2": "Seraphina",
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex",
+        "charIfNotGroup": "Seraphina, Lumen",
+        "group": "Seraphina, Lumen",
+        "scenario": "A quiet forest glade.",
+        "personality": "Kind and protective."
+      },
+      "extensionPrompts": [],
+      "chat": [
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "*Seraphina smiles.* Welcome, traveler.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Hi! Where am I?",
+          "extra": {}
+        },
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "You are in my glade.\r\nRest here.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Thank you, {{char}}.",
+          "extra": {}
+        },
+        {
+          "name": "Lumen",
+          "is_user": false,
+          "is_system": false,
+          "mes": "I am Lumen.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Hello both.",
+          "extra": {}
+        }
+      ],
+      "mesExamples": [
+        "<START>\nAlex: Hi\nLumen: Hey\nSeraphina: Hello"
+      ],
+      "input": {
+        "charDescription": "Seraphina is a forest guardian.",
+        "charPersonality": "Kind and protective.",
+        "scenario": "A quiet forest glade.",
+        "worldInfoBefore": "The glade is enchanted.",
+        "worldInfoAfter": "Wolves roam at night.",
+        "bias": "",
+        "type": "normal",
+        "quietPrompt": "",
+        "cyclePrompt": "",
+        "systemPromptOverride": "",
+        "jailbreakPromptOverride": ""
+      },
+      "dryRun": false,
+      "expected": [
+        {
+          "role": "system",
+          "content": "Write Seraphina's next reply in a fictional chat between Seraphina, Lumen and Alex."
+        },
+        {
+          "role": "system",
+          "content": "The glade is enchanted."
+        },
+        {
+          "role": "system",
+          "content": "Seraphina is a forest guardian."
+        },
+        {
+          "role": "system",
+          "content": "Kind and protective."
+        },
+        {
+          "role": "system",
+          "content": "A quiet forest glade."
+        },
+        {
+          "role": "system",
+          "content": "Wolves roam at night."
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Alex: Hi",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "Lumen: Hey\nSeraphina: Hello",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "[Start a new group chat. Group members: Seraphina, Lumen]"
+        },
+        {
+          "role": "assistant",
+          "content": "Seraphina: *Seraphina smiles.* Welcome, traveler."
+        },
+        {
+          "role": "user",
+          "content": "Hi! Where am I?"
+        },
+        {
+          "role": "assistant",
+          "content": "Seraphina: You are in my glade.\nRest here."
+        },
+        {
+          "role": "user",
+          "content": "Thank you, Seraphina."
+        },
+        {
+          "role": "assistant",
+          "content": "Lumen: I am Lumen."
+        },
+        {
+          "role": "user",
+          "content": "Hello both."
+        },
+        {
+          "role": "system",
+          "content": "[Write the next reply only as Seraphina.]"
+        }
+      ],
+      "budgetError": false
+    },
+    {
+      "name": "squash system messages",
+      "oai": {
+        "openai_max_context": 4095,
+        "openai_max_tokens": 300,
+        "prompts": [
+          {
+            "name": "Main Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "Write {{char}}'s next reply in a fictional chat between {{charIfNotGroup}} and {{user}}.",
+            "identifier": "main"
+          },
+          {
+            "name": "Auxiliary Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "Aux prompt.",
+            "identifier": "nsfw"
+          },
+          {
+            "identifier": "dialogueExamples",
+            "name": "Chat Examples",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "name": "Post-History Instructions",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "jailbreak"
+          },
+          {
+            "identifier": "chatHistory",
+            "name": "Chat History",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoAfter",
+            "name": "World Info (after)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoBefore",
+            "name": "World Info (before)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "enhanceDefinitions",
+            "role": "system",
+            "name": "Enhance Definitions",
+            "content": "If you have more knowledge of {{char}}, add to the character's lore and personality to enhance them but keep the Character Sheet's definitions absolute.",
+            "system_prompt": true,
+            "marker": false
+          },
+          {
+            "identifier": "charDescription",
+            "name": "Char Description",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "charPersonality",
+            "name": "Char Personality",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "scenario",
+            "name": "Scenario",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "personaDescription",
+            "name": "Persona Description",
+            "system_prompt": true,
+            "marker": true
+          }
+        ],
+        "prompt_order": [],
+        "send_if_empty": "",
+        "impersonation_prompt": "[Write your next reply from the point of view of {{user}}.]",
+        "new_chat_prompt": "[Start a new Chat]",
+        "new_group_chat_prompt": "[Start a new group chat. Group members: {{group}}]",
+        "new_example_chat_prompt": "[Example Chat]",
+        "continue_nudge_prompt": "[Continue your last message without repeating its original content.]",
+        "wi_format": "{0}",
+        "scenario_format": "{{scenario}}",
+        "personality_format": "{{personality}}",
+        "group_nudge_prompt": "[Write the next reply only as {{char}}.]",
+        "names_behavior": 0,
+        "squash_system_messages": true,
+        "continue_prefill": false,
+        "assistant_prefill": "",
+        "chat_completion_source": "deepseek",
+        "deepseek_model": "deepseek-v4-flash",
+        "media_inlining": false
+      },
+      "powerUser": {
+        "pin_examples": false,
+        "persona_description": "",
+        "persona_description_position": 0,
+        "console_log_prompts": false,
+        "media_display": "list"
+      },
+      "group": false,
+      "groupMembers": [],
+      "name1": "Alex",
+      "name2": "Seraphina",
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex",
+        "charIfNotGroup": "Seraphina",
+        "group": "Seraphina",
+        "scenario": "A quiet forest glade.",
+        "personality": "Kind and protective."
+      },
+      "extensionPrompts": [],
+      "chat": [
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "*Seraphina smiles.* Welcome, traveler.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Hi! Where am I?",
+          "extra": {}
+        },
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "You are in my glade.\r\nRest here.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Thank you, {{char}}.",
+          "extra": {}
+        }
+      ],
+      "mesExamples": [
+        "<START>\nAlex: Hello?\nSeraphina: *waves* Hi there.\nAlex: Nice to meet you.",
+        "<start>\nSeraphina: Stay safe.\nAlex: I will."
+      ],
+      "input": {
+        "charDescription": "Seraphina is a forest guardian.",
+        "charPersonality": "Kind and protective.",
+        "scenario": "A quiet forest glade.",
+        "worldInfoBefore": "The glade is enchanted.",
+        "worldInfoAfter": "Wolves roam at night.",
+        "bias": "",
+        "type": "normal",
+        "quietPrompt": "",
+        "cyclePrompt": "",
+        "systemPromptOverride": "",
+        "jailbreakPromptOverride": ""
+      },
+      "dryRun": false,
+      "expected": [
+        {
+          "role": "system",
+          "content": "Write Seraphina's next reply in a fictional chat between Seraphina and Alex.\nThe glade is enchanted.\nSeraphina is a forest guardian.\nKind and protective.\nA quiet forest glade.\nAux prompt.\nWolves roam at night."
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Hello?",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "*waves* Hi there.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "Nice to meet you.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Stay safe.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "I will.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "*Seraphina smiles.* Welcome, traveler."
+        },
+        {
+          "role": "user",
+          "content": "Hi! Where am I?"
+        },
+        {
+          "role": "assistant",
+          "content": "You are in my glade.\nRest here."
+        },
+        {
+          "role": "user",
+          "content": "Thank you, Seraphina."
+        }
+      ],
+      "budgetError": false
+    },
+    {
+      "name": "squash is skipped on dry runs",
+      "oai": {
+        "openai_max_context": 4095,
+        "openai_max_tokens": 300,
+        "prompts": [
+          {
+            "name": "Main Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "Write {{char}}'s next reply in a fictional chat between {{charIfNotGroup}} and {{user}}.",
+            "identifier": "main"
+          },
+          {
+            "name": "Auxiliary Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "nsfw"
+          },
+          {
+            "identifier": "dialogueExamples",
+            "name": "Chat Examples",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "name": "Post-History Instructions",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "jailbreak"
+          },
+          {
+            "identifier": "chatHistory",
+            "name": "Chat History",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoAfter",
+            "name": "World Info (after)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoBefore",
+            "name": "World Info (before)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "enhanceDefinitions",
+            "role": "system",
+            "name": "Enhance Definitions",
+            "content": "If you have more knowledge of {{char}}, add to the character's lore and personality to enhance them but keep the Character Sheet's definitions absolute.",
+            "system_prompt": true,
+            "marker": false
+          },
+          {
+            "identifier": "charDescription",
+            "name": "Char Description",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "charPersonality",
+            "name": "Char Personality",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "scenario",
+            "name": "Scenario",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "personaDescription",
+            "name": "Persona Description",
+            "system_prompt": true,
+            "marker": true
+          }
+        ],
+        "prompt_order": [],
+        "send_if_empty": "",
+        "impersonation_prompt": "[Write your next reply from the point of view of {{user}}.]",
+        "new_chat_prompt": "[Start a new Chat]",
+        "new_group_chat_prompt": "[Start a new group chat. Group members: {{group}}]",
+        "new_example_chat_prompt": "[Example Chat]",
+        "continue_nudge_prompt": "[Continue your last message without repeating its original content.]",
+        "wi_format": "{0}",
+        "scenario_format": "{{scenario}}",
+        "personality_format": "{{personality}}",
+        "group_nudge_prompt": "[Write the next reply only as {{char}}.]",
+        "names_behavior": 0,
+        "squash_system_messages": true,
+        "continue_prefill": false,
+        "assistant_prefill": "",
+        "chat_completion_source": "deepseek",
+        "deepseek_model": "deepseek-v4-flash",
+        "media_inlining": false
+      },
+      "powerUser": {
+        "pin_examples": false,
+        "persona_description": "",
+        "persona_description_position": 0,
+        "console_log_prompts": false,
+        "media_display": "list"
+      },
+      "group": false,
+      "groupMembers": [],
+      "name1": "Alex",
+      "name2": "Seraphina",
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex",
+        "charIfNotGroup": "Seraphina",
+        "group": "Seraphina",
+        "scenario": "A quiet forest glade.",
+        "personality": "Kind and protective."
+      },
+      "extensionPrompts": [],
+      "chat": [
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "*Seraphina smiles.* Welcome, traveler.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Hi! Where am I?",
+          "extra": {}
+        },
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "You are in my glade.\r\nRest here.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Thank you, {{char}}.",
+          "extra": {}
+        }
+      ],
+      "mesExamples": [
+        "<START>\nAlex: Hello?\nSeraphina: *waves* Hi there.\nAlex: Nice to meet you.",
+        "<start>\nSeraphina: Stay safe.\nAlex: I will."
+      ],
+      "input": {
+        "charDescription": "Seraphina is a forest guardian.",
+        "charPersonality": "Kind and protective.",
+        "scenario": "A quiet forest glade.",
+        "worldInfoBefore": "The glade is enchanted.",
+        "worldInfoAfter": "Wolves roam at night.",
+        "bias": "",
+        "type": "normal",
+        "quietPrompt": "",
+        "cyclePrompt": "",
+        "systemPromptOverride": "",
+        "jailbreakPromptOverride": ""
+      },
+      "dryRun": true,
+      "expected": [
+        {
+          "role": "system",
+          "content": "Write Seraphina's next reply in a fictional chat between Seraphina and Alex."
+        },
+        {
+          "role": "system",
+          "content": "The glade is enchanted."
+        },
+        {
+          "role": "system",
+          "content": "Seraphina is a forest guardian."
+        },
+        {
+          "role": "system",
+          "content": "Kind and protective."
+        },
+        {
+          "role": "system",
+          "content": "A quiet forest glade."
+        },
+        {
+          "role": "system",
+          "content": "Wolves roam at night."
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Hello?",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "*waves* Hi there.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "Nice to meet you.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Stay safe.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "I will.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "*Seraphina smiles.* Welcome, traveler."
+        },
+        {
+          "role": "user",
+          "content": "Hi! Where am I?"
+        },
+        {
+          "role": "assistant",
+          "content": "You are in my glade.\nRest here."
+        },
+        {
+          "role": "user",
+          "content": "Thank you, Seraphina."
+        }
+      ],
+      "budgetError": false
+    },
+    {
+      "name": "character overrides",
+      "oai": {
+        "openai_max_context": 4095,
+        "openai_max_tokens": 300,
+        "prompts": [
+          {
+            "name": "Main Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "Write {{char}}'s next reply in a fictional chat between {{charIfNotGroup}} and {{user}}.",
+            "identifier": "main"
+          },
+          {
+            "name": "Auxiliary Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "nsfw"
+          },
+          {
+            "identifier": "dialogueExamples",
+            "name": "Chat Examples",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "name": "Post-History Instructions",
+            "system_prompt": true,
+            "role": "system",
+            "content": "Preset PHI.",
+            "identifier": "jailbreak",
+            "forbid_overrides": true
+          },
+          {
+            "identifier": "chatHistory",
+            "name": "Chat History",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoAfter",
+            "name": "World Info (after)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoBefore",
+            "name": "World Info (before)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "enhanceDefinitions",
+            "role": "system",
+            "name": "Enhance Definitions",
+            "content": "If you have more knowledge of {{char}}, add to the character's lore and personality to enhance them but keep the Character Sheet's definitions absolute.",
+            "system_prompt": true,
+            "marker": false
+          },
+          {
+            "identifier": "charDescription",
+            "name": "Char Description",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "charPersonality",
+            "name": "Char Personality",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "scenario",
+            "name": "Scenario",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "personaDescription",
+            "name": "Persona Description",
+            "system_prompt": true,
+            "marker": true
+          }
+        ],
+        "prompt_order": [],
+        "send_if_empty": "",
+        "impersonation_prompt": "[Write your next reply from the point of view of {{user}}.]",
+        "new_chat_prompt": "[Start a new Chat]",
+        "new_group_chat_prompt": "[Start a new group chat. Group members: {{group}}]",
+        "new_example_chat_prompt": "[Example Chat]",
+        "continue_nudge_prompt": "[Continue your last message without repeating its original content.]",
+        "wi_format": "{0}",
+        "scenario_format": "{{scenario}}",
+        "personality_format": "{{personality}}",
+        "group_nudge_prompt": "[Write the next reply only as {{char}}.]",
+        "names_behavior": 0,
+        "squash_system_messages": false,
+        "continue_prefill": false,
+        "assistant_prefill": "",
+        "chat_completion_source": "deepseek",
+        "deepseek_model": "deepseek-v4-flash",
+        "media_inlining": false
+      },
+      "powerUser": {
+        "pin_examples": false,
+        "persona_description": "",
+        "persona_description_position": 0,
+        "console_log_prompts": false,
+        "media_display": "list"
+      },
+      "group": false,
+      "groupMembers": [],
+      "name1": "Alex",
+      "name2": "Seraphina",
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex",
+        "charIfNotGroup": "Seraphina",
+        "group": "Seraphina",
+        "scenario": "A quiet forest glade.",
+        "personality": "Kind and protective."
+      },
+      "extensionPrompts": [],
+      "chat": [
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "*Seraphina smiles.* Welcome, traveler.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Hi! Where am I?",
+          "extra": {}
+        },
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "You are in my glade.\r\nRest here.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Thank you, {{char}}.",
+          "extra": {}
+        }
+      ],
+      "mesExamples": [
+        "<START>\nAlex: Hello?\nSeraphina: *waves* Hi there.\nAlex: Nice to meet you.",
+        "<start>\nSeraphina: Stay safe.\nAlex: I will."
+      ],
+      "input": {
+        "charDescription": "Seraphina is a forest guardian.",
+        "charPersonality": "Kind and protective.",
+        "scenario": "A quiet forest glade.",
+        "worldInfoBefore": "The glade is enchanted.",
+        "worldInfoAfter": "Wolves roam at night.",
+        "bias": "",
+        "type": "normal",
+        "quietPrompt": "",
+        "cyclePrompt": "",
+        "systemPromptOverride": "Card main prompt. Original: {{original}}",
+        "jailbreakPromptOverride": "Card post-history for {{char}}."
+      },
+      "dryRun": false,
+      "expected": [
+        {
+          "role": "system",
+          "content": "Card main prompt. Original: Write Seraphina's next reply in a fictional chat between Seraphina and Alex."
+        },
+        {
+          "role": "system",
+          "content": "The glade is enchanted."
+        },
+        {
+          "role": "system",
+          "content": "Seraphina is a forest guardian."
+        },
+        {
+          "role": "system",
+          "content": "Kind and protective."
+        },
+        {
+          "role": "system",
+          "content": "A quiet forest glade."
+        },
+        {
+          "role": "system",
+          "content": "Wolves roam at night."
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Hello?",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "*waves* Hi there.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "Nice to meet you.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Stay safe.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "I will.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "*Seraphina smiles.* Welcome, traveler."
+        },
+        {
+          "role": "user",
+          "content": "Hi! Where am I?"
+        },
+        {
+          "role": "assistant",
+          "content": "You are in my glade.\nRest here."
+        },
+        {
+          "role": "user",
+          "content": "Thank you, Seraphina."
+        },
+        {
+          "role": "system",
+          "content": "Preset PHI."
+        }
+      ],
+      "budgetError": false
+    },
+    {
+      "name": "send if empty and bias",
+      "oai": {
+        "openai_max_context": 4095,
+        "openai_max_tokens": 300,
+        "prompts": [
+          {
+            "name": "Main Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "Write {{char}}'s next reply in a fictional chat between {{charIfNotGroup}} and {{user}}.",
+            "identifier": "main"
+          },
+          {
+            "name": "Auxiliary Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "nsfw"
+          },
+          {
+            "identifier": "dialogueExamples",
+            "name": "Chat Examples",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "name": "Post-History Instructions",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "jailbreak"
+          },
+          {
+            "identifier": "chatHistory",
+            "name": "Chat History",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoAfter",
+            "name": "World Info (after)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoBefore",
+            "name": "World Info (before)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "enhanceDefinitions",
+            "role": "system",
+            "name": "Enhance Definitions",
+            "content": "If you have more knowledge of {{char}}, add to the character's lore and personality to enhance them but keep the Character Sheet's definitions absolute.",
+            "system_prompt": true,
+            "marker": false
+          },
+          {
+            "identifier": "charDescription",
+            "name": "Char Description",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "charPersonality",
+            "name": "Char Personality",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "scenario",
+            "name": "Scenario",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "personaDescription",
+            "name": "Persona Description",
+            "system_prompt": true,
+            "marker": true
+          }
+        ],
+        "prompt_order": [],
+        "send_if_empty": "[Continue]",
+        "impersonation_prompt": "[Write your next reply from the point of view of {{user}}.]",
+        "new_chat_prompt": "[Start a new Chat]",
+        "new_group_chat_prompt": "[Start a new group chat. Group members: {{group}}]",
+        "new_example_chat_prompt": "[Example Chat]",
+        "continue_nudge_prompt": "[Continue your last message without repeating its original content.]",
+        "wi_format": "{0}",
+        "scenario_format": "{{scenario}}",
+        "personality_format": "{{personality}}",
+        "group_nudge_prompt": "[Write the next reply only as {{char}}.]",
+        "names_behavior": 0,
+        "squash_system_messages": false,
+        "continue_prefill": false,
+        "assistant_prefill": "",
+        "chat_completion_source": "deepseek",
+        "deepseek_model": "deepseek-v4-flash",
+        "media_inlining": false
+      },
+      "powerUser": {
+        "pin_examples": false,
+        "persona_description": "",
+        "persona_description_position": 0,
+        "console_log_prompts": false,
+        "media_display": "list"
+      },
+      "group": false,
+      "groupMembers": [],
+      "name1": "Alex",
+      "name2": "Seraphina",
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex",
+        "charIfNotGroup": "Seraphina",
+        "group": "Seraphina",
+        "scenario": "A quiet forest glade.",
+        "personality": "Kind and protective."
+      },
+      "extensionPrompts": [],
+      "chat": [
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "*Seraphina smiles.* Welcome, traveler.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Hi! Where am I?",
+          "extra": {}
+        },
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "You are in my glade.\r\nRest here.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Thank you, {{char}}.",
+          "extra": {}
+        },
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "Is something wrong?",
+          "extra": {}
+        }
+      ],
+      "mesExamples": [
+        "<START>\nAlex: Hello?\nSeraphina: *waves* Hi there.\nAlex: Nice to meet you.",
+        "<start>\nSeraphina: Stay safe.\nAlex: I will."
+      ],
+      "input": {
+        "charDescription": "Seraphina is a forest guardian.",
+        "charPersonality": "Kind and protective.",
+        "scenario": "A quiet forest glade.",
+        "worldInfoBefore": "The glade is enchanted.",
+        "worldInfoAfter": "Wolves roam at night.",
+        "bias": "Seraphina says:",
+        "type": "normal",
+        "quietPrompt": "",
+        "cyclePrompt": "",
+        "systemPromptOverride": "",
+        "jailbreakPromptOverride": ""
+      },
+      "dryRun": false,
+      "expected": [
+        {
+          "role": "system",
+          "content": "Write Seraphina's next reply in a fictional chat between Seraphina and Alex."
+        },
+        {
+          "role": "system",
+          "content": "The glade is enchanted."
+        },
+        {
+          "role": "system",
+          "content": "Seraphina is a forest guardian."
+        },
+        {
+          "role": "system",
+          "content": "Kind and protective."
+        },
+        {
+          "role": "system",
+          "content": "A quiet forest glade."
+        },
+        {
+          "role": "system",
+          "content": "Wolves roam at night."
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Hello?",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "*waves* Hi there.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "Nice to meet you.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Stay safe.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "I will.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "*Seraphina smiles.* Welcome, traveler."
+        },
+        {
+          "role": "user",
+          "content": "Hi! Where am I?"
+        },
+        {
+          "role": "assistant",
+          "content": "You are in my glade.\nRest here."
+        },
+        {
+          "role": "user",
+          "content": "Thank you, Seraphina."
+        },
+        {
+          "role": "assistant",
+          "content": "Is something wrong?"
+        },
+        {
+          "role": "user",
+          "content": "[Continue]"
+        },
+        {
+          "role": "assistant",
+          "content": "Seraphina says:"
+        }
+      ],
+      "budgetError": false
+    },
+    {
+      "name": "pinned examples with a small budget",
+      "oai": {
+        "openai_max_context": 420,
+        "openai_max_tokens": 200,
+        "prompts": [
+          {
+            "name": "Main Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "Write {{char}}'s next reply in a fictional chat between {{charIfNotGroup}} and {{user}}.",
+            "identifier": "main"
+          },
+          {
+            "name": "Auxiliary Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "nsfw"
+          },
+          {
+            "identifier": "dialogueExamples",
+            "name": "Chat Examples",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "name": "Post-History Instructions",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "jailbreak"
+          },
+          {
+            "identifier": "chatHistory",
+            "name": "Chat History",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoAfter",
+            "name": "World Info (after)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoBefore",
+            "name": "World Info (before)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "enhanceDefinitions",
+            "role": "system",
+            "name": "Enhance Definitions",
+            "content": "If you have more knowledge of {{char}}, add to the character's lore and personality to enhance them but keep the Character Sheet's definitions absolute.",
+            "system_prompt": true,
+            "marker": false
+          },
+          {
+            "identifier": "charDescription",
+            "name": "Char Description",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "charPersonality",
+            "name": "Char Personality",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "scenario",
+            "name": "Scenario",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "personaDescription",
+            "name": "Persona Description",
+            "system_prompt": true,
+            "marker": true
+          }
+        ],
+        "prompt_order": [],
+        "send_if_empty": "",
+        "impersonation_prompt": "[Write your next reply from the point of view of {{user}}.]",
+        "new_chat_prompt": "[Start a new Chat]",
+        "new_group_chat_prompt": "[Start a new group chat. Group members: {{group}}]",
+        "new_example_chat_prompt": "[Example Chat]",
+        "continue_nudge_prompt": "[Continue your last message without repeating its original content.]",
+        "wi_format": "{0}",
+        "scenario_format": "{{scenario}}",
+        "personality_format": "{{personality}}",
+        "group_nudge_prompt": "[Write the next reply only as {{char}}.]",
+        "names_behavior": 0,
+        "squash_system_messages": false,
+        "continue_prefill": false,
+        "assistant_prefill": "",
+        "chat_completion_source": "deepseek",
+        "deepseek_model": "deepseek-v4-flash",
+        "media_inlining": false
+      },
+      "powerUser": {
+        "pin_examples": true,
+        "persona_description": "",
+        "persona_description_position": 0,
+        "console_log_prompts": false,
+        "media_display": "list"
+      },
+      "group": false,
+      "groupMembers": [],
+      "name1": "Alex",
+      "name2": "Seraphina",
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex",
+        "charIfNotGroup": "Seraphina",
+        "group": "Seraphina",
+        "scenario": "A quiet forest glade.",
+        "personality": "Kind and protective."
+      },
+      "extensionPrompts": [],
+      "chat": [
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "*Seraphina smiles.* Welcome, traveler.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Hi! Where am I?",
+          "extra": {}
+        },
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "You are in my glade.\r\nRest here.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Thank you, {{char}}.",
+          "extra": {}
+        }
+      ],
+      "mesExamples": [
+        "<START>\nAlex: Hello?\nSeraphina: *waves* Hi there.\nAlex: Nice to meet you.",
+        "<start>\nSeraphina: Stay safe.\nAlex: I will."
+      ],
+      "input": {
+        "charDescription": "Seraphina is a forest guardian.",
+        "charPersonality": "Kind and protective.",
+        "scenario": "A quiet forest glade.",
+        "worldInfoBefore": "The glade is enchanted.",
+        "worldInfoAfter": "Wolves roam at night.",
+        "bias": "",
+        "type": "normal",
+        "quietPrompt": "",
+        "cyclePrompt": "",
+        "systemPromptOverride": "",
+        "jailbreakPromptOverride": ""
+      },
+      "dryRun": false,
+      "expected": [
+        {
+          "role": "system",
+          "content": "Write Seraphina's next reply in a fictional chat between Seraphina and Alex."
+        },
+        {
+          "role": "system",
+          "content": "The glade is enchanted."
+        },
+        {
+          "role": "system",
+          "content": "Seraphina is a forest guardian."
+        },
+        {
+          "role": "system",
+          "content": "Kind and protective."
+        },
+        {
+          "role": "system",
+          "content": "A quiet forest glade."
+        },
+        {
+          "role": "system",
+          "content": "Wolves roam at night."
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Hello?",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "*waves* Hi there.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "Nice to meet you.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Stay safe.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "I will.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "*Seraphina smiles.* Welcome, traveler."
+        },
+        {
+          "role": "user",
+          "content": "Hi! Where am I?"
+        },
+        {
+          "role": "assistant",
+          "content": "You are in my glade.\nRest here."
+        },
+        {
+          "role": "user",
+          "content": "Thank you, Seraphina."
+        }
+      ],
+      "budgetError": false
+    },
+    {
+      "name": "persona in prompt and formats",
+      "oai": {
+        "openai_max_context": 4095,
+        "openai_max_tokens": 300,
+        "prompts": [
+          {
+            "name": "Main Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "Write {{char}}'s next reply in a fictional chat between {{charIfNotGroup}} and {{user}}.",
+            "identifier": "main"
+          },
+          {
+            "name": "Auxiliary Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "nsfw"
+          },
+          {
+            "identifier": "dialogueExamples",
+            "name": "Chat Examples",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "name": "Post-History Instructions",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "jailbreak"
+          },
+          {
+            "identifier": "chatHistory",
+            "name": "Chat History",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoAfter",
+            "name": "World Info (after)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "worldInfoBefore",
+            "name": "World Info (before)",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "enhanceDefinitions",
+            "role": "system",
+            "name": "Enhance Definitions",
+            "content": "If you have more knowledge of {{char}}, add to the character's lore and personality to enhance them but keep the Character Sheet's definitions absolute.",
+            "system_prompt": true,
+            "marker": false
+          },
+          {
+            "identifier": "charDescription",
+            "name": "Char Description",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "charPersonality",
+            "name": "Char Personality",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "scenario",
+            "name": "Scenario",
+            "system_prompt": true,
+            "marker": true
+          },
+          {
+            "identifier": "personaDescription",
+            "name": "Persona Description",
+            "system_prompt": true,
+            "marker": true
+          }
+        ],
+        "prompt_order": [],
+        "send_if_empty": "",
+        "impersonation_prompt": "[Write your next reply from the point of view of {{user}}.]",
+        "new_chat_prompt": "[Start a new Chat]",
+        "new_group_chat_prompt": "[Start a new group chat. Group members: {{group}}]",
+        "new_example_chat_prompt": "[Example Chat]",
+        "continue_nudge_prompt": "[Continue your last message without repeating its original content.]",
+        "wi_format": "[Lore: {0}] {1}",
+        "scenario_format": "Scenario: {{scenario}}",
+        "personality_format": "",
+        "group_nudge_prompt": "[Write the next reply only as {{char}}.]",
+        "names_behavior": 0,
+        "squash_system_messages": false,
+        "continue_prefill": false,
+        "assistant_prefill": "",
+        "chat_completion_source": "deepseek",
+        "deepseek_model": "deepseek-v4-flash",
+        "media_inlining": false
+      },
+      "powerUser": {
+        "pin_examples": false,
+        "persona_description": "Alex is a curious hiker.",
+        "persona_description_position": 0,
+        "console_log_prompts": false,
+        "media_display": "list"
+      },
+      "group": false,
+      "groupMembers": [],
+      "name1": "Alex",
+      "name2": "Seraphina",
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex",
+        "charIfNotGroup": "Seraphina",
+        "group": "Seraphina",
+        "scenario": "A quiet forest glade.",
+        "personality": "Kind and protective."
+      },
+      "extensionPrompts": [],
+      "chat": [
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "*Seraphina smiles.* Welcome, traveler.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Hi! Where am I?",
+          "extra": {}
+        },
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "You are in my glade.\r\nRest here.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Thank you, {{char}}.",
+          "extra": {}
+        }
+      ],
+      "mesExamples": [
+        "<START>\nAlex: Hello?\nSeraphina: *waves* Hi there.\nAlex: Nice to meet you.",
+        "<start>\nSeraphina: Stay safe.\nAlex: I will."
+      ],
+      "input": {
+        "charDescription": "Seraphina is a forest guardian.",
+        "charPersonality": "Kind and protective.",
+        "scenario": "A quiet forest glade.",
+        "worldInfoBefore": "The glade is enchanted.",
+        "worldInfoAfter": "Wolves roam at night.",
+        "bias": "",
+        "type": "normal",
+        "quietPrompt": "",
+        "cyclePrompt": "",
+        "systemPromptOverride": "",
+        "jailbreakPromptOverride": ""
+      },
+      "dryRun": false,
+      "expected": [
+        {
+          "role": "system",
+          "content": "Write Seraphina's next reply in a fictional chat between Seraphina and Alex."
+        },
+        {
+          "role": "system",
+          "content": "[Lore: The glade is enchanted.] {1}"
+        },
+        {
+          "role": "system",
+          "content": "Alex is a curious hiker."
+        },
+        {
+          "role": "system",
+          "content": "Seraphina is a forest guardian."
+        },
+        {
+          "role": "system",
+          "content": "Kind and protective."
+        },
+        {
+          "role": "system",
+          "content": "Scenario: A quiet forest glade."
+        },
+        {
+          "role": "system",
+          "content": "[Lore: Wolves roam at night.] {1}"
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Hello?",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "*waves* Hi there.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "Nice to meet you.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Stay safe.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "I will.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "*Seraphina smiles.* Welcome, traveler."
+        },
+        {
+          "role": "user",
+          "content": "Hi! Where am I?"
+        },
+        {
+          "role": "assistant",
+          "content": "You are in my glade.\nRest here."
+        },
+        {
+          "role": "user",
+          "content": "Thank you, Seraphina."
+        }
+      ],
+      "budgetError": false
+    },
+    {
+      "name": "empty prompts list falls back to defaults",
+      "oai": {
+        "openai_max_context": 4095,
+        "openai_max_tokens": 300,
+        "prompts": [],
+        "prompt_order": [],
+        "send_if_empty": "",
+        "impersonation_prompt": "[Write your next reply from the point of view of {{user}}.]",
+        "new_chat_prompt": "[Start a new Chat]",
+        "new_group_chat_prompt": "[Start a new group chat. Group members: {{group}}]",
+        "new_example_chat_prompt": "[Example Chat]",
+        "continue_nudge_prompt": "[Continue your last message without repeating its original content.]",
+        "wi_format": "{0}",
+        "scenario_format": "{{scenario}}",
+        "personality_format": "{{personality}}",
+        "group_nudge_prompt": "[Write the next reply only as {{char}}.]",
+        "names_behavior": 0,
+        "squash_system_messages": false,
+        "continue_prefill": false,
+        "assistant_prefill": "",
+        "chat_completion_source": "deepseek",
+        "deepseek_model": "deepseek-v4-flash",
+        "media_inlining": false
+      },
+      "powerUser": {
+        "pin_examples": false,
+        "persona_description": "",
+        "persona_description_position": 0,
+        "console_log_prompts": false,
+        "media_display": "list"
+      },
+      "group": false,
+      "groupMembers": [],
+      "name1": "Alex",
+      "name2": "Seraphina",
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex",
+        "charIfNotGroup": "Seraphina",
+        "group": "Seraphina",
+        "scenario": "A quiet forest glade.",
+        "personality": "Kind and protective."
+      },
+      "extensionPrompts": [],
+      "chat": [
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "*Seraphina smiles.* Welcome, traveler.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Hi! Where am I?",
+          "extra": {}
+        },
+        {
+          "name": "Seraphina",
+          "is_user": false,
+          "is_system": false,
+          "mes": "You are in my glade.\r\nRest here.",
+          "extra": {}
+        },
+        {
+          "name": "Alex",
+          "is_user": true,
+          "is_system": false,
+          "mes": "Thank you, {{char}}.",
+          "extra": {}
+        }
+      ],
+      "mesExamples": [
+        "<START>\nAlex: Hello?\nSeraphina: *waves* Hi there.\nAlex: Nice to meet you.",
+        "<start>\nSeraphina: Stay safe.\nAlex: I will."
+      ],
+      "input": {
+        "charDescription": "Seraphina is a forest guardian.",
+        "charPersonality": "Kind and protective.",
+        "scenario": "A quiet forest glade.",
+        "worldInfoBefore": "",
+        "worldInfoAfter": "Wolves roam at night.",
+        "bias": "",
+        "type": "normal",
+        "quietPrompt": "",
+        "cyclePrompt": "",
+        "systemPromptOverride": "",
+        "jailbreakPromptOverride": ""
+      },
+      "dryRun": false,
+      "expected": [
+        {
+          "role": "system",
+          "content": "Write Seraphina's next reply in a fictional chat between Seraphina and Alex."
+        },
+        {
+          "role": "system",
+          "content": "Seraphina is a forest guardian."
+        },
+        {
+          "role": "system",
+          "content": "Kind and protective."
+        },
+        {
+          "role": "system",
+          "content": "A quiet forest glade."
+        },
+        {
+          "role": "system",
+          "content": "Wolves roam at night."
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Hello?",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "*waves* Hi there.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "Nice to meet you.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Example Chat]"
+        },
+        {
+          "role": "system",
+          "content": "Stay safe.",
+          "name": "example_assistant"
+        },
+        {
+          "role": "system",
+          "content": "I will.",
+          "name": "example_user"
+        },
+        {
+          "role": "system",
+          "content": "[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "*Seraphina smiles.* Welcome, traveler."
+        },
+        {
+          "role": "user",
+          "content": "Hi! Where am I?"
+        },
+        {
+          "role": "assistant",
+          "content": "You are in my glade.\nRest here."
+        },
+        {
+          "role": "user",
+          "content": "Thank you, Seraphina."
+        }
+      ],
+      "budgetError": false
+    }
+  ]
+}

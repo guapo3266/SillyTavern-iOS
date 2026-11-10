@@ -1,0 +1,2721 @@
+{
+  "cases": [
+    {
+      "sample": 0,
+      "type": "",
+      "input": [
+        {
+          "role": "system",
+          "content": "Main prompt."
+        },
+        {
+          "role": "system",
+          "content": "Description."
+        },
+        {
+          "role": "system",
+          "name": "example_user",
+          "content": "Hello?"
+        },
+        {
+          "role": "system",
+          "name": "example_assistant",
+          "content": "Hi there."
+        },
+        {
+          "role": "system",
+          "content": "[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "Welcome."
+        },
+        {
+          "role": "user",
+          "name": "Alex",
+          "content": "Thanks."
+        },
+        {
+          "role": "user",
+          "content": "More text."
+        },
+        {
+          "role": "system",
+          "content": "Post-history."
+        }
+      ],
+      "expected": [
+        {
+          "role": "system",
+          "content": "Main prompt."
+        },
+        {
+          "role": "system",
+          "content": "Description."
+        },
+        {
+          "role": "system",
+          "name": "example_user",
+          "content": "Hello?"
+        },
+        {
+          "role": "system",
+          "name": "example_assistant",
+          "content": "Hi there."
+        },
+        {
+          "role": "system",
+          "content": "[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "Welcome."
+        },
+        {
+          "role": "user",
+          "name": "Alex",
+          "content": "Thanks."
+        },
+        {
+          "role": "user",
+          "content": "More text."
+        },
+        {
+          "role": "system",
+          "content": "Post-history."
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "system",
+          "content": "Main prompt."
+        },
+        {
+          "role": "system",
+          "content": "Description."
+        },
+        {
+          "role": "system",
+          "name": "example_user",
+          "content": "Hello?"
+        },
+        {
+          "role": "system",
+          "name": "example_assistant",
+          "content": "Hi there."
+        },
+        {
+          "role": "system",
+          "content": "[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "Welcome."
+        },
+        {
+          "role": "user",
+          "name": "Alex",
+          "content": "Thanks."
+        },
+        {
+          "role": "user",
+          "content": "More text."
+        },
+        {
+          "role": "system",
+          "content": "Post-history."
+        }
+      ]
+    },
+    {
+      "sample": 0,
+      "type": "merge",
+      "input": [
+        {
+          "role": "system",
+          "content": "Main prompt."
+        },
+        {
+          "role": "system",
+          "content": "Description."
+        },
+        {
+          "role": "system",
+          "name": "example_user",
+          "content": "Hello?"
+        },
+        {
+          "role": "system",
+          "name": "example_assistant",
+          "content": "Hi there."
+        },
+        {
+          "role": "system",
+          "content": "[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "Welcome."
+        },
+        {
+          "role": "user",
+          "name": "Alex",
+          "content": "Thanks."
+        },
+        {
+          "role": "user",
+          "content": "More text."
+        },
+        {
+          "role": "system",
+          "content": "Post-history."
+        }
+      ],
+      "expected": [
+        {
+          "role": "system",
+          "content": "Main prompt.\n\nDescription.\n\nAlex: Hello?\n\nSeraphina: Hi there.\n\n[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "Welcome."
+        },
+        {
+          "role": "user",
+          "content": "Alex: Thanks.\n\nMore text."
+        },
+        {
+          "role": "system",
+          "content": "Post-history."
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "system",
+          "content": "Main prompt.\n\nDescription.\n\nAlex: Hello?\n\nSeraphina: Hi there.\n\n[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "Welcome."
+        },
+        {
+          "role": "user",
+          "content": "Alex: Thanks.\n\nMore text."
+        },
+        {
+          "role": "system",
+          "content": "Post-history."
+        }
+      ]
+    },
+    {
+      "sample": 0,
+      "type": "merge_tools",
+      "input": [
+        {
+          "role": "system",
+          "content": "Main prompt."
+        },
+        {
+          "role": "system",
+          "content": "Description."
+        },
+        {
+          "role": "system",
+          "name": "example_user",
+          "content": "Hello?"
+        },
+        {
+          "role": "system",
+          "name": "example_assistant",
+          "content": "Hi there."
+        },
+        {
+          "role": "system",
+          "content": "[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "Welcome."
+        },
+        {
+          "role": "user",
+          "name": "Alex",
+          "content": "Thanks."
+        },
+        {
+          "role": "user",
+          "content": "More text."
+        },
+        {
+          "role": "system",
+          "content": "Post-history."
+        }
+      ],
+      "expected": [
+        {
+          "role": "system",
+          "content": "Main prompt.\n\nDescription.\n\nAlex: Hello?\n\nSeraphina: Hi there.\n\n[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "Welcome."
+        },
+        {
+          "role": "user",
+          "content": "Alex: Thanks.\n\nMore text."
+        },
+        {
+          "role": "system",
+          "content": "Post-history."
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "system",
+          "content": "Main prompt.\n\nDescription.\n\nAlex: Hello?\n\nSeraphina: Hi there.\n\n[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "Welcome."
+        },
+        {
+          "role": "user",
+          "content": "Alex: Thanks.\n\nMore text."
+        },
+        {
+          "role": "system",
+          "content": "Post-history."
+        }
+      ]
+    },
+    {
+      "sample": 0,
+      "type": "semi",
+      "input": [
+        {
+          "role": "system",
+          "content": "Main prompt."
+        },
+        {
+          "role": "system",
+          "content": "Description."
+        },
+        {
+          "role": "system",
+          "name": "example_user",
+          "content": "Hello?"
+        },
+        {
+          "role": "system",
+          "name": "example_assistant",
+          "content": "Hi there."
+        },
+        {
+          "role": "system",
+          "content": "[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "Welcome."
+        },
+        {
+          "role": "user",
+          "name": "Alex",
+          "content": "Thanks."
+        },
+        {
+          "role": "user",
+          "content": "More text."
+        },
+        {
+          "role": "system",
+          "content": "Post-history."
+        }
+      ],
+      "expected": [
+        {
+          "role": "system",
+          "content": "Main prompt.\n\nDescription.\n\nAlex: Hello?\n\nSeraphina: Hi there.\n\n[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "Welcome."
+        },
+        {
+          "role": "user",
+          "content": "Alex: Thanks.\n\nMore text.\n\nPost-history."
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "system",
+          "content": "Main prompt.\n\nDescription.\n\nAlex: Hello?\n\nSeraphina: Hi there.\n\n[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "Welcome."
+        },
+        {
+          "role": "user",
+          "content": "Alex: Thanks.\n\nMore text.\n\nPost-history."
+        }
+      ]
+    },
+    {
+      "sample": 0,
+      "type": "semi_tools",
+      "input": [
+        {
+          "role": "system",
+          "content": "Main prompt."
+        },
+        {
+          "role": "system",
+          "content": "Description."
+        },
+        {
+          "role": "system",
+          "name": "example_user",
+          "content": "Hello?"
+        },
+        {
+          "role": "system",
+          "name": "example_assistant",
+          "content": "Hi there."
+        },
+        {
+          "role": "system",
+          "content": "[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "Welcome."
+        },
+        {
+          "role": "user",
+          "name": "Alex",
+          "content": "Thanks."
+        },
+        {
+          "role": "user",
+          "content": "More text."
+        },
+        {
+          "role": "system",
+          "content": "Post-history."
+        }
+      ],
+      "expected": [
+        {
+          "role": "system",
+          "content": "Main prompt.\n\nDescription.\n\nAlex: Hello?\n\nSeraphina: Hi there.\n\n[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "Welcome."
+        },
+        {
+          "role": "user",
+          "content": "Alex: Thanks.\n\nMore text.\n\nPost-history."
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "system",
+          "content": "Main prompt.\n\nDescription.\n\nAlex: Hello?\n\nSeraphina: Hi there.\n\n[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "Welcome."
+        },
+        {
+          "role": "user",
+          "content": "Alex: Thanks.\n\nMore text.\n\nPost-history."
+        }
+      ]
+    },
+    {
+      "sample": 0,
+      "type": "strict",
+      "input": [
+        {
+          "role": "system",
+          "content": "Main prompt."
+        },
+        {
+          "role": "system",
+          "content": "Description."
+        },
+        {
+          "role": "system",
+          "name": "example_user",
+          "content": "Hello?"
+        },
+        {
+          "role": "system",
+          "name": "example_assistant",
+          "content": "Hi there."
+        },
+        {
+          "role": "system",
+          "content": "[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "Welcome."
+        },
+        {
+          "role": "user",
+          "name": "Alex",
+          "content": "Thanks."
+        },
+        {
+          "role": "user",
+          "content": "More text."
+        },
+        {
+          "role": "system",
+          "content": "Post-history."
+        }
+      ],
+      "expected": [
+        {
+          "role": "system",
+          "content": "Main prompt.\n\nDescription.\n\nAlex: Hello?\n\nSeraphina: Hi there.\n\n[Start a new Chat]"
+        },
+        {
+          "role": "user",
+          "content": "[Start a new chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "Welcome."
+        },
+        {
+          "role": "user",
+          "content": "Alex: Thanks.\n\nMore text.\n\nPost-history."
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "system",
+          "content": "Main prompt.\n\nDescription.\n\nAlex: Hello?\n\nSeraphina: Hi there.\n\n[Start a new Chat]"
+        },
+        {
+          "role": "user",
+          "content": "[Start a new chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "Welcome."
+        },
+        {
+          "role": "user",
+          "content": "Alex: Thanks.\n\nMore text.\n\nPost-history."
+        }
+      ]
+    },
+    {
+      "sample": 0,
+      "type": "strict_tools",
+      "input": [
+        {
+          "role": "system",
+          "content": "Main prompt."
+        },
+        {
+          "role": "system",
+          "content": "Description."
+        },
+        {
+          "role": "system",
+          "name": "example_user",
+          "content": "Hello?"
+        },
+        {
+          "role": "system",
+          "name": "example_assistant",
+          "content": "Hi there."
+        },
+        {
+          "role": "system",
+          "content": "[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "Welcome."
+        },
+        {
+          "role": "user",
+          "name": "Alex",
+          "content": "Thanks."
+        },
+        {
+          "role": "user",
+          "content": "More text."
+        },
+        {
+          "role": "system",
+          "content": "Post-history."
+        }
+      ],
+      "expected": [
+        {
+          "role": "system",
+          "content": "Main prompt.\n\nDescription.\n\nAlex: Hello?\n\nSeraphina: Hi there.\n\n[Start a new Chat]"
+        },
+        {
+          "role": "user",
+          "content": "[Start a new chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "Welcome."
+        },
+        {
+          "role": "user",
+          "content": "Alex: Thanks.\n\nMore text.\n\nPost-history."
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "system",
+          "content": "Main prompt.\n\nDescription.\n\nAlex: Hello?\n\nSeraphina: Hi there.\n\n[Start a new Chat]"
+        },
+        {
+          "role": "user",
+          "content": "[Start a new chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "Welcome."
+        },
+        {
+          "role": "user",
+          "content": "Alex: Thanks.\n\nMore text.\n\nPost-history."
+        }
+      ]
+    },
+    {
+      "sample": 0,
+      "type": "single",
+      "input": [
+        {
+          "role": "system",
+          "content": "Main prompt."
+        },
+        {
+          "role": "system",
+          "content": "Description."
+        },
+        {
+          "role": "system",
+          "name": "example_user",
+          "content": "Hello?"
+        },
+        {
+          "role": "system",
+          "name": "example_assistant",
+          "content": "Hi there."
+        },
+        {
+          "role": "system",
+          "content": "[Start a new Chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "Welcome."
+        },
+        {
+          "role": "user",
+          "name": "Alex",
+          "content": "Thanks."
+        },
+        {
+          "role": "user",
+          "content": "More text."
+        },
+        {
+          "role": "system",
+          "content": "Post-history."
+        }
+      ],
+      "expected": [
+        {
+          "role": "user",
+          "content": "Main prompt.\n\nDescription.\n\nAlex: Hello?\n\nSeraphina: Hi there.\n\n[Start a new Chat]\n\nSeraphina: Welcome.\n\nAlex: Thanks.\n\nAlex: More text.\n\nPost-history."
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "user",
+          "content": "Main prompt.\n\nDescription.\n\nAlex: Hello?\n\nSeraphina: Hi there.\n\n[Start a new Chat]\n\nSeraphina: Welcome.\n\nAlex: Thanks.\n\nAlex: More text.\n\nPost-history."
+        }
+      ]
+    },
+    {
+      "sample": 1,
+      "type": "",
+      "input": [
+        {
+          "role": "assistant",
+          "content": "Assistant first."
+        },
+        {
+          "role": "assistant",
+          "name": "Lumen",
+          "content": "Lumen: already prefixed"
+        },
+        {
+          "role": "assistant",
+          "name": "Lumen",
+          "content": "not prefixed"
+        },
+        {
+          "role": "user",
+          "content": ""
+        },
+        {
+          "role": "user",
+          "content": "after empty"
+        },
+        {
+          "role": "assistant",
+          "content": "Prefill"
+        }
+      ],
+      "expected": [
+        {
+          "role": "assistant",
+          "content": "Assistant first."
+        },
+        {
+          "role": "assistant",
+          "name": "Lumen",
+          "content": "Lumen: already prefixed"
+        },
+        {
+          "role": "assistant",
+          "name": "Lumen",
+          "content": "not prefixed"
+        },
+        {
+          "role": "user",
+          "content": ""
+        },
+        {
+          "role": "user",
+          "content": "after empty"
+        },
+        {
+          "role": "assistant",
+          "content": "Prefill"
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "assistant",
+          "content": "Assistant first."
+        },
+        {
+          "role": "assistant",
+          "name": "Lumen",
+          "content": "Lumen: already prefixed"
+        },
+        {
+          "role": "assistant",
+          "name": "Lumen",
+          "content": "not prefixed"
+        },
+        {
+          "role": "user",
+          "content": ""
+        },
+        {
+          "role": "user",
+          "content": "after empty"
+        },
+        {
+          "role": "assistant",
+          "content": "Prefill",
+          "prefix": true
+        }
+      ]
+    },
+    {
+      "sample": 1,
+      "type": "merge",
+      "input": [
+        {
+          "role": "assistant",
+          "content": "Assistant first."
+        },
+        {
+          "role": "assistant",
+          "name": "Lumen",
+          "content": "Lumen: already prefixed"
+        },
+        {
+          "role": "assistant",
+          "name": "Lumen",
+          "content": "not prefixed"
+        },
+        {
+          "role": "user",
+          "content": ""
+        },
+        {
+          "role": "user",
+          "content": "after empty"
+        },
+        {
+          "role": "assistant",
+          "content": "Prefill"
+        }
+      ],
+      "expected": [
+        {
+          "role": "assistant",
+          "content": "Assistant first.\n\nLumen: already prefixed\n\nLumen: not prefixed"
+        },
+        {
+          "role": "user",
+          "content": "\n\nafter empty"
+        },
+        {
+          "role": "assistant",
+          "content": "Prefill"
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "assistant",
+          "content": "Assistant first.\n\nLumen: already prefixed\n\nLumen: not prefixed"
+        },
+        {
+          "role": "user",
+          "content": "\n\nafter empty"
+        },
+        {
+          "role": "assistant",
+          "content": "Prefill",
+          "prefix": true
+        }
+      ]
+    },
+    {
+      "sample": 1,
+      "type": "merge_tools",
+      "input": [
+        {
+          "role": "assistant",
+          "content": "Assistant first."
+        },
+        {
+          "role": "assistant",
+          "name": "Lumen",
+          "content": "Lumen: already prefixed"
+        },
+        {
+          "role": "assistant",
+          "name": "Lumen",
+          "content": "not prefixed"
+        },
+        {
+          "role": "user",
+          "content": ""
+        },
+        {
+          "role": "user",
+          "content": "after empty"
+        },
+        {
+          "role": "assistant",
+          "content": "Prefill"
+        }
+      ],
+      "expected": [
+        {
+          "role": "assistant",
+          "content": "Assistant first.\n\nLumen: already prefixed\n\nLumen: not prefixed"
+        },
+        {
+          "role": "user",
+          "content": "\n\nafter empty"
+        },
+        {
+          "role": "assistant",
+          "content": "Prefill"
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "assistant",
+          "content": "Assistant first.\n\nLumen: already prefixed\n\nLumen: not prefixed"
+        },
+        {
+          "role": "user",
+          "content": "\n\nafter empty"
+        },
+        {
+          "role": "assistant",
+          "content": "Prefill",
+          "prefix": true
+        }
+      ]
+    },
+    {
+      "sample": 1,
+      "type": "semi",
+      "input": [
+        {
+          "role": "assistant",
+          "content": "Assistant first."
+        },
+        {
+          "role": "assistant",
+          "name": "Lumen",
+          "content": "Lumen: already prefixed"
+        },
+        {
+          "role": "assistant",
+          "name": "Lumen",
+          "content": "not prefixed"
+        },
+        {
+          "role": "user",
+          "content": ""
+        },
+        {
+          "role": "user",
+          "content": "after empty"
+        },
+        {
+          "role": "assistant",
+          "content": "Prefill"
+        }
+      ],
+      "expected": [
+        {
+          "role": "assistant",
+          "content": "Assistant first.\n\nLumen: already prefixed\n\nLumen: not prefixed"
+        },
+        {
+          "role": "user",
+          "content": "\n\nafter empty"
+        },
+        {
+          "role": "assistant",
+          "content": "Prefill"
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "assistant",
+          "content": "Assistant first.\n\nLumen: already prefixed\n\nLumen: not prefixed"
+        },
+        {
+          "role": "user",
+          "content": "\n\nafter empty"
+        },
+        {
+          "role": "assistant",
+          "content": "Prefill",
+          "prefix": true
+        }
+      ]
+    },
+    {
+      "sample": 1,
+      "type": "semi_tools",
+      "input": [
+        {
+          "role": "assistant",
+          "content": "Assistant first."
+        },
+        {
+          "role": "assistant",
+          "name": "Lumen",
+          "content": "Lumen: already prefixed"
+        },
+        {
+          "role": "assistant",
+          "name": "Lumen",
+          "content": "not prefixed"
+        },
+        {
+          "role": "user",
+          "content": ""
+        },
+        {
+          "role": "user",
+          "content": "after empty"
+        },
+        {
+          "role": "assistant",
+          "content": "Prefill"
+        }
+      ],
+      "expected": [
+        {
+          "role": "assistant",
+          "content": "Assistant first.\n\nLumen: already prefixed\n\nLumen: not prefixed"
+        },
+        {
+          "role": "user",
+          "content": "\n\nafter empty"
+        },
+        {
+          "role": "assistant",
+          "content": "Prefill"
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "assistant",
+          "content": "Assistant first.\n\nLumen: already prefixed\n\nLumen: not prefixed"
+        },
+        {
+          "role": "user",
+          "content": "\n\nafter empty"
+        },
+        {
+          "role": "assistant",
+          "content": "Prefill",
+          "prefix": true
+        }
+      ]
+    },
+    {
+      "sample": 1,
+      "type": "strict",
+      "input": [
+        {
+          "role": "assistant",
+          "content": "Assistant first."
+        },
+        {
+          "role": "assistant",
+          "name": "Lumen",
+          "content": "Lumen: already prefixed"
+        },
+        {
+          "role": "assistant",
+          "name": "Lumen",
+          "content": "not prefixed"
+        },
+        {
+          "role": "user",
+          "content": ""
+        },
+        {
+          "role": "user",
+          "content": "after empty"
+        },
+        {
+          "role": "assistant",
+          "content": "Prefill"
+        }
+      ],
+      "expected": [
+        {
+          "role": "user",
+          "content": "[Start a new chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "Assistant first.\n\nLumen: already prefixed\n\nLumen: not prefixed"
+        },
+        {
+          "role": "user",
+          "content": "\n\nafter empty"
+        },
+        {
+          "role": "assistant",
+          "content": "Prefill"
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "user",
+          "content": "[Start a new chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "Assistant first.\n\nLumen: already prefixed\n\nLumen: not prefixed"
+        },
+        {
+          "role": "user",
+          "content": "\n\nafter empty"
+        },
+        {
+          "role": "assistant",
+          "content": "Prefill",
+          "prefix": true
+        }
+      ]
+    },
+    {
+      "sample": 1,
+      "type": "strict_tools",
+      "input": [
+        {
+          "role": "assistant",
+          "content": "Assistant first."
+        },
+        {
+          "role": "assistant",
+          "name": "Lumen",
+          "content": "Lumen: already prefixed"
+        },
+        {
+          "role": "assistant",
+          "name": "Lumen",
+          "content": "not prefixed"
+        },
+        {
+          "role": "user",
+          "content": ""
+        },
+        {
+          "role": "user",
+          "content": "after empty"
+        },
+        {
+          "role": "assistant",
+          "content": "Prefill"
+        }
+      ],
+      "expected": [
+        {
+          "role": "user",
+          "content": "[Start a new chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "Assistant first.\n\nLumen: already prefixed\n\nLumen: not prefixed"
+        },
+        {
+          "role": "user",
+          "content": "\n\nafter empty"
+        },
+        {
+          "role": "assistant",
+          "content": "Prefill"
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "user",
+          "content": "[Start a new chat]"
+        },
+        {
+          "role": "assistant",
+          "content": "Assistant first.\n\nLumen: already prefixed\n\nLumen: not prefixed"
+        },
+        {
+          "role": "user",
+          "content": "\n\nafter empty"
+        },
+        {
+          "role": "assistant",
+          "content": "Prefill",
+          "prefix": true
+        }
+      ]
+    },
+    {
+      "sample": 1,
+      "type": "single",
+      "input": [
+        {
+          "role": "assistant",
+          "content": "Assistant first."
+        },
+        {
+          "role": "assistant",
+          "name": "Lumen",
+          "content": "Lumen: already prefixed"
+        },
+        {
+          "role": "assistant",
+          "name": "Lumen",
+          "content": "not prefixed"
+        },
+        {
+          "role": "user",
+          "content": ""
+        },
+        {
+          "role": "user",
+          "content": "after empty"
+        },
+        {
+          "role": "assistant",
+          "content": "Prefill"
+        }
+      ],
+      "expected": [
+        {
+          "role": "user",
+          "content": "Seraphina: Assistant first.\n\nLumen: already prefixed\n\nLumen: not prefixed\n\nAlex: \n\nAlex: after empty\n\nSeraphina: Prefill"
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "user",
+          "content": "Seraphina: Assistant first.\n\nLumen: already prefixed\n\nLumen: not prefixed\n\nAlex: \n\nAlex: after empty\n\nSeraphina: Prefill"
+        }
+      ]
+    },
+    {
+      "sample": 2,
+      "type": "",
+      "input": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Look at this"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,AAAA",
+                "detail": "auto"
+              }
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": "and this text"
+        },
+        {
+          "role": "system",
+          "content": "Mid system."
+        },
+        {
+          "role": "assistant",
+          "content": "Nice picture."
+        }
+      ],
+      "expected": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Look at this"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,AAAA",
+                "detail": "auto"
+              }
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": "and this text"
+        },
+        {
+          "role": "system",
+          "content": "Mid system."
+        },
+        {
+          "role": "assistant",
+          "content": "Nice picture."
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Look at this"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,AAAA",
+                "detail": "auto"
+              }
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": "and this text"
+        },
+        {
+          "role": "system",
+          "content": "Mid system."
+        },
+        {
+          "role": "assistant",
+          "content": "Nice picture.",
+          "prefix": true
+        }
+      ]
+    },
+    {
+      "sample": 2,
+      "type": "merge",
+      "input": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Look at this"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,AAAA",
+                "detail": "auto"
+              }
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": "and this text"
+        },
+        {
+          "role": "system",
+          "content": "Mid system."
+        },
+        {
+          "role": "assistant",
+          "content": "Nice picture."
+        }
+      ],
+      "expected": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Look at this"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,AAAA",
+                "detail": "auto"
+              }
+            },
+            {
+              "type": "text",
+              "text": "and this text"
+            }
+          ]
+        },
+        {
+          "role": "system",
+          "content": "Mid system."
+        },
+        {
+          "role": "assistant",
+          "content": "Nice picture."
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Look at this"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,AAAA",
+                "detail": "auto"
+              }
+            },
+            {
+              "type": "text",
+              "text": "and this text"
+            }
+          ]
+        },
+        {
+          "role": "system",
+          "content": "Mid system."
+        },
+        {
+          "role": "assistant",
+          "content": "Nice picture.",
+          "prefix": true
+        }
+      ]
+    },
+    {
+      "sample": 2,
+      "type": "merge_tools",
+      "input": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Look at this"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,AAAA",
+                "detail": "auto"
+              }
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": "and this text"
+        },
+        {
+          "role": "system",
+          "content": "Mid system."
+        },
+        {
+          "role": "assistant",
+          "content": "Nice picture."
+        }
+      ],
+      "expected": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Look at this"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,AAAA",
+                "detail": "auto"
+              }
+            },
+            {
+              "type": "text",
+              "text": "and this text"
+            }
+          ]
+        },
+        {
+          "role": "system",
+          "content": "Mid system."
+        },
+        {
+          "role": "assistant",
+          "content": "Nice picture."
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Look at this"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,AAAA",
+                "detail": "auto"
+              }
+            },
+            {
+              "type": "text",
+              "text": "and this text"
+            }
+          ]
+        },
+        {
+          "role": "system",
+          "content": "Mid system."
+        },
+        {
+          "role": "assistant",
+          "content": "Nice picture.",
+          "prefix": true
+        }
+      ]
+    },
+    {
+      "sample": 2,
+      "type": "semi",
+      "input": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Look at this"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,AAAA",
+                "detail": "auto"
+              }
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": "and this text"
+        },
+        {
+          "role": "system",
+          "content": "Mid system."
+        },
+        {
+          "role": "assistant",
+          "content": "Nice picture."
+        }
+      ],
+      "expected": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Look at this"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,AAAA",
+                "detail": "auto"
+              }
+            },
+            {
+              "type": "text",
+              "text": "and this text\n\nMid system."
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "Nice picture."
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Look at this"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,AAAA",
+                "detail": "auto"
+              }
+            },
+            {
+              "type": "text",
+              "text": "and this text\n\nMid system."
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "Nice picture.",
+          "prefix": true
+        }
+      ]
+    },
+    {
+      "sample": 2,
+      "type": "semi_tools",
+      "input": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Look at this"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,AAAA",
+                "detail": "auto"
+              }
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": "and this text"
+        },
+        {
+          "role": "system",
+          "content": "Mid system."
+        },
+        {
+          "role": "assistant",
+          "content": "Nice picture."
+        }
+      ],
+      "expected": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Look at this"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,AAAA",
+                "detail": "auto"
+              }
+            },
+            {
+              "type": "text",
+              "text": "and this text\n\nMid system."
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "Nice picture."
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Look at this"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,AAAA",
+                "detail": "auto"
+              }
+            },
+            {
+              "type": "text",
+              "text": "and this text\n\nMid system."
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "Nice picture.",
+          "prefix": true
+        }
+      ]
+    },
+    {
+      "sample": 2,
+      "type": "strict",
+      "input": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Look at this"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,AAAA",
+                "detail": "auto"
+              }
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": "and this text"
+        },
+        {
+          "role": "system",
+          "content": "Mid system."
+        },
+        {
+          "role": "assistant",
+          "content": "Nice picture."
+        }
+      ],
+      "expected": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Look at this"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,AAAA",
+                "detail": "auto"
+              }
+            },
+            {
+              "type": "text",
+              "text": "and this text\n\nMid system."
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "Nice picture."
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Look at this"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,AAAA",
+                "detail": "auto"
+              }
+            },
+            {
+              "type": "text",
+              "text": "and this text\n\nMid system."
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "Nice picture.",
+          "prefix": true
+        }
+      ]
+    },
+    {
+      "sample": 2,
+      "type": "strict_tools",
+      "input": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Look at this"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,AAAA",
+                "detail": "auto"
+              }
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": "and this text"
+        },
+        {
+          "role": "system",
+          "content": "Mid system."
+        },
+        {
+          "role": "assistant",
+          "content": "Nice picture."
+        }
+      ],
+      "expected": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Look at this"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,AAAA",
+                "detail": "auto"
+              }
+            },
+            {
+              "type": "text",
+              "text": "and this text\n\nMid system."
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "Nice picture."
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Look at this"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,AAAA",
+                "detail": "auto"
+              }
+            },
+            {
+              "type": "text",
+              "text": "and this text\n\nMid system."
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "Nice picture.",
+          "prefix": true
+        }
+      ]
+    },
+    {
+      "sample": 2,
+      "type": "single",
+      "input": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Look at this"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,AAAA",
+                "detail": "auto"
+              }
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": "and this text"
+        },
+        {
+          "role": "system",
+          "content": "Mid system."
+        },
+        {
+          "role": "assistant",
+          "content": "Nice picture."
+        }
+      ],
+      "expected": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Alex: Look at this"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,AAAA",
+                "detail": "auto"
+              }
+            },
+            {
+              "type": "text",
+              "text": "Alex: and this text\n\nMid system.\n\nSeraphina: Nice picture."
+            }
+          ]
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Alex: Look at this"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,AAAA",
+                "detail": "auto"
+              }
+            },
+            {
+              "type": "text",
+              "text": "Alex: and this text\n\nMid system.\n\nSeraphina: Nice picture."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sample": 3,
+      "type": "",
+      "input": [
+        {
+          "role": "system",
+          "content": "Only system."
+        }
+      ],
+      "expected": [
+        {
+          "role": "system",
+          "content": "Only system."
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "system",
+          "content": "Only system."
+        }
+      ]
+    },
+    {
+      "sample": 3,
+      "type": "merge",
+      "input": [
+        {
+          "role": "system",
+          "content": "Only system."
+        }
+      ],
+      "expected": [
+        {
+          "role": "system",
+          "content": "Only system."
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "system",
+          "content": "Only system."
+        }
+      ]
+    },
+    {
+      "sample": 3,
+      "type": "merge_tools",
+      "input": [
+        {
+          "role": "system",
+          "content": "Only system."
+        }
+      ],
+      "expected": [
+        {
+          "role": "system",
+          "content": "Only system."
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "system",
+          "content": "Only system."
+        }
+      ]
+    },
+    {
+      "sample": 3,
+      "type": "semi",
+      "input": [
+        {
+          "role": "system",
+          "content": "Only system."
+        }
+      ],
+      "expected": [
+        {
+          "role": "system",
+          "content": "Only system."
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "system",
+          "content": "Only system."
+        }
+      ]
+    },
+    {
+      "sample": 3,
+      "type": "semi_tools",
+      "input": [
+        {
+          "role": "system",
+          "content": "Only system."
+        }
+      ],
+      "expected": [
+        {
+          "role": "system",
+          "content": "Only system."
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "system",
+          "content": "Only system."
+        }
+      ]
+    },
+    {
+      "sample": 3,
+      "type": "strict",
+      "input": [
+        {
+          "role": "system",
+          "content": "Only system."
+        }
+      ],
+      "expected": [
+        {
+          "role": "system",
+          "content": "Only system."
+        },
+        {
+          "role": "user",
+          "content": "[Start a new chat]"
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "system",
+          "content": "Only system."
+        },
+        {
+          "role": "user",
+          "content": "[Start a new chat]"
+        }
+      ]
+    },
+    {
+      "sample": 3,
+      "type": "strict_tools",
+      "input": [
+        {
+          "role": "system",
+          "content": "Only system."
+        }
+      ],
+      "expected": [
+        {
+          "role": "system",
+          "content": "Only system."
+        },
+        {
+          "role": "user",
+          "content": "[Start a new chat]"
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "system",
+          "content": "Only system."
+        },
+        {
+          "role": "user",
+          "content": "[Start a new chat]"
+        }
+      ]
+    },
+    {
+      "sample": 3,
+      "type": "single",
+      "input": [
+        {
+          "role": "system",
+          "content": "Only system."
+        }
+      ],
+      "expected": [
+        {
+          "role": "user",
+          "content": "Only system."
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "user",
+          "content": "Only system."
+        }
+      ]
+    },
+    {
+      "sample": 4,
+      "type": "",
+      "input": [],
+      "expected": [],
+      "prefixed": []
+    },
+    {
+      "sample": 4,
+      "type": "merge",
+      "input": [],
+      "expected": [
+        {
+          "role": "user",
+          "content": "[Start a new chat]"
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "user",
+          "content": "[Start a new chat]"
+        }
+      ]
+    },
+    {
+      "sample": 4,
+      "type": "merge_tools",
+      "input": [],
+      "expected": [
+        {
+          "role": "user",
+          "content": "[Start a new chat]"
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "user",
+          "content": "[Start a new chat]"
+        }
+      ]
+    },
+    {
+      "sample": 4,
+      "type": "semi",
+      "input": [],
+      "expected": [
+        {
+          "role": "user",
+          "content": "[Start a new chat]"
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "user",
+          "content": "[Start a new chat]"
+        }
+      ]
+    },
+    {
+      "sample": 4,
+      "type": "semi_tools",
+      "input": [],
+      "expected": [
+        {
+          "role": "user",
+          "content": "[Start a new chat]"
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "user",
+          "content": "[Start a new chat]"
+        }
+      ]
+    },
+    {
+      "sample": 4,
+      "type": "strict",
+      "input": [],
+      "expected": [
+        {
+          "role": "user",
+          "content": "[Start a new chat]"
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "user",
+          "content": "[Start a new chat]"
+        }
+      ]
+    },
+    {
+      "sample": 4,
+      "type": "strict_tools",
+      "input": [],
+      "expected": [
+        {
+          "role": "user",
+          "content": "[Start a new chat]"
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "user",
+          "content": "[Start a new chat]"
+        }
+      ]
+    },
+    {
+      "sample": 4,
+      "type": "single",
+      "input": [],
+      "expected": [
+        {
+          "role": "user",
+          "content": "[Start a new chat]"
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "user",
+          "content": "[Start a new chat]"
+        }
+      ]
+    },
+    {
+      "sample": 5,
+      "type": "",
+      "input": [
+        {
+          "role": "system",
+          "name": "example_assistant",
+          "content": "Lumen: group example"
+        },
+        {
+          "role": "system",
+          "name": "example_user",
+          "content": "Alex: already named"
+        },
+        {
+          "role": "tool",
+          "content": "tool output",
+          "tool_call_id": "x"
+        },
+        {
+          "role": "assistant",
+          "content": "calling",
+          "tool_calls": [
+            {
+              "id": "x"
+            }
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "role": "system",
+          "name": "example_assistant",
+          "content": "Lumen: group example"
+        },
+        {
+          "role": "system",
+          "name": "example_user",
+          "content": "Alex: already named"
+        },
+        {
+          "role": "tool",
+          "content": "tool output",
+          "tool_call_id": "x"
+        },
+        {
+          "role": "assistant",
+          "content": "calling",
+          "tool_calls": [
+            {
+              "id": "x"
+            }
+          ]
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "system",
+          "name": "example_assistant",
+          "content": "Lumen: group example"
+        },
+        {
+          "role": "system",
+          "name": "example_user",
+          "content": "Alex: already named"
+        },
+        {
+          "role": "tool",
+          "content": "tool output",
+          "tool_call_id": "x"
+        },
+        {
+          "role": "assistant",
+          "content": "calling",
+          "tool_calls": [
+            {
+              "id": "x"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sample": 5,
+      "type": "merge",
+      "input": [
+        {
+          "role": "system",
+          "name": "example_assistant",
+          "content": "Lumen: group example"
+        },
+        {
+          "role": "system",
+          "name": "example_user",
+          "content": "Alex: already named"
+        },
+        {
+          "role": "tool",
+          "content": "tool output",
+          "tool_call_id": "x"
+        },
+        {
+          "role": "assistant",
+          "content": "calling",
+          "tool_calls": [
+            {
+              "id": "x"
+            }
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "role": "system",
+          "content": "Lumen: group example\n\nAlex: already named"
+        },
+        {
+          "role": "user",
+          "content": "tool output"
+        },
+        {
+          "role": "assistant",
+          "content": "calling"
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "system",
+          "content": "Lumen: group example\n\nAlex: already named"
+        },
+        {
+          "role": "user",
+          "content": "tool output"
+        },
+        {
+          "role": "assistant",
+          "content": "calling",
+          "prefix": true
+        }
+      ]
+    },
+    {
+      "sample": 5,
+      "type": "merge_tools",
+      "input": [
+        {
+          "role": "system",
+          "name": "example_assistant",
+          "content": "Lumen: group example"
+        },
+        {
+          "role": "system",
+          "name": "example_user",
+          "content": "Alex: already named"
+        },
+        {
+          "role": "tool",
+          "content": "tool output",
+          "tool_call_id": "x"
+        },
+        {
+          "role": "assistant",
+          "content": "calling",
+          "tool_calls": [
+            {
+              "id": "x"
+            }
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "role": "system",
+          "content": "Lumen: group example\n\nAlex: already named"
+        },
+        {
+          "role": "tool",
+          "content": "tool output",
+          "tool_call_id": "x"
+        },
+        {
+          "role": "assistant",
+          "content": "calling",
+          "tool_calls": [
+            {
+              "id": "x"
+            }
+          ]
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "system",
+          "content": "Lumen: group example\n\nAlex: already named"
+        },
+        {
+          "role": "tool",
+          "content": "tool output",
+          "tool_call_id": "x"
+        },
+        {
+          "role": "assistant",
+          "content": "calling",
+          "tool_calls": [
+            {
+              "id": "x"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sample": 5,
+      "type": "semi",
+      "input": [
+        {
+          "role": "system",
+          "name": "example_assistant",
+          "content": "Lumen: group example"
+        },
+        {
+          "role": "system",
+          "name": "example_user",
+          "content": "Alex: already named"
+        },
+        {
+          "role": "tool",
+          "content": "tool output",
+          "tool_call_id": "x"
+        },
+        {
+          "role": "assistant",
+          "content": "calling",
+          "tool_calls": [
+            {
+              "id": "x"
+            }
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "role": "system",
+          "content": "Lumen: group example\n\nAlex: already named"
+        },
+        {
+          "role": "user",
+          "content": "tool output"
+        },
+        {
+          "role": "assistant",
+          "content": "calling"
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "system",
+          "content": "Lumen: group example\n\nAlex: already named"
+        },
+        {
+          "role": "user",
+          "content": "tool output"
+        },
+        {
+          "role": "assistant",
+          "content": "calling",
+          "prefix": true
+        }
+      ]
+    },
+    {
+      "sample": 5,
+      "type": "semi_tools",
+      "input": [
+        {
+          "role": "system",
+          "name": "example_assistant",
+          "content": "Lumen: group example"
+        },
+        {
+          "role": "system",
+          "name": "example_user",
+          "content": "Alex: already named"
+        },
+        {
+          "role": "tool",
+          "content": "tool output",
+          "tool_call_id": "x"
+        },
+        {
+          "role": "assistant",
+          "content": "calling",
+          "tool_calls": [
+            {
+              "id": "x"
+            }
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "role": "system",
+          "content": "Lumen: group example\n\nAlex: already named"
+        },
+        {
+          "role": "tool",
+          "content": "tool output",
+          "tool_call_id": "x"
+        },
+        {
+          "role": "assistant",
+          "content": "calling",
+          "tool_calls": [
+            {
+              "id": "x"
+            }
+          ]
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "system",
+          "content": "Lumen: group example\n\nAlex: already named"
+        },
+        {
+          "role": "tool",
+          "content": "tool output",
+          "tool_call_id": "x"
+        },
+        {
+          "role": "assistant",
+          "content": "calling",
+          "tool_calls": [
+            {
+              "id": "x"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sample": 5,
+      "type": "strict",
+      "input": [
+        {
+          "role": "system",
+          "name": "example_assistant",
+          "content": "Lumen: group example"
+        },
+        {
+          "role": "system",
+          "name": "example_user",
+          "content": "Alex: already named"
+        },
+        {
+          "role": "tool",
+          "content": "tool output",
+          "tool_call_id": "x"
+        },
+        {
+          "role": "assistant",
+          "content": "calling",
+          "tool_calls": [
+            {
+              "id": "x"
+            }
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "role": "system",
+          "content": "Lumen: group example\n\nAlex: already named"
+        },
+        {
+          "role": "user",
+          "content": "tool output"
+        },
+        {
+          "role": "assistant",
+          "content": "calling"
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "system",
+          "content": "Lumen: group example\n\nAlex: already named"
+        },
+        {
+          "role": "user",
+          "content": "tool output"
+        },
+        {
+          "role": "assistant",
+          "content": "calling",
+          "prefix": true
+        }
+      ]
+    },
+    {
+      "sample": 5,
+      "type": "strict_tools",
+      "input": [
+        {
+          "role": "system",
+          "name": "example_assistant",
+          "content": "Lumen: group example"
+        },
+        {
+          "role": "system",
+          "name": "example_user",
+          "content": "Alex: already named"
+        },
+        {
+          "role": "tool",
+          "content": "tool output",
+          "tool_call_id": "x"
+        },
+        {
+          "role": "assistant",
+          "content": "calling",
+          "tool_calls": [
+            {
+              "id": "x"
+            }
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "role": "system",
+          "content": "Lumen: group example\n\nAlex: already named"
+        },
+        {
+          "role": "user",
+          "content": "[Start a new chat]"
+        },
+        {
+          "role": "tool",
+          "content": "tool output",
+          "tool_call_id": "x"
+        },
+        {
+          "role": "assistant",
+          "content": "calling",
+          "tool_calls": [
+            {
+              "id": "x"
+            }
+          ]
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "system",
+          "content": "Lumen: group example\n\nAlex: already named"
+        },
+        {
+          "role": "user",
+          "content": "[Start a new chat]"
+        },
+        {
+          "role": "tool",
+          "content": "tool output",
+          "tool_call_id": "x"
+        },
+        {
+          "role": "assistant",
+          "content": "calling",
+          "tool_calls": [
+            {
+              "id": "x"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sample": 5,
+      "type": "single",
+      "input": [
+        {
+          "role": "system",
+          "name": "example_assistant",
+          "content": "Lumen: group example"
+        },
+        {
+          "role": "system",
+          "name": "example_user",
+          "content": "Alex: already named"
+        },
+        {
+          "role": "tool",
+          "content": "tool output",
+          "tool_call_id": "x"
+        },
+        {
+          "role": "assistant",
+          "content": "calling",
+          "tool_calls": [
+            {
+              "id": "x"
+            }
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "role": "user",
+          "content": "Lumen: group example\n\nAlex: already named\n\nAlex: tool output\n\nSeraphina: calling"
+        }
+      ],
+      "prefixed": [
+        {
+          "role": "user",
+          "content": "Lumen: group example\n\nAlex: already named\n\nAlex: tool output\n\nSeraphina: calling"
+        }
+      ]
+    }
+  ]
+}

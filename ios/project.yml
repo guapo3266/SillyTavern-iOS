@@ -26,6 +26,10 @@ targets:
       # Avatar for characters created without an image.
       - path: ../public/img/ai4.png
         buildPhase: resources
+      # Token counting (cl100k_base and Llama 3), built by ios/Tools/golden/tokenizers.mjs.
+      - path: App/Resources/Tokenizers
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: STUI
     info:

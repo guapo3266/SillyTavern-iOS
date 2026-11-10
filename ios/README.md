@@ -16,7 +16,7 @@ En Codemagic, `xcode: latest` resuelve hoy a Xcode 26.6, así que la app se comp
 |---|---|---|
 | F0 | Estructura, CI, esqueleto con streaming | Compila y pasa tests; sin probar en dispositivo |
 | F1 | Datos: tarjetas PNG, chats JSONL, `settings.json`, llavero, backup | Hecho (85 tests contra fixtures de ST); backup zip pendiente |
-| F2 | Motor de prompt: macros, regex, World Info, Prompt Manager, tokenizadores | En curso: macros (275/275 casos de ST), regex y World Info hechos; falta Prompt Manager, tokenizador y tests de World Info |
+| F2 | Motor de prompt: macros, regex, World Info, Prompt Manager, tokenizadores | En curso: macros (275/275 casos de ST), regex, World Info, Prompt Manager con ensamblado del prompt (21 escenarios ejecutados con el código de ST), post-procesado de DeepSeek y tokenizadores BPE (cl100k, Llama 3, formato de Hugging Face); faltan tests de World Info y regex, y el razonamiento |
 | F3 | Backends (DeepSeek, OpenCode Go) y ciclo de generación | Pendiente |
 | F4 | Interfaz completa | Pendiente |
 | F5 | Grupos, adjuntos, Connection Manager, gestión de chats | Pendiente |
@@ -59,6 +59,19 @@ Los workflows del repositorio original de SillyTavern (publicación de Docker y 
 ## Instalar
 
 Descarga la IPA de Codemagic e instálala con Sideloadly usando tu Apple ID. Con un Apple ID gratuito la app caduca a los 7 días; reinstalar encima con el mismo Apple ID y el mismo identificador de paquete conserva los datos.
+
+## Datos de referencia (goldens)
+
+Los scripts de `ios/Tools/golden/` ejecutan el código del propio SillyTavern y guardan su salida como fixtures de los tests de `STCore`. Se lanzan desde la raíz del repositorio con Node:
+
+| Script | Genera |
+|---|---|
+| `f1-data.mjs` (con `TZ=UTC`) | Tarjetas, chats, formatos de fecha (`golden-f1.json`) |
+| `macro-cases.mjs` | Casos de la batería de tests del motor de macros |
+| `prompt-assembly.mjs` | Ensamblado del prompt de Chat Completion (`openai.js` y `PromptManager.js`) y post-procesado (`prompt-converters.js`) |
+| `tokenizers.mjs` | Los tokenizadores de la app (`App/Resources/Tokenizers/*.stbpe`) y sus conteos de referencia |
+
+El tokenizador de DeepSeek no va en la app: igual que el servidor de SillyTavern, se descargará del repositorio SillyTavern-Tokenizers la primera vez y, mientras tanto, se cuenta con Llama 3.
 
 ## Tests del núcleo en local
 
