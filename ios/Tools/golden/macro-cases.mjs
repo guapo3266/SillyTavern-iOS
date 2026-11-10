@@ -50,6 +50,11 @@ const fakePage = {
 };
 
 function record(marker, kind, expected) {
+    if (expected instanceof Marker) {
+        // Comparing two evaluations with each other (stability checks); there is no
+        // literal expected value to record.
+        return;
+    }
     cases.push({
         name: currentName,
         input: marker.input,

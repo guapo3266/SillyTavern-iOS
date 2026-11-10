@@ -426,16 +426,6 @@
       "expected": "Result: {{user Something Character}}"
     },
     {
-      "name": "MacroEngine › Deterministic pick macro › should return stable results for the same chat and content",
-      "input": "Choices: {{pick::red::green::blue}}, {{pick::red::green::blue}}.",
-      "variables": null,
-      "kind": "toBe",
-      "expected": {
-        "input": "Choices: {{pick::red::green::blue}}, {{pick::red::green::blue}}.",
-        "variables": null
-      }
-    },
-    {
       "name": "MacroEngine › Macro flags › should resolve macro with legacy hash flag (no effect)",
       "input": "Hello {{#user}}!",
       "variables": null,
@@ -490,16 +480,6 @@
       "variables": null,
       "kind": "toBe",
       "expected": "Hello World"
-    },
-    {
-      "name": "MacroEngine › Scoped macros › should be equivalent to inline argument syntax",
-      "input": "{{setvar::myvar::test value}}{{getvar::myvar}}",
-      "variables": null,
-      "kind": "toBe",
-      "expected": {
-        "input": "{{setvar::myvar}}test value{{/setvar}}{{getvar::myvar}}",
-        "variables": null
-      }
     },
     {
       "name": "MacroEngine › Scoped macros › should resolve nested macros inside scoped content",
@@ -2332,6 +2312,7 @@
     "MacroEngine › Type validation › should not resolve strict typed macro when argument type is invalid",
     "MacroEngine › Type validation › should resolve non-strict typed macro when argument type is invalid but still log warning",
     "MacroEngine › Environment › should expose original content as env.content to macro handlers",
+    "MacroEngine › Deterministic pick macro › should return stable results for the same chat and content",
     "MacroEngine › Deterministic pick macro › should use different seeds for identical picks at different positions",
     "MacroEngine › Deterministic pick macro › should use different seeds for identical picks inside different scoped macros at the same offset",
     "MacroEngine › Deterministic pick macro › should use different seeds for identical picks in inline arguments",
