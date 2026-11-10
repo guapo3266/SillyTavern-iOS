@@ -15,6 +15,7 @@ struct SettingsSheet: View {
             Form {
                 Section {
                     Picker(selection: Binding(get: { app.provider }, set: { provider in
+                        app.setAPIKey(key, for: app.provider)
                         app.setProvider(provider)
                         key = app.apiKey(for: provider)
                     })) {
@@ -23,6 +24,7 @@ struct SettingsSheet: View {
                         EmptyView()
                     }
                     .pickerStyle(.segmented)
+                    .accessibilityIdentifier("connection.provider")
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets())
                 }
@@ -31,6 +33,8 @@ struct SettingsSheet: View {
                     if app.provider == .custom {
                         LabeledContent {
                             TextField("https://…/v1", text: oaiText("custom_url"))
+                                .accessibilityLabel(Text("URL"))
+                                .accessibilityIdentifier("connection.url")
                                 .keyboardType(.URL)
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
@@ -108,6 +112,7 @@ struct SettingsSheet: View {
                 }
             }
             .onAppear { key = app.apiKey(for: app.provider) }
+            .onDisappear { app.setAPIKey(key, for: app.provider) }
         }
     }
 
@@ -119,7 +124,14 @@ struct SettingsSheet: View {
                 let value = app.chatSettings.value(key)
                 return value.isNull ? "" : value.jsString
             },
-            set: { newValue in app.updateChatCompletion { $0[key] = .string(newValue) } }
+            set: { newValue in
+                let previous = app.provider
+                app.updateChatCompletion { $0[key] = .string(newValue) }
+                if previous != app.provider {
+                    app.setAPIKey(self.key, for: previous)
+                    self.key = app.apiKey(for: app.provider)
+                }
+            }
         )
     }
 

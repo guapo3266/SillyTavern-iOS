@@ -13,10 +13,14 @@ struct ChatScreen: View {
     @State private var showsPersonas = false
 
     var body: some View {
+        let messages = model.messages
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 18) {
-                ForEach(model.messages.indices, id: \.self) { index in
-                    MessageRow(model: model, index: index) {
+                ForEach(messages.indices, id: \.self) { index in
+                    // Retiring rows may render after a failed stream removes
+                    // its placeholder. Read the row's snapshot, not a live index.
+                    MessageRow(model: model, index: index, message: messages[index]) {
+                        guard model.messages.indices.contains(index) else { return }
                         editText = model.messages[index].text
                         editingIndex = index
                     }
@@ -102,9 +106,9 @@ struct ChatScreen: View {
 struct MessageRow: View {
     let model: ChatModel
     let index: Int
+    let message: ChatMessage
     let onEdit: () -> Void
 
-    private var message: ChatMessage { model.messages[index] }
     private var isLast: Bool { index == model.messages.count - 1 }
     private var isStreaming: Bool { model.streamingIndex == index }
 
@@ -243,6 +247,8 @@ struct Composer: View {
             .disabled(model.isGenerating)
 
             TextField("", text: $model.draft, axis: .vertical)
+                .accessibilityLabel(Text("Mensaje"))
+                .accessibilityIdentifier("chat.composer")
                 .lineLimit(1...6)
                 .focused($focused)
                 .padding(.horizontal, 14)
@@ -261,6 +267,7 @@ struct Composer: View {
                     .symbolRenderingMode(.hierarchical)
             }
             .accessibilityLabel(Text(model.isGenerating ? "Detener" : "Enviar"))
+            .accessibilityIdentifier("chat.send")
         }
         .padding(.horizontal)
         .padding(.vertical, 8)

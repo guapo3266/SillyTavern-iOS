@@ -1,6 +1,10 @@
 # XcodeGen spec. The .xcodeproj is generated from this file on CI (`xcodegen generate`)
 # and is never committed or edited by hand, so the project stays editable from Windows.
 name: SillyTavern
+configs:
+  Debug: debug
+  Release: release
+  RuntimeTests: release
 
 options:
   bundleIdPrefix: app.stnative
@@ -12,6 +16,10 @@ options:
 packages:
   STUI:
     path: Packages/STUI
+  STCore:
+    path: Packages/STCore
+  STPlatform:
+    path: Packages/STPlatform
 
 targets:
   SillyTavern:
@@ -32,6 +40,8 @@ targets:
         buildPhase: resources
     dependencies:
       - package: STUI
+      - package: STCore
+      - package: STPlatform
     info:
       path: App/Info.plist
       properties:
@@ -58,16 +68,35 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.stnative.SillyTavern
         MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        CURRENT_PROJECT_VERSION: "2"
         SWIFT_VERSION: "6.0"
         TARGETED_DEVICE_FAMILY: "1,2"
+      configs:
+        RuntimeTests:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) NATIVE_UI_TESTS
+  SillyTavernUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [App/UITests]
+    dependencies:
+      - target: SillyTavern
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.stnative.SillyTavernUITests
+        TEST_TARGET_NAME: SillyTavern
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "6.0"
 
 schemes:
   SillyTavern:
     build:
       targets:
         SillyTavern: all
+        SillyTavernUITests: [test]
     run:
       config: Debug
+    test:
+      config: RuntimeTests
+      targets: [SillyTavernUITests]
     archive:
       config: Release

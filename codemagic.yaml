@@ -6,6 +6,11 @@ workflows:
     name: iOS (IPA sin firmar)
     instance_type: mac_mini_m2
     max_build_duration: 30
+    inputs:
+      native_smoke:
+        description: Pruebas de envío y conexión en simulador
+        type: boolean
+        default: false
     environment:
       xcode: latest
       vars:
@@ -71,6 +76,13 @@ workflows:
           cd build
           zip -qry SillyTavern-unsigned.ipa Payload
           ls -lh SillyTavern-unsigned.ipa
+
+      - name: Probar conexión y envío en simulador
+        script: bash ios/Tools/native-smoke.sh
+        when:
+          condition: ${{ inputs.native_smoke }}
     artifacts:
       - build/*.ipa
       - build/*.log
+      - build/*.ips
+      - build/*.xcresult

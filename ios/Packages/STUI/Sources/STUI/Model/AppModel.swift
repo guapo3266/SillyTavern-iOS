@@ -27,7 +27,8 @@ public final class AppModel {
 
     @ObservationIgnored public private(set) var store: DataStore?
     @ObservationIgnored let secrets = KeychainSecretStore()
-    @ObservationIgnored let client = ChatHTTPClient()
+    @ObservationIgnored let client: ChatHTTPClient
+    @ObservationIgnored let tokenizers: TokenizerStore
     @ObservationIgnored let engine = MacroEngine.standard()
     @ObservationIgnored private var backupScheduler: ChatBackupScheduler?
     @ObservationIgnored private var settingsSave: Task<Void, Never>?
@@ -46,23 +47,46 @@ public final class AppModel {
     }
 
     public init() {
+        client = ChatHTTPClient()
+        tokenizers = .shared
         for provider in Provider.allCases {
             apiKeys[provider] = (try? secrets.read(provider.secretKey)) ?? ""
         }
         Task { await load() }
     }
 
+    /// Inject an already prepared data folder and transport for app integration tests.
+    public init(store: DataStore, settings: JSONObject, characters: [TavernCharacter],
+                client: ChatHTTPClient, tokenizers: TokenizerStore, apiKeys: [Provider: String] = [:]) {
+        self.store = store
+        self.client = client
+        self.tokenizers = tokenizers
+        self.apiKeys = apiKeys
+        personaAvatars = store.personaAvatarNames()
+        self.settings = Self.prepareSettings(settings, avatars: personaAvatars)
+        self.characters = characters
+        settingsWriter = SettingsWriter(store: store)
+        isReady = true
+    }
+
+    nonisolated private static func prepareSettings(_ stored: JSONObject, avatars: [String]) -> JSONObject {
+        var settings = stored
+        settings["oai_settings"] = .object(Provider.normalize(ChatCompletionSettings(settings: settings).raw))
+        var library = PersonaLibrary(settings: settings)
+        library.migrateLegacyPersona(avatars: avatars)
+        library.registerMissingAvatars(avatars)
+        return library.settings
+    }
+
     func load() async {
         let result = await Task.detached(priority: .userInitiated) { () -> Result<Handoff<(DataStore, JSONObject, [TavernCharacter], [String])>, Error> in
             do {
                 let store = try AppDataBootstrap.prepare()
-                var library = PersonaLibrary(settings: try store.loadSettings() ?? JSONObject())
                 let avatars = store.personaAvatarNames()
-                library.migrateLegacyPersona(avatars: avatars)
-                library.registerMissingAvatars(avatars)
+                let settings = Self.prepareSettings(try store.loadSettings() ?? JSONObject(), avatars: avatars)
                 let characters = store.loadCharacters().characters
                     .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-                return .success(Handoff(value: (store, library.settings, characters, avatars)))
+                return .success(Handoff(value: (store, settings, characters, avatars)))
             } catch {
                 return .failure(error)
             }
@@ -237,6 +261,7 @@ public final class AppModel {
 
     public func setAPIKey(_ key: String, for provider: Provider) {
         let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed != apiKey(for: provider) else { return }
         apiKeys[provider] = trimmed
         do {
             try secrets.write(trimmed, for: provider.secretKey)

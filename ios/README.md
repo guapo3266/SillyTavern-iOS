@@ -8,17 +8,17 @@ Es un proyecto de uso personal. SillyTavern es AGPL-3.0 y este port es obra deri
 
 El estado detallado, el último build verificado y el siguiente paso están en [`HANDOFF.md`](HANDOFF.md). Las reglas para cualquier agente que trabaje aquí, en [`AGENTS.md`](../AGENTS.md).
 
-La lógica de las fases 1 a 3 está en `STCore` y testeada contra el código de SillyTavern. La interfaz real (`STUI`) sustituye al chat de prueba de la fase 0. Nada se ha probado aún en un dispositivo.
+La lógica de las fases 1 a 3 está en `STCore` y testeada contra el código de SillyTavern. La interfaz real (`STUI`) sustituye al chat de prueba de la fase 0. La IPA #14 abrió chat y ajustes en iPhone; falta comprobar el envío después de los primeros fallos reportados.
 
 En Codemagic, `xcode: latest` resuelve hoy a Xcode 26.6, así que la app se compila con el SDK de iOS 26. Las APIs nuevas de iOS 27 necesitarán fijar una imagen de Xcode más reciente cuando esté disponible allí.
 
 | Fase | Contenido | Estado |
 |---|---|---|
-| F0 | Estructura, CI, esqueleto con streaming | Compila y pasa tests; sin probar en dispositivo |
+| F0 | Estructura, CI, esqueleto con streaming | Compila y pasa tests; la app abre en iPhone |
 | F1 | Datos: tarjetas PNG, chats JSONL, `settings.json`, llavero, backup | Hecho (85 tests contra fixtures de ST); backup zip pendiente |
 | F2 | Motor de prompt: macros, regex, World Info, Prompt Manager, tokenizadores | Hecho: 116 tests en verde. Macros (275 casos de ST), regex (47), World Info (21 escenarios), ensamblado del prompt (21) y post-procesado (48), todos comparados con el código de ST; tokenizadores BPE (cl100k, Llama 3, formato de Hugging Face) y razonamiento |
-| F3 | Backends (DeepSeek, OpenCode Go) y ciclo de generación | Núcleo y conexión a la app compilan: 140 tests, archive e IPA en Codemagic (`8962ecbe4`); generación real pendiente de dispositivo |
-| F4 | Interfaz completa | En curso: personajes, chat, ajustes y personas con avatares/vínculos compilan en #14; siguiente bloque: Prompt Manager/presets; comprobación visual y física pendiente |
+| F3 | Backends (DeepSeek, OpenCode Go, OpenAI compatible) y ciclo de generación | Núcleo y conexión compilan en #14; corrección del envío pendiente de Codemagic y de reintento en iPhone |
+| F4 | Interfaz completa | En curso: chat y ajustes abren en iPhone; personajes y personas compilan; corrección del selector pendiente de Codemagic. Siguiente bloque: Prompt Manager/presets |
 | F5 | Grupos, adjuntos, Connection Manager, gestión de chats | Pendiente |
 | F6 | STscript y Quick Replies | Pendiente |
 | F7 | Vectores, Data Bank y Summarize | Pendiente |
@@ -53,6 +53,8 @@ No hace falta Mac ni instalar Swift en el PC. Hay dos automatizaciones:
 4. publica `SillyTavern-unsigned.ipa` como artefacto.
 
 Si la compilación falla, el paso imprime primero las líneas `error:` y el log completo queda como artefacto (`xcodebuild.log`).
+
+El [input de Codemagic](https://docs.codemagic.io/knowledge-codemagic/build-inputs/) **Pruebas de envío y conexión en simulador** añade seis pruebas de interfaz con respuestas simuladas, después de empaquetar la IPA. Está apagado por defecto para ahorrar minutos. Los fixtures solo entran en la configuración `RuntimeTests`; la IPA usa `Release`.
 
 Los workflows del repositorio original de SillyTavern (publicación de Docker y npm, gestión de issues y PR) se eliminaron de esta rama: en una copia privada solo fallarían a diario por falta de sus credenciales.
 

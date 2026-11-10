@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 
 /// The app: characters beside (or before) the open chat.
 public struct RootView: View {
-    @State private var app = AppModel()
+    @State private var app: AppModel
     @State private var selection: String?
     @State private var current: ChatModel?
     @State private var chats: [String: ChatModel] = [:]
@@ -17,7 +17,8 @@ public struct RootView: View {
     @State private var showsImporter = false
     @State private var search = ""
 
-    public init() {}
+    public init() { _app = State(initialValue: AppModel()) }
+    public init(app: AppModel) { _app = State(initialValue: app) }
 
     public var body: some View {
         NavigationSplitView(preferredCompactColumn: $compactColumn) {
@@ -175,6 +176,7 @@ struct CharacterGrid: View {
                         }
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("character.\(character.avatar)")
                     .contextMenu {
                         Button("Editar", systemImage: "pencil") { onEdit(character) }
                             .disabled(isGenerating(character.avatar) || app.isWritingCharacter)

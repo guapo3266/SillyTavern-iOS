@@ -6,9 +6,9 @@ Esta rama (`ios-native`) es el port nativo de SillyTavern a iOS. Todo el trabajo
 
 Actualiza estas líneas junto con `ios/HANDOFF.md` al terminar cada sesión.
 
-- **Fase:** F3 parte 2 y F4 personajes/personas compilan; F4 sigue en curso. Pendiente la comprobación en dispositivo.
-- **Último build verificado:** `8962ecbe4`, Codemagic #14 (`6af38de16f37641a00178652`): 140/140 tests de STCore, archive e IPA correctos (3m 37s, un único build nuevo en esta sesión).
-- **Pendiente al retomar:** siguiente bloque de F4: Prompt Manager y presets. IPA con personas descargada; probarla en iPhone. Después, World Info, fondos/temas, Markdown completo y exportar/borrar tarjetas. Nada probado aún en dispositivo.
+- **Fase:** F3 parte 2 y F4 personajes/personas compilan. La IPA #14 abre chat y ajustes en iPhone; se reportó un fallo al elegir OpenAI y un cierre inmediato al enviar. Las correcciones esperan Codemagic.
+- **Último build verificado:** `8962ecbe4`, Codemagic #14 (`6af38de16f37641a00178652`): 140/140 tests de STCore, archive e IPA correctos (3m 37s).
+- **Pendiente al retomar:** verificar la corrección en Codemagic con `native_smoke` y volver a probar la IPA en iPhone. Continuar con Prompt Manager y presets cuando se compruebe el envío.
 - **Actualizado:** 2026-11-10.
 
 ## Obligatorio en cada sesión

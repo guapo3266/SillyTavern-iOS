@@ -136,7 +136,7 @@ public final class ChatModel {
 
     public func send() {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !isGenerating else { return }
+        guard !isGenerating, let connection = generationConnection() else { return }
         draft = ""
         if !text.isEmpty {
             var message = ChatMessage(name: app.userName, isUser: true, text: text)
@@ -152,25 +152,25 @@ public final class ChatModel {
             file.messages.append(message)
             save()
         }
-        generate(type: "normal", userInput: text)
+        generate(type: "normal", connection: connection, userInput: text)
     }
 
     public func regenerate() {
-        guard !isGenerating else { return }
+        guard !isGenerating, let connection = generationConnection() else { return }
         if let last = file.messages.last, !last.isUser, file.messages.count > 1 || last.swipes == nil {
             file.messages.removeLast()
         }
-        generate(type: "regenerate")
+        generate(type: "regenerate", connection: connection)
     }
 
     public func continueLast() {
-        guard !isGenerating, file.messages.last != nil else { return }
-        generate(type: "continue")
+        guard !isGenerating, file.messages.last != nil, let connection = generationConnection() else { return }
+        generate(type: "continue", connection: connection)
     }
 
     public func impersonate() {
-        guard !isGenerating else { return }
-        generate(type: "impersonate")
+        guard !isGenerating, let connection = generationConnection() else { return }
+        generate(type: "impersonate", connection: connection)
     }
 
     /// Shows another swipe of the last message, generating a new one past the end.
@@ -193,7 +193,7 @@ public final class ChatModel {
             return
         }
         // Past the last swipe of the greeting there is nothing to generate.
-        guard index > 0 else { return }
+        guard index > 0, let connection = generationConnection() else { return }
         message.raw["swipes"] = .array(swipes)
         if message.raw["swipe_info"] == nil {
             message.raw["swipe_info"] = .array(swipes.map { _ in ReplySession.swipeInfo(of: message) })
@@ -201,7 +201,7 @@ public final class ChatModel {
         message.raw["swipe_id"] = .number(Double(swipes.count))
         message.text = ""
         file.messages[index] = message
-        generate(type: "swipe")
+        generate(type: "swipe", connection: connection)
     }
 
     /// `syncMesToSwipe`: the swipe's text, dates and extra become the message's.
@@ -290,14 +290,29 @@ public final class ChatModel {
         }
     }
 
-    private func generate(type: String, userInput: String = "") {
+    private struct GenerationConnection {
+        let settings: ChatCompletionSettings
+        let wire: OpenAIChatWire
+        let apiKey: String
+        let model: String
+    }
+
+    private func generationConnection() -> GenerationConnection? {
         let provider = app.provider
         let settings = app.chatSettings
-        guard let wire = provider.wire(settings: settings, sessionID: chatName) else {
-            errorMessage = String(localized: "La URL del endpoint no es válida.")
-            return
-        }
         let apiKey = app.apiKey(for: provider)
+        if let message = provider.validationError(settings: settings, apiKey: apiKey) {
+            errorMessage = message
+            return nil
+        }
+        guard let wire = provider.wire(settings: settings, sessionID: chatName) else { return nil }
+        return GenerationConnection(settings: settings, wire: wire, apiKey: apiKey, model: provider.model(in: settings))
+    }
+
+    private func generate(type: String, connection: GenerationConnection, userInput: String = "") {
+        let settings = connection.settings
+        let wire = connection.wire
+        let apiKey = connection.apiKey
         var input = GenerationInput(
             character: character,
             chat: file.messages,
@@ -310,13 +325,14 @@ public final class ChatModel {
         input.type = type
         input.userInputText = userInput
         let source = settings.source
-        let model = provider.model(in: settings)
+        let model = connection.model
         let outputSettings = OutputSettings(settings: app.settings)
         let reasoningSettings = ReasoningSettings(settings: app.settings)
         let extensionSettings = app.settings["extension_settings"]?.objectValue ?? JSONObject()
         let store = app.store
         let characterValue = character
         let showThoughts = settings.showThoughts
+        let tokenizers = app.tokenizers
         let job = Handoff(value: (input, extensionSettings, store))
 
         isGenerating = true
@@ -324,7 +340,7 @@ public final class ChatModel {
         errorMessage = nil
         reasoningPhase = .none
         generation = Task { [weak self] in
-            let counter = await TokenizerStore.shared.counter(source: source, model: model)
+            let counter = await tokenizers.counter(source: source, model: model)
             let prepared = await Task.detached(priority: .userInitiated) { () -> Handoff<(PreparedGeneration, MacroContext, RegexScriptRunner)> in
                 let (input, extensionSettings, store) = job.value
                 // A fresh engine per generation: the display one stays on the main actor.

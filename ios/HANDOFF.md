@@ -4,22 +4,22 @@ Estado del port para quien siga. **Actualízalo al terminar cada sesión** (ver 
 
 ## Dónde estamos
 
-- **Fase actual: F3 parte 2 y F4 personajes/personas compilan; F4 continúa con Prompt Manager y presets.** La corrección de personas está verificada en Codemagic. Nada probado en dispositivo.
+- **Fase actual: F3 parte 2 y F4 personajes/personas compilan.** Se atienden dos fallos encontrados en la primera prueba de iPhone; Prompt Manager y presets siguen pendientes.
 - Retomado el 2026-11-10. Se comprobó el build que había quedado en cola: terminó correctamente, no fue necesario relanzarlo.
 - Último build verificado en Codemagic: **`8962ecbe4`**, **#14** (`6af38de16f37641a00178652`), **3m 37s**. **140/140 tests en 16 suites**, `ARCHIVE SUCCEEDED`, empaquetado y publicación de la IPA de 17.28 MB correctos. Pasa la suite de personas con sus 15 escenarios de ST y los tests de persistencia.
 - Resultado: https://codemagic.io/app/6af28270ebc43fbcec66adc9/build/6af38de16f37641a00178652
-- IPA con personas descargada: **`C:\Users\guapo\Downloads\SillyTavern-personas-8962ecbe4.ipa`** (18,115,057 bytes; contiene el ejecutable y `Info.plist`). Instalar con Sideloadly. El cierre de esta sesión solo modifica documentación; el código verificado es `8962ecbe4`.
+- IPA con personas descargada: **`C:\Users\guapo\Downloads\SillyTavern-personas-8962ecbe4.ipa`** (18,115,057 bytes; contiene el ejecutable y `Info.plist`). Instalar con Sideloadly.
 - Intento anterior: `476adf000`, #13 (`6af38c106f37641a001785ae`), falló al compilar STCore en 46s por dos `Bool?`. Se corrigieron las comprobaciones opcionales de `PersonaLibrary` y el mismo patrón en `PersonasScreen`; #14 verifica esa corrección. No hay builds pendientes.
-- Nada probado todavía en un dispositivo.
+- En iPhone con #14 se vieron el chat de Seraphina y los ajustes. El usuario reportó que OpenAI no se podía seleccionar y que la app se cerraba inmediatamente al enviar. No confirmó con qué conexión y no hay informe `.ips`; no se ha confirmado generación real.
 - `STUI/Skeleton` ya no existe: la app arranca en `RootView`.
 
 | Fase | Estado |
 |---|---|
-| F0 Esqueleto y CI | Hecho (compila y genera IPA; sin probar en dispositivo) |
+| F0 Esqueleto y CI | Hecho (genera IPA; la app abre en iPhone) |
 | F1 Datos | Hecho (falta el backup en zip, movido a F5) |
 | F2 Motor de prompt | Hecho, verificado contra el código de ST |
-| F3 Generación | Núcleo y compilación de la conexión a la app verificados; generación real en dispositivo pendiente |
-| F4 Interfaz | Personajes, chat, ajustes y biblioteca de personas con avatares/vínculos compilan; resto pendiente |
+| F3 Generación | Núcleo y compilación verificados; corrección de envío escrita, pendiente de Codemagic y de reintento en iPhone |
+| F4 Interfaz | Chat y ajustes abren en iPhone; personajes y biblioteca de personas compilan; selector corregido, pendiente de Codemagic |
 | F5–F8 | Pendiente |
 
 ## Qué hay hecho en F3
@@ -58,14 +58,20 @@ En `STCore/Generation` y `STCore/Backends`, con tests en `GenerationTests.swift`
 - Avatares en `User Avatars/`; cada mensaje propio guarda el `force_avatar` de ST (`/thumbnail?type=persona&file=...`). Se leen referencias locales del chat sin cargar avatares de servidores externos. Se actualizan macros al cambiar persona/chat; las generaciones conservan la identidad y opciones capturadas al arrancar.
 - `SettingsWriter` y `ChatWriter` ordenan las escrituras por revisión para que un guardado atrasado no restaure ajustes, mensajes o la persona anterior. Ajustes se guardan también al salir de la app; disco y conversión de fotos fuera del actor principal.
 - `ios/Tools/golden/personas.mjs` ejecuta las funciones originales de `public/scripts/personas.js` y `getThumbnailUrl` de `public/script.js`: 15 escenarios con selección, valores por defecto, vínculos, prioridades y borrado. `PersonaTests` añade seis tests (referencias de avatar, migración, conservación de datos y escrituras fuera de orden), todos en verde en #14; total: 140.
-- Verificación: generador de fixtures y `node --check` locales correctos; suite completa, compilación de STUI/STPlatform y empaquetado de la IPA correctos en Codemagic. No se ha ejecutado la app ni probado Fotos/Archivos, cambios de persona, persistencia real en iPhone o llamadas a APIs desde ella.
+- Verificación: generador de fixtures y `node --check` locales correctos; suite completa, compilación de STUI/STPlatform y empaquetado de la IPA correctos en Codemagic. Quedan pendientes Fotos/Archivos, cambios de persona, persistencia real en iPhone y llamadas a APIs desde ella.
 - El primer build (#13) falló en 46s por dos usos de una cadena opcional como `Bool`. `8962ecbe4` aplica `.isTruthy` al `JSONValue?` completo, entre paréntesis, y corrige el mismo patrón en `PersonasScreen.powerFlag`.
 - Al retomar con «sigue», se verificó esa corrección con **un solo build nuevo**, #14, en verde en **3m 37s**. No se volvió a compilar después de actualizar la documentación. Los dos intentos del bloque de personas sumaron 4m 23s de duración mostrada por Codemagic.
 
+## Corrección del selector y el envío (escrita)
+
+- Seleccionar OpenAI desde OpenCode Go conservaba la URL de Go, así que el selector volvía a Go. `ChatProvider` cambia al endpoint de OpenAI en ese caso y mantiene una URL compatible ya configurada cuando corresponde. Los ajustes de origen y el planificador ahora coinciden con el proveedor visible.
+- Antes de modificar el chat o borrar el borrador, se comprueban modelo, URL y clave cuando hace falta. Las filas muestran una copia estable del mensaje; una vista que SwiftUI está retirando ya no intenta leer el índice de una respuesta vacía eliminada tras un error. Esa ruta era insegura; sin `.ips` no se conoce la causa exacta del cierre de #14.
+- Cuatro tests de `STCore` cubren selección y validación. El input `native_smoke` activa seis pruebas de interfaz en el simulador: cambio Go → OpenAI, errores HTTP 401 con DeepSeek y Go, clave ausente, respuesta con y sin streaming. Usan una carpeta temporal y respuestas locales, sin claves reales. El fixture solo compila en `RuntimeTests`; `Release` lo excluye. Falta ejecutar Codemagic para este código.
+
 ## Siguiente paso
 
-1. **Siguiente bloque: Prompt Manager y presets (F4).** Usar el motor ya portado en `STCore/Prompt/PromptManager.swift` y los presets de `OpenAI Settings/`; leer los campos y transiciones de `public/scripts/PromptManager.js`, `public/scripts/openai.js` y `src/endpoints/presets.js`. Conectar la UI a las mismas claves de `oai_settings` y a los goldens de ensamblado existentes. Seguir agrupando la verificación para cuidar minutos.
-2. Probar en iPhone: crear dos personas con avatar, seleccionar y editar/cancelar, fijar a chat/personaje y predeterminada, enviar con ambas y reabrir tras reiniciar; comprobar que los mensajes conservan nombre/avatar. Comprobar macros, profundidad/rol/lorebook en el prompt y cambio de chat durante generación. También sigue pendiente la prueba física de personajes, nota del autor, swipes, continuar y generación real de los bloques previos.
+1. **Verificar en Codemagic con `native_smoke` activado y volver a probar en iPhone.** Cambiar de Go a OpenAI en Ajustes, volver al chat de Seraphina, enviar y comprobar respuesta o aviso sin cierre. Si vuelve a cerrarse, obtener el informe de diagnóstico de la app (`.ips`) con la hora del intento.
+2. **Siguiente bloque de F4: Prompt Manager y presets.** Usar `STCore/Prompt/PromptManager.swift`, `OpenAI Settings/`, `public/scripts/PromptManager.js`, `public/scripts/openai.js` y `src/endpoints/presets.js`. También siguen pendientes las pruebas físicas de personajes, personas con avatar y vínculos, persistencia al reiniciar, nota del autor, swipes y continuar.
 3. Después: World Info, fondos/temas, Markdown completo y exportar/borrar tarjetas. Importar/exportar copias de personas y su duplicado aún no tienen UI; se pueden copiar los ajustes y avatares por Archivos.
 4. F5: grupos, adjuntos/imágenes, Connection Manager, ramas, búsqueda, backup en zip.
 
@@ -73,6 +79,7 @@ En `STCore/Generation` y `STCore/Backends`, con tests en `GenerationTests.swift`
 
 - Builds a mano en Codemagic (`https://codemagic.io/app/6af28270ebc43fbcec66adc9/settings`, "Start new build", rama `ios-native`, workflow "iOS (IPA sin firmar)"). Si el panel del navegador está oculto y los clics no llegan, el diálogo responde a `click()` sobre el botón "Start new build" de dentro del diálogo, desde JavaScript.
 - Resultado de los tests: paso 3 del build (`?open-step=build-step-3`), línea "Test run with N tests".
+- Para probar conexión y envío, activa **Pruebas de envío y conexión en simulador** al lanzar el build. El paso 7 corre después de empaquetar la IPA; publica el log y el `.xcresult`, y recoge informes `.ips` del simulador si falla. El input queda apagado en los builds normales para cuidar minutos.
 - Los fixtures de `STCore/Tests/STCoreTests/Fixtures` se regeneran con los scripts de `ios/Tools/golden/` (ver `ios/README.md`).
 
 ## Desviaciones conocidas
