@@ -2,10 +2,20 @@
 
 Esta rama (`ios-native`) es el port nativo de SillyTavern a iOS. Todo el trabajo nuevo vive en `ios/` y `codemagic.yaml`; el resto del repositorio es SillyTavern original y sirve de referencia.
 
+## Estado actual
+
+Actualiza estas líneas junto con `ios/HANDOFF.md` al terminar cada sesión.
+
+- **Fase:** F3 parte 2 (generación conectada a la app) y primer corte de F4 (interfaz), escritos y sin verificar.
+- **Último build verificado:** `805f7dd4d` (131/132 tests de STCore; el fallo, un test inestable, ya está corregido).
+- **Pendiente al retomar:** el build de `b25099ed5` quedó en cola en Codemagic sin resultado. Es lo primero que hay que comprobar.
+- **Actualizado:** 2026-11-10.
+
 ## Obligatorio en cada sesión
 
 1. **Al empezar**, lee `ios/HANDOFF.md`. Dice en qué fase está el port, qué se verificó y qué toca después.
 2. **Al terminar**, y antes del último commit, actualiza:
+   - La sección "Estado actual" de este archivo: fase, último build verificado, lo pendiente y la fecha.
    - `ios/HANDOFF.md`: fase y paso actuales, último build verificado (commit y resultado), lo que dejas a medias y el siguiente paso concreto.
    - La tabla de fases de `ios/README.md`, si una fase cambió de estado.
 
