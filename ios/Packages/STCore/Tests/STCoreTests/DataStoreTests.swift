@@ -135,6 +135,49 @@ struct DataStoreTests {
         #expect(store.loadCharacters().characters.count == 3)
     }
 
+    @Test func nativeEditorRetainsUntouchedFieldsAndChatIdentity() throws {
+        let (store, root) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let image = try Data(contentsOf: TestSupport.repositoryRoot.appendingPathComponent("public/img/ai4.png"))
+        let source: JSONObject = [
+            "external_key": ["kept": true],
+            "data": [
+                "group_only_greetings": ["Group hello"],
+                "character_book": ["name": "Embedded", "entries": []],
+                "extensions": ["custom_extension": ["kept": true]],
+            ],
+        ]
+        let original = try store.createCharacter(form: [
+            "json_data": .string(JSON.stringify(.object(source))),
+            "ch_name": "Lucía", "description": "Description", "personality": "Personality",
+            "scenario": "Scenario", "first_mes": "Hello", "mes_example": "Example dialogue",
+            "creator_notes": "Notes", "system_prompt": "System", "post_history_instructions": "Post history",
+            "creator": "Creator", "character_version": "1.2", "talkativeness": 0.75, "fav": "true",
+            "tags": ["one", "a tag, with a comma"], "alternate_greetings": ["Hi", "Hola\n{{user}}"],
+            "world": "Linked world", "depth_prompt_prompt": "Depth prompt", "depth_prompt_depth": 7,
+            "depth_prompt_role": "assistant",
+        ], image: image)
+        try store.saveChat(ChatFile(messages: [ChatMessage(name: "User", isUser: true, text: "Keep this")]), avatar: original.avatar, chat: "Existing")
+
+        var draft = CharacterEditorDraft(character: original)
+        draft.form["description"] = "Edited description"
+        draft.form["ch_name"] = "New display name"
+        let edited = try store.saveCharacter(original, form: draft.form)
+        var expected = original.card
+        expected["name"] = "New display name"
+        expected.setValue("New display name", atPath: "data.name")
+        expected["description"] = "Edited description"
+        expected.setValue("Edited description", atPath: "data.description")
+        #expect(edited.card == expected)
+        #expect(edited.avatar == original.avatar)
+        #expect(edited.currentChat == original.currentChat)
+        #expect(try store.loadChat(avatar: edited.avatar, chat: "Existing").messages.first?.text == "Keep this")
+        let savedImage = try PNGChunks.extract(Data(contentsOf: store.directories.characters.appendingPathComponent(edited.avatar)))
+            .filter { $0.name != "tEXt" }
+        let originalImage = try PNGChunks.extract(image).filter { $0.name != "tEXt" }
+        #expect(savedImage == originalImage)
+    }
+
     @Test func backupsArePrunedPerCharacter() throws {
         let (store, root) = try makeStore()
         defer { try? FileManager.default.removeItem(at: root) }

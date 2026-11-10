@@ -6,9 +6,9 @@ Esta rama (`ios-native`) es el port nativo de SillyTavern a iOS. Todo el trabajo
 
 Actualiza estas líneas junto con `ios/HANDOFF.md` al terminar cada sesión.
 
-- **Fase:** F3 parte 2 (generación conectada a la app) y primer corte de F4 (interfaz), escritos y sin verificar.
-- **Último build verificado:** `805f7dd4d` (131/132 tests de STCore; el fallo, un test inestable, ya está corregido).
-- **Pendiente al retomar:** el build de `b25099ed5` quedó en cola en Codemagic sin resultado. Es lo primero que hay que comprobar.
+- **Fase:** F3 parte 2 y base de F4 compilan; F4 continúa con creación, edición e importación de personajes, escritas y pendientes de build.
+- **Último build verificado:** `b25099ed5`, Codemagic #11 (`6af35cf16f37641a001772ab`): 133/133 tests de STCore, archive e IPA correctos.
+- **Pendiente al retomar:** verificar en Codemagic el bloque de personajes; después probar la IPA y la generación real en iPhone. Nada probado aún en dispositivo.
 - **Actualizado:** 2026-11-10.
 
 ## Obligatorio en cada sesión

@@ -9,6 +9,7 @@ struct ChatScreen: View {
     @State private var editText = ""
     @State private var showsChats = false
     @State private var showsNote = false
+    @State private var showsCharacter = false
 
     var body: some View {
         ScrollView {
@@ -36,6 +37,8 @@ struct ChatScreen: View {
                     Button("Nuevo chat", systemImage: "square.and.pencil") { model.startNewChat() }
                     Button("Chats", systemImage: "bubble.left.and.bubble.right") { showsChats = true }
                     Button("Nota del autor", systemImage: "note.text") { showsNote = true }
+                    Button("Editar personaje", systemImage: "person.crop.rectangle") { showsCharacter = true }
+                        .disabled(model.isGenerating || model.app.isWritingCharacter)
                 } label: {
                     Image(systemName: "ellipsis.circle")
                 }
@@ -47,6 +50,9 @@ struct ChatScreen: View {
         }
         .sheet(isPresented: $showsNote) {
             AuthorsNoteSheet(model: model)
+        }
+        .sheet(isPresented: $showsCharacter) {
+            CharacterEditorSheet(app: model.app, character: model.character) { model.updateCharacter($0) }
         }
         .sheet(isPresented: Binding(get: { editingIndex != nil }, set: { if !$0 { editingIndex = nil } })) {
             NavigationStack {
@@ -98,7 +104,7 @@ struct MessageRow: View {
             }
         } else {
             HStack(alignment: .top, spacing: 10) {
-                Avatar(url: model.app.avatarURL(for: model.character), size: 32)
+                Avatar(url: model.app.avatarURL(for: model.character), size: 32, revision: model.app.avatarRevisions[model.character.avatar, default: 0])
                 VStack(alignment: .leading, spacing: 8) {
                     ReasoningBlock(message: message, isThinking: isStreaming && model.reasoningPhase == .thinking)
                     if isStreaming, message.text.isEmpty || message.text == "..." {

@@ -65,6 +65,16 @@ public final class ChatModel {
 
     // MARK: Actions
 
+    /// An edit changes future prompts and display macros without reopening the
+    /// chat or replacing its existing messages and swipes.
+    public func updateCharacter(_ updated: TavernCharacter) {
+        guard updated.avatar == character.avatar, updated != character else { return }
+        character = updated
+        displayMacros.characterName = updated.name
+        displayMacros.cardSource.character = updated
+        displayCache.removeAll()
+    }
+
     public var canSend: Bool { !isGenerating }
 
     public func send() {

@@ -19,6 +19,8 @@ public final class AppModel {
     public private(set) var settings = JSONObject()
     public private(set) var models: [String] = []
     public private(set) var isLoadingModels = false
+    public private(set) var isWritingCharacter = false
+    public private(set) var avatarRevisions: [String: Int] = [:]
     public private(set) var apiKeys: [Provider: String] = [:]
 
     @ObservationIgnored public private(set) var store: DataStore?
@@ -151,9 +153,75 @@ public final class AppModel {
         store?.directories.characters.appendingPathComponent(character.avatar)
     }
 
+    /// The library serializes card writes; image conversion and disk access stay
+    /// off the main actor. Existing avatar filenames (and chat folders) stay stable.
+    public func saveCharacter(_ character: TavernCharacter?, form: JSONObject, image: Data?) async throws -> TavernCharacter {
+        guard let store, !isWritingCharacter else { throw CharacterLibraryError.unavailable }
+        isWritingCharacter = true
+        defer { isWritingCharacter = false }
+        let latest = character.flatMap { original in characters.first { $0.avatar == original.avatar } } ?? character
+        let saved = try await Task.detached(priority: .userInitiated) {
+            if let latest {
+                return try store.saveCharacter(latest, form: form, image: image)
+            }
+            guard let image = image ?? AppDataBootstrap.defaultAvatarPNG() else { throw CharacterLibraryError.missingAvatar }
+            return try store.createCharacter(form: form, image: image)
+        }.value
+        if image != nil {
+            avatarRevisions[saved.avatar, default: 0] += 1
+        }
+        upsert([saved])
+        return saved
+    }
+
+    /// Each selected file is independent: report failures and keep successful
+    /// imports, including two cards with the same name (ST assigns a new filename).
+    public func importCharacters(from urls: [URL]) async {
+        guard let store, !isWritingCharacter else { return }
+        isWritingCharacter = true
+        defer { isWritingCharacter = false }
+        let result = await Task.detached(priority: .userInitiated) { () -> ([TavernCharacter], [String]) in
+            var imported: [TavernCharacter] = []
+            var failures: [String] = []
+            for url in urls {
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                do {
+                    let data = try Data(contentsOf: url)
+                    guard let image = AppDataBootstrap.defaultAvatarPNG() else { throw CharacterLibraryError.missingAvatar }
+                    imported.append(try store.importCharacter(data: data, fileName: url.lastPathComponent, defaultImage: image))
+                } catch {
+                    failures.append("\(url.lastPathComponent): \(error.localizedDescription)")
+                }
+            }
+            return (imported, failures)
+        }.value
+        upsert(result.0)
+        if !result.1.isEmpty { errorMessage = result.1.joined(separator: "\n") }
+    }
+
+    private func upsert(_ imported: [TavernCharacter]) {
+        guard !imported.isEmpty else { return }
+        var byAvatar = Dictionary(uniqueKeysWithValues: characters.map { ($0.avatar, $0) })
+        for character in imported { byAvatar[character.avatar] = character }
+        characters = byAvatar.values.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
     func replace(_ character: TavernCharacter) {
         if let index = characters.firstIndex(where: { $0.avatar == character.avatar }) {
             characters[index] = character
+        }
+    }
+}
+
+private enum CharacterLibraryError: LocalizedError {
+    case unavailable
+    case missingAvatar
+
+    var errorDescription: String? {
+        switch self {
+        case .unavailable: "La biblioteca de personajes está ocupada."
+        case .missingAvatar: "No se encontró la imagen predeterminada."
         }
     }
 }
