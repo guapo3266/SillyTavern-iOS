@@ -8,6 +8,7 @@ struct ChatScreen: View {
     @State private var editingIndex: Int?
     @State private var editText = ""
     @State private var showsChats = false
+    @State private var showsNote = false
 
     var body: some View {
         ScrollView {
@@ -34,6 +35,7 @@ struct ChatScreen: View {
                 Menu {
                     Button("Nuevo chat", systemImage: "square.and.pencil") { model.startNewChat() }
                     Button("Chats", systemImage: "bubble.left.and.bubble.right") { showsChats = true }
+                    Button("Nota del autor", systemImage: "note.text") { showsNote = true }
                 } label: {
                     Image(systemName: "ellipsis.circle")
                 }
@@ -42,6 +44,9 @@ struct ChatScreen: View {
         }
         .sheet(isPresented: $showsChats) {
             ChatListSheet(model: model)
+        }
+        .sheet(isPresented: $showsNote) {
+            AuthorsNoteSheet(model: model)
         }
         .sheet(isPresented: Binding(get: { editingIndex != nil }, set: { if !$0 { editingIndex = nil } })) {
             NavigationStack {

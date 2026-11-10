@@ -179,6 +179,18 @@ public final class ChatModel {
         save()
     }
 
+    /// A `chat_metadata` value (Author's Note fields use SillyTavern's keys).
+    public func metadataValue(_ key: String) -> JSONValue? {
+        file.metadata[key]
+    }
+
+    public func setMetadata(_ key: String, _ value: JSONValue) {
+        var metadata = file.metadata
+        metadata[key] = value
+        file.metadata = metadata
+        save()
+    }
+
     public func chatList() -> [ChatInfo] {
         app.store?.listChats(avatar: character.avatar) ?? []
     }

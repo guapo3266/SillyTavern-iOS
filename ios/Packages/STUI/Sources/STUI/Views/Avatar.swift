@@ -15,17 +15,17 @@ final class ThumbnailCache: @unchecked Sendable {
         if let image = cached(url, pixels: pixels) {
             return image
         }
-        let image = await Task.detached(priority: .userInitiated) { () -> UIImage? in
-            guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        let image = await Task.detached(priority: .userInitiated) { () -> Handoff<UIImage?> in
+            guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return Handoff(value: nil) }
             let options: [CFString: Any] = [
                 kCGImageSourceCreateThumbnailFromImageAlways: true,
                 kCGImageSourceCreateThumbnailWithTransform: true,
                 kCGImageSourceShouldCacheImmediately: true,
                 kCGImageSourceThumbnailMaxPixelSize: pixels,
             ]
-            guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
-            return UIImage(cgImage: image)
-        }.value
+            guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return Handoff(value: nil) }
+            return Handoff(value: UIImage(cgImage: image))
+        }.value.value
         if let image {
             cache.setObject(image, forKey: key(url, pixels))
         }
