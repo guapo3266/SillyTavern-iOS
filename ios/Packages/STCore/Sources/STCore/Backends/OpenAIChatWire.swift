@@ -67,6 +67,26 @@ public struct OpenAIChatWire: Equatable, Sendable {
         )
     }
 
+    /// A request built by `ChatCompletionRequestBuilder`. The body is serialized
+    /// like `JSON.stringify`; the plan's headers go after the wire's own.
+    public func makeRequest(_ plan: ChatCompletionRequestPlan, apiKey: String?) -> HTTPRequestSpec {
+        var headers = baseHeaders(apiKey: apiKey)
+        headers["Content-Type"] = "application/json"
+        if plan.stream {
+            headers["Accept"] = "text/event-stream"
+        }
+        for (key, value) in plan.headers {
+            headers[key] = value
+        }
+        let base = plan.baseURL ?? baseURL
+        return HTTPRequestSpec(
+            url: base.appendingPathComponent("chat").appendingPathComponent("completions"),
+            method: "POST",
+            headers: headers,
+            body: JSON.stringifyData(.object(plan.body))
+        )
+    }
+
     /// The model list request: `GET {baseURL}/models` unless `modelListURL` says otherwise.
     public func makeModelListRequest(apiKey: String?) -> HTTPRequestSpec {
         HTTPRequestSpec(
