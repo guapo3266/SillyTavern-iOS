@@ -8,11 +8,13 @@ Es un proyecto de uso personal. SillyTavern es AGPL-3.0 y este port es obra deri
 
 **Fase 0, esqueleto andante.** La app es, por ahora, un único chat en memoria que hace streaming contra DeepSeek o cualquier endpoint compatible con OpenAI. Sirve para validar la cadena completa: compilar en CI, instalar por sideload, red y llavero. Todo lo que hay bajo `Skeleton/` se sustituye en fases posteriores.
 
-El código de esta fase todavía no se ha compilado: en esta máquina no hay toolchain de Swift y aún no se ha lanzado ningún build en Codemagic.
+El primer build de Codemagic (10 de noviembre de 2026, macOS 26.5.1, Xcode 26.6, Swift 6.3.3) compiló sin errores: los 44 tests de `STCore` pasan y el archivo genera la IPA. Lo que falta por comprobar es la app en un dispositivo real: arranque, streaming y llavero.
+
+En Codemagic, `xcode: latest` resuelve hoy a Xcode 26.6, así que la app se compila con el SDK de iOS 26. Las APIs nuevas de iOS 27 necesitarán fijar una imagen de Xcode más reciente cuando esté disponible allí.
 
 | Fase | Contenido | Estado |
 |---|---|---|
-| F0 | Estructura, CI, esqueleto con streaming | Escrito, sin compilar |
+| F0 | Estructura, CI, esqueleto con streaming | Compila y pasa tests; sin probar en dispositivo |
 | F1 | Datos: tarjetas PNG, chats JSONL, `settings.json`, llavero, backup | Pendiente |
 | F2 | Motor de prompt: macros, regex, World Info, Prompt Manager, tokenizadores | Pendiente |
 | F3 | Backends (DeepSeek, OpenCode Go) y ciclo de generación | Pendiente |
@@ -43,7 +45,7 @@ No hace falta Mac ni instalar Swift en el PC. Hay dos automatizaciones:
 
 **GitHub Actions** (`.github/workflows/ios-core-tests.yml`) compila y testea `STCore` en Linux en cada push que lo toque. Es la comprobación rápida de la lógica y la prueba de que el núcleo no depende de frameworks de Apple. **Ahora mismo está desactivado en el repositorio**, porque la cuenta tiene Actions bloqueado por un aviso de facturación. Cuando se resuelva, se reactiva en Settings → Actions → General.
 
-**Codemagic** (`codemagic.yaml`, workflow `ios-unsigned`) se lanza con cada push a `ios-native` que toque `ios/` o `codemagic.yaml`, y:
+**Codemagic** (`codemagic.yaml`, workflow `ios-unsigned`) está pensado para lanzarse con cada push a `ios-native` que toque `ios/` o `codemagic.yaml`. De momento el repositorio no tiene webhook, así que los builds se inician a mano desde Codemagic ("Start new build", rama `ios-native`). El workflow:
 
 1. ejecuta los tests de `STCore`,
 2. genera el proyecto con XcodeGen,
