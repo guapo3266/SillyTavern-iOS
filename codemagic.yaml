@@ -23,6 +23,13 @@ workflows:
           - 'ios/'
           - 'codemagic.yaml'
     scripts:
+      # Printed first so a pasted log always says which toolchain produced it.
+      - name: Versiones del entorno
+        script: |
+          sw_vers
+          xcodebuild -version
+          swift --version
+
       - name: Tests del núcleo (STCore)
         script: swift test --package-path ios/Packages/STCore
 
