@@ -2,7 +2,7 @@ import Foundation
 
 extension DataStore {
     func chatFolder(forAvatar avatar: String) -> URL {
-        directories.chats.appendingPathComponent(Character.chatFolderName(forAvatar: avatar), isDirectory: true)
+        directories.chats.appendingPathComponent(TavernCharacter.chatFolderName(forAvatar: avatar), isDirectory: true)
     }
 
     func chatURL(avatar: String, chat: String) -> URL {
@@ -100,7 +100,7 @@ extension DataStore {
     /// like `backupChat`. Backups are grouped per character, not per chat.
     /// - Parameter maxPerCharacter: SillyTavern's `backups.common.numberOfBackups`.
     public func writeChatBackup(_ data: Data, avatar: String, maxPerCharacter: Int = 50) throws {
-        let key = STFormat.backupKey(for: Character.chatFolderName(forAvatar: avatar))
+        let key = STFormat.backupKey(for: TavernCharacter.chatFolderName(forAvatar: avatar))
         let prefix = "chat_\(key)_"
         let url = directories.backups.appendingPathComponent("\(prefix)\(STFormat.timestamp(now(), timeZone: timeZone)).jsonl")
         try write(data, to: url)

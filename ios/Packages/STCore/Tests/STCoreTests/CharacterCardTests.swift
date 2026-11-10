@@ -110,13 +110,13 @@ struct CharacterCardTests {
     @Test func characterAccessors() throws {
         let raw = png.required("seraphinaRaw").stringValue ?? ""
         let card = CharacterCardFormat.normalize(try JSON.parse(raw).objectValue!, humanizedNow: "now")
-        let character = Character(avatar: "Seraphina.png", card: card, rawJSON: raw)
+        let character = TavernCharacter(avatar: "Seraphina.png", card: card, rawJSON: raw)
         #expect(character.name == "Seraphina")
         #expect(!character.firstMessage.isEmpty)
         #expect(character.chatFolderName == "Seraphina")
         #expect(character.talkativeness == 0.5)
         #expect(character.depthPrompt.depth == 4)
-        #expect(Character.chatFolderName(forAvatar: "a.png.png") == "a.png")
+        #expect(TavernCharacter.chatFolderName(forAvatar: "a.png.png") == "a.png")
     }
 
     @Test func importOfV1JSON() throws {

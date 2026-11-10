@@ -11,11 +11,11 @@ extension DataStore {
 
     /// All characters, like `/api/characters/all`. Files that cannot be read are
     /// reported instead of stopping the listing.
-    public func loadCharacters() -> (characters: [Character], failures: [CharacterLoadFailure]) {
+    public func loadCharacters() -> (characters: [TavernCharacter], failures: [CharacterLoadFailure]) {
         let files = contents(of: directories.characters, withExtension: "png")
             .filter { $0.lastPathComponent.hasSuffix(".png") }
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
-        var characters: [Character] = []
+        var characters: [TavernCharacter] = []
         var failures: [CharacterLoadFailure] = []
         characters.reserveCapacity(files.count)
         for file in files {
@@ -29,7 +29,7 @@ extension DataStore {
     }
 
     /// One character, like `/api/characters/get`.
-    public func loadCharacter(avatar: String) throws -> Character {
+    public func loadCharacter(avatar: String) throws -> TavernCharacter {
         let url = directories.characters.appendingPathComponent(avatar)
         guard fileExists(url) else {
             throw DataStoreError.notFound(avatar)
@@ -37,7 +37,7 @@ extension DataStore {
         return try loadCharacter(at: url)
     }
 
-    private func loadCharacter(at url: URL) throws -> Character {
+    private func loadCharacter(at url: URL) throws -> TavernCharacter {
         let avatar = url.lastPathComponent
         let rawJSON = try CharacterCardPNG.read(fileAt: url)
         guard case .object(let parsed) = try JSON.parse(rawJSON) else {
@@ -51,7 +51,7 @@ extension DataStore {
             card["create_date"] = .string(STFormat.isoString(fileAttributes.created ?? now()))
         }
 
-        var character = Character(avatar: avatar, card: card, rawJSON: rawJSON)
+        var character = TavernCharacter(avatar: avatar, card: card, rawJSON: rawJSON)
         character.dateAdded = fileAttributes.created
         let chats = chatFolderStatistics(for: avatar)
         character.chatSize = chats.size
@@ -61,7 +61,7 @@ extension DataStore {
 
     /// `calculateChatSize`: total size and latest change of a character's chats.
     func chatFolderStatistics(for avatar: String) -> (size: Int, lastModified: Date?) {
-        let folder = directories.chats.appendingPathComponent(Character.chatFolderName(forAvatar: avatar), isDirectory: true)
+        let folder = directories.chats.appendingPathComponent(TavernCharacter.chatFolderName(forAvatar: avatar), isDirectory: true)
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
         var size = 0
         var lastModified: Date?
@@ -97,7 +97,7 @@ extension DataStore {
     ///
     /// `form` uses the editor's field names (see `CharacterCardFormat.formatData`).
     /// The card's previous JSON is passed along so unknown keys survive.
-    public func saveCharacter(_ character: Character, form: JSONObject, image: Data? = nil) throws -> Character {
+    public func saveCharacter(_ character: TavernCharacter, form: JSONObject, image: Data? = nil) throws -> TavernCharacter {
         var form = form
         form["json_data"] = .string(character.rawJSON)
         guard let name = form["ch_name"]?.stringValue, !name.isEmpty, name != "." else {
@@ -115,7 +115,7 @@ extension DataStore {
 
     /// Creates a character, like `/api/characters/create`. Returns the new avatar file name.
     /// - Parameter image: PNG data for the avatar.
-    public func createCharacter(form: JSONObject, image: Data) throws -> Character {
+    public func createCharacter(form: JSONObject, image: Data) throws -> TavernCharacter {
         var form = form
         let name = STFormat.sanitizeFileName(form["ch_name"].jsString)
         guard !name.isEmpty else {
@@ -137,7 +137,7 @@ extension DataStore {
 
     /// Imports a card file (PNG with embedded data, or JSON), like `/api/characters/import`.
     /// - Parameter defaultImage: PNG used for JSON cards, which carry no image.
-    public func importCharacter(data: Data, fileName: String, defaultImage: Data) throws -> Character {
+    public func importCharacter(data: Data, fileName: String, defaultImage: Data) throws -> TavernCharacter {
         let isPNG = data.starts(with: PNGChunks.signature)
         let rawJSON = isPNG ? try CharacterCardPNG.read(data) : String(decoding: data, as: UTF8.self)
         guard case .object(let parsed) = try JSON.parse(rawJSON),
@@ -164,7 +164,7 @@ extension DataStore {
     }
 
     /// Renames a character and its chat folder, like `/api/characters/rename`.
-    public func renameCharacter(_ character: Character, to newName: String) throws -> Character {
+    public func renameCharacter(_ character: TavernCharacter, to newName: String) throws -> TavernCharacter {
         let name = STFormat.sanitizeFileName(newName)
         guard !name.isEmpty else {
             throw DataStoreError.invalidName(newName)
@@ -202,7 +202,7 @@ extension DataStore {
             throw DataStoreError.notFound(avatar)
         }
         try FileManager.default.removeItem(at: url)
-        let folderName = Character.chatFolderName(forAvatar: avatar)
+        let folderName = TavernCharacter.chatFolderName(forAvatar: avatar)
         if deleteChats, !folderName.isEmpty {
             let folder = directories.chats.appendingPathComponent(STFormat.sanitizeFileName(folderName), isDirectory: true)
             if fileExists(folder) {

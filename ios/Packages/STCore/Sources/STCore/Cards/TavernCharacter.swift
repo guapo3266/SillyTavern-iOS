@@ -5,7 +5,7 @@ import Foundation
 ///
 /// The accessors read the same fields SillyTavern's interface reads. Anything else
 /// in the card stays in `card` untouched.
-public struct Character: Sendable, Equatable, Identifiable {
+public struct TavernCharacter: Sendable, Equatable, Identifiable {
     /// File name in `characters/`, e.g. `Seraphina.png`. Unique, so it is the id.
     public var avatar: String
     /// The normalized card.
