@@ -15,6 +15,11 @@ let package = Package(
     ],
     targets: [
         .target(name: "STCore"),
-        .testTarget(name: "STCoreTests", dependencies: ["STCore"]),
+        .testTarget(
+            name: "STCoreTests",
+            dependencies: ["STCore"],
+            // Read from disk through #filePath, so they need no resource bundle.
+            exclude: ["Fixtures"]
+        ),
     ]
 )

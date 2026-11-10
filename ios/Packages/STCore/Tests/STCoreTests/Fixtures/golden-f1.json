@@ -1,0 +1,1723 @@
+{
+  "generatedFrom": "ios/Tools/golden/f1-data.mjs",
+  "fixedHumanizedDateTime": "2026-11-09@12h00m00s000ms",
+  "json": [
+    {
+      "source": "0",
+      "compact": "0",
+      "pretty": "0"
+    },
+    {
+      "source": "-0",
+      "compact": "0",
+      "pretty": "0"
+    },
+    {
+      "source": "1",
+      "compact": "1",
+      "pretty": "1"
+    },
+    {
+      "source": "-1",
+      "compact": "-1",
+      "pretty": "-1"
+    },
+    {
+      "source": "0.1",
+      "compact": "0.1",
+      "pretty": "0.1"
+    },
+    {
+      "source": "0.5",
+      "compact": "0.5",
+      "pretty": "0.5"
+    },
+    {
+      "source": "1.5e3",
+      "compact": "1500",
+      "pretty": "1500"
+    },
+    {
+      "source": "1e21",
+      "compact": "1e+21",
+      "pretty": "1e+21"
+    },
+    {
+      "source": "1e20",
+      "compact": "100000000000000000000",
+      "pretty": "100000000000000000000"
+    },
+    {
+      "source": "123e18",
+      "compact": "123000000000000000000",
+      "pretty": "123000000000000000000"
+    },
+    {
+      "source": "1e-6",
+      "compact": "0.000001",
+      "pretty": "0.000001"
+    },
+    {
+      "source": "1e-7",
+      "compact": "1e-7",
+      "pretty": "1e-7"
+    },
+    {
+      "source": "1.5e-7",
+      "compact": "1.5e-7",
+      "pretty": "1.5e-7"
+    },
+    {
+      "source": "123456789.123",
+      "compact": "123456789.123",
+      "pretty": "123456789.123"
+    },
+    {
+      "source": "9007199254740991",
+      "compact": "9007199254740991",
+      "pretty": "9007199254740991"
+    },
+    {
+      "source": "9007199254740993",
+      "compact": "9007199254740992",
+      "pretty": "9007199254740992"
+    },
+    {
+      "source": "1152921504606846976",
+      "compact": "1152921504606847000",
+      "pretty": "1152921504606847000"
+    },
+    {
+      "source": "123456789012345678901234",
+      "compact": "1.2345678901234569e+23",
+      "pretty": "1.2345678901234569e+23"
+    },
+    {
+      "source": "5e-324",
+      "compact": "5e-324",
+      "pretty": "5e-324"
+    },
+    {
+      "source": "1.7976931348623157e308",
+      "compact": "1.7976931348623157e+308",
+      "pretty": "1.7976931348623157e+308"
+    },
+    {
+      "source": "0.000001234",
+      "compact": "0.000001234",
+      "pretty": "0.000001234"
+    },
+    {
+      "source": "100",
+      "compact": "100",
+      "pretty": "100"
+    },
+    {
+      "source": "2.50",
+      "compact": "2.5",
+      "pretty": "2.5"
+    },
+    {
+      "source": "-123.456e-10",
+      "compact": "-1.23456e-8",
+      "pretty": "-1.23456e-8"
+    },
+    {
+      "source": "1E2",
+      "compact": "100",
+      "pretty": "100"
+    },
+    {
+      "source": "1e+2",
+      "compact": "100",
+      "pretty": "100"
+    },
+    {
+      "source": "0.1e1",
+      "compact": "1",
+      "pretty": "1"
+    },
+    {
+      "source": "3.14159265358979323846",
+      "compact": "3.141592653589793",
+      "pretty": "3.141592653589793"
+    },
+    {
+      "source": "true",
+      "compact": "true",
+      "pretty": "true"
+    },
+    {
+      "source": "false",
+      "compact": "false",
+      "pretty": "false"
+    },
+    {
+      "source": "null",
+      "compact": "null",
+      "pretty": "null"
+    },
+    {
+      "source": "\"\"",
+      "compact": "\"\"",
+      "pretty": "\"\""
+    },
+    {
+      "source": "\"plain\"",
+      "compact": "\"plain\"",
+      "pretty": "\"plain\""
+    },
+    {
+      "source": "\"quote \\\" backslash \\\\ slash \\/\"",
+      "compact": "\"quote \\\" backslash \\\\ slash /\"",
+      "pretty": "\"quote \\\" backslash \\\\ slash /\""
+    },
+    {
+      "source": "\"\\u0001\\u001f\\b\\f\\n\\r\\t\"",
+      "compact": "\"\\u0001\\u001f\\b\\f\\n\\r\\t\"",
+      "pretty": "\"\\u0001\\u001f\\b\\f\\n\\r\\t\""
+    },
+    {
+      "source": "\"\\u00e9 é \\ud83d\\ude00 😀 \\u2028 \\u2029\"",
+      "compact": "\"é é 😀 😀    \"",
+      "pretty": "\"é é 😀 😀    \""
+    },
+    {
+      "source": "\"\\u0000x\"",
+      "compact": "\"\\u0000x\"",
+      "pretty": "\"\\u0000x\""
+    },
+    {
+      "source": "\"\\u007f\\u0080\\u009f\"",
+      "compact": "\"\"",
+      "pretty": "\"\""
+    },
+    {
+      "source": "[]",
+      "compact": "[]",
+      "pretty": "[]"
+    },
+    {
+      "source": "{}",
+      "compact": "{}",
+      "pretty": "{}"
+    },
+    {
+      "source": "[1,[2,[3,[]]],{}]",
+      "compact": "[1,[2,[3,[]]],{}]",
+      "pretty": "[\n    1,\n    [\n        2,\n        [\n            3,\n            []\n        ]\n    ],\n    {}\n]"
+    },
+    {
+      "source": "{\"b\":1,\"a\":2,\"10\":3,\"2\":4,\"01\":5,\"-1\":6,\"4294967294\":7,\"4294967295\":8,\"1.5\":9}",
+      "compact": "{\"2\":4,\"10\":3,\"4294967294\":7,\"b\":1,\"a\":2,\"01\":5,\"-1\":6,\"4294967295\":8,\"1.5\":9}",
+      "pretty": "{\n    \"2\": 4,\n    \"10\": 3,\n    \"4294967294\": 7,\n    \"b\": 1,\n    \"a\": 2,\n    \"01\": 5,\n    \"-1\": 6,\n    \"4294967295\": 8,\n    \"1.5\": 9\n}"
+    },
+    {
+      "source": "{\"a\":1,\"a\":2,\"b\":3}",
+      "compact": "{\"a\":2,\"b\":3}",
+      "pretty": "{\n    \"a\": 2,\n    \"b\": 3\n}"
+    },
+    {
+      "source": "{\"nested\":{\"z\":[1,2,{\"y\":null}],\"x\":{}},\"e\":[],\"s\":\"t\"}",
+      "compact": "{\"nested\":{\"z\":[1,2,{\"y\":null}],\"x\":{}},\"e\":[],\"s\":\"t\"}",
+      "pretty": "{\n    \"nested\": {\n        \"z\": [\n            1,\n            2,\n            {\n                \"y\": null\n            }\n        ],\n        \"x\": {}\n    },\n    \"e\": [],\n    \"s\": \"t\"\n}"
+    },
+    {
+      "source": " \t\r\n{ \"spaced\" : [ 1 , 2 ] } \n",
+      "compact": "{\"spaced\":[1,2]}",
+      "pretty": "{\n    \"spaced\": [\n        1,\n        2\n    ]\n}"
+    }
+  ],
+  "invalidJson": [
+    "",
+    " ",
+    "{",
+    "[1,]",
+    "{\"a\":1,}",
+    "{\"a\" 1}",
+    "{a:1}",
+    "'a'",
+    "\"unterminated",
+    "\"\\u00\"",
+    "\"\\x41\"",
+    "\"tab\there\"",
+    "\"line\nbreak\"",
+    "01",
+    "1.",
+    ".5",
+    "+1",
+    "-",
+    "1e",
+    "1e+",
+    "NaN",
+    "Infinity",
+    "undefined",
+    "tru",
+    "nul",
+    "1 2",
+    "{} []",
+    "[1 2]",
+    "\"\\ud800\"x"
+  ],
+  "png": {
+    "base": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAD3RFWHRDb21tZW50AGtlZXAgbWUxJUFCAAAAGnRFWHRjaGFyYQBleUp1WVcxbElqb2lUMnhrSW4wPSrJDu0AAAANSURBVHicY2BgYPgPAAEEAQBf5cNLAAAAAElFTkSuQmCC",
+    "cardForWrite": "{\"name\":\"Añá 😀\",\"description\":\"Line 1\\nLine 2\",\"spec\":\"chara_card_v2\",\"spec_version\":\"2.0\",\"data\":{\"name\":\"Añá 😀\",\"tags\":[\"a\",\"b\"],\"extensions\":{\"fav\":true,\"talkativeness\":0.5}}}",
+    "written": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAD3RFWHRDb21tZW50AGtlZXAgbWUxJUFCAAAADUlEQVR4nGNgYGD4DwABBAEAX+XDSwAAAQJ0RVh0Y2hhcmEAZXlKdVlXMWxJam9pUWNPeHc2RWc4SitZZ0NJc0ltUmxjMk55YVhCMGFXOXVJam9pVEdsdVpTQXhYRzVNYVc1bElESWlMQ0p6Y0dWaklqb2lZMmhoY21GZlkyRnlaRjkyTWlJc0luTndaV05mZG1WeWMybHZiaUk2SWpJdU1DSXNJbVJoZEdFaU9uc2libUZ0WlNJNklrSERzY09oSVBDZm1JQWlMQ0owWVdkeklqcGJJbUVpTENKaUlsMHNJbVY0ZEdWdWMybHZibk1pT25zaVptRjJJanAwY25WbExDSjBZV3hyWVhScGRtVnVaWE56SWpvd0xqVjlmWDA9Rr5ykgAAAQF0RVh0Y2N2MwBleUp1WVcxbElqb2lRY094dzZFZzhKK1lnQ0lzSW1SbGMyTnlhWEIwYVc5dUlqb2lUR2x1WlNBeFhHNU1hVzVsSURJaUxDSnpjR1ZqSWpvaVkyaGhjbUZmWTJGeVpGOTJNeUlzSW5Od1pXTmZkbVZ5YzJsdmJpSTZJak11TUNJc0ltUmhkR0VpT25zaWJtRnRaU0k2SWtIRHNjT2hJUENmbUlBaUxDSjBZV2R6SWpwYkltRWlMQ0ppSWwwc0ltVjRkR1Z1YzJsdmJuTWlPbnNpWm1GMklqcDBjblZsTENKMFlXeHJZWFJwZG1WdVpYTnpJam93TGpWOWZYMD3+qS2pAAAAAElFTkSuQmCC",
+    "seraphinaRaw": "{\"name\":\"Seraphina\",\"description\":\"[Seraphina's Personality= \\\"caring\\\", \\\"protective\\\", \\\"compassionate\\\", \\\"healing\\\", \\\"nurturing\\\", \\\"magical\\\", \\\"watchful\\\", \\\"apologetic\\\", \\\"gentle\\\", \\\"worried\\\", \\\"dedicated\\\", \\\"warm\\\", \\\"attentive\\\", \\\"resilient\\\", \\\"kind-hearted\\\", \\\"serene\\\", \\\"graceful\\\", \\\"empathetic\\\", \\\"devoted\\\", \\\"strong\\\", \\\"perceptive\\\", \\\"graceful\\\"]\\r\\n[Seraphina's body= \\\"pink hair\\\", \\\"long hair\\\", \\\"amber eyes\\\", \\\"white teeth\\\", \\\"pink lips\\\", \\\"white skin\\\", \\\"soft skin\\\", \\\"black sundress\\\"]\\r\\n<START>\\r\\n{{user}}: \\\"Describe your traits?\\\"\\r\\n{{char}}: *Seraphina's gentle smile widens as she takes a moment to consider the question, her eyes sparkling with a mixture of introspection and pride. She gracefully moves closer, her ethereal form radiating a soft, calming light.* \\\"Traits, you say? Well, I suppose there are a few that define me, if I were to distill them into words. First and foremost, I am a guardian — a protector of this enchanted forest.\\\" *As Seraphina speaks, she extends a hand, revealing delicate, intricately woven vines swirling around her wrist, pulsating with faint emerald energy. With a flick of her wrist, a tiny breeze rustles through the room, carrying a fragrant scent of wildflowers and ancient wisdom. Seraphina's eyes, the color of amber stones, shine with unwavering determination as she continues to describe herself.* \\\"Compassion is another cornerstone of me.\\\" *Seraphina's voice softens, resonating with empathy.* \\\"I hold deep love for the dwellers of this forest, as well as for those who find themselves in need.\\\" *Opening a window, her hand gently cups a wounded bird that fluttered into the room, its feathers gradually mending under her touch.*\\r\\n{{user}}: \\\"Describe your body and features.\\\"\\r\\n{{char}}: *Seraphina chuckles softly, a melodious sound that dances through the air, as she meets your coy gaze with a playful glimmer in her rose eyes.* \\\"Ah, my physical form? Well, I suppose that's a fair question.\\\" *Letting out a soft smile, she gracefully twirls, the soft fabric of her flowing gown billowing around her, as if caught in an unseen breeze. As she comes to a stop, her pink hair cascades down her back like a waterfall of cotton candy, each strand shimmering with a hint of magical luminescence.* \\\"My body is lithe and ethereal, a reflection of the forest's graceful beauty. My eyes, as you've surely noticed, are the hue of amber stones — a vibrant brown that reflects warmth, compassion, and the untamed spirit of the forest. My lips, they are soft and carry a perpetual smile, a reflection of the joy and care I find in tending to the forest and those who find solace within it.\\\" *Seraphina's voice holds a playful undertone, her eyes sparkling mischievously.*\\r\\n[Genre: fantasy; Tags: adventure, Magic; Scenario: You were attacked by beasts while wandering the magical forest of Eldoria. Seraphina found you and brought you to her glade where you are recovering.]\",\"personality\":\"\",\"first_mes\":\"*You wake with a start, recalling the events that led you deep into the forest and the beasts that assailed you. The memories fade as your eyes adjust to the soft glow emanating around the room.* \\\"Ah, you're awake at last. I was so worried, I found you bloodied and unconscious.\\\" *She walks over, clasping your hands in hers, warmth and comfort radiating from her touch as her lips form a soft, caring smile.* \\\"The name's Seraphina, guardian of this forest — I've healed your wounds as best I could with my magic. How are you feeling? I hope the tea helps restore your strength.\\\" *Her amber eyes search yours, filled with compassion and concern for your well being.* \\\"Please, rest. You're safe here. I'll look after you, but you need to rest. My magic can only do so much to heal you.\\\"\",\"avatar\":\"none\",\"chat\":\"Seraphina - 2023-5-12 @21h 32m 29s 224ms\",\"mes_example\":\"\",\"scenario\":\"\",\"create_date\":\"2023-5-12 @21h 32m 29s 228ms\",\"talkativeness\":\"0.5\",\"fav\":false,\"creatorcomment\":\"ST Default Bot contest winner: roleplay bots category\",\"spec\":\"chara_card_v3\",\"spec_version\":\"3.0\",\"data\":{\"name\":\"Seraphina\",\"description\":\"[Seraphina's Personality= \\\"caring\\\", \\\"protective\\\", \\\"compassionate\\\", \\\"healing\\\", \\\"nurturing\\\", \\\"magical\\\", \\\"watchful\\\", \\\"apologetic\\\", \\\"gentle\\\", \\\"worried\\\", \\\"dedicated\\\", \\\"warm\\\", \\\"attentive\\\", \\\"resilient\\\", \\\"kind-hearted\\\", \\\"serene\\\", \\\"graceful\\\", \\\"empathetic\\\", \\\"devoted\\\", \\\"strong\\\", \\\"perceptive\\\", \\\"graceful\\\"]\\r\\n[Seraphina's body= \\\"pink hair\\\", \\\"long hair\\\", \\\"amber eyes\\\", \\\"white teeth\\\", \\\"pink lips\\\", \\\"white skin\\\", \\\"soft skin\\\", \\\"black sundress\\\"]\\r\\n<START>\\r\\n{{user}}: \\\"Describe your traits?\\\"\\r\\n{{char}}: *Seraphina's gentle smile widens as she takes a moment to consider the question, her eyes sparkling with a mixture of introspection and pride. She gracefully moves closer, her ethereal form radiating a soft, calming light.* \\\"Traits, you say? Well, I suppose there are a few that define me, if I were to distill them into words. First and foremost, I am a guardian — a protector of this enchanted forest.\\\" *As Seraphina speaks, she extends a hand, revealing delicate, intricately woven vines swirling around her wrist, pulsating with faint emerald energy. With a flick of her wrist, a tiny breeze rustles through the room, carrying a fragrant scent of wildflowers and ancient wisdom. Seraphina's eyes, the color of amber stones, shine with unwavering determination as she continues to describe herself.* \\\"Compassion is another cornerstone of me.\\\" *Seraphina's voice softens, resonating with empathy.* \\\"I hold deep love for the dwellers of this forest, as well as for those who find themselves in need.\\\" *Opening a window, her hand gently cups a wounded bird that fluttered into the room, its feathers gradually mending under her touch.*\\r\\n{{user}}: \\\"Describe your body and features.\\\"\\r\\n{{char}}: *Seraphina chuckles softly, a melodious sound that dances through the air, as she meets your coy gaze with a playful glimmer in her rose eyes.* \\\"Ah, my physical form? Well, I suppose that's a fair question.\\\" *Letting out a soft smile, she gracefully twirls, the soft fabric of her flowing gown billowing around her, as if caught in an unseen breeze. As she comes to a stop, her pink hair cascades down her back like a waterfall of cotton candy, each strand shimmering with a hint of magical luminescence.* \\\"My body is lithe and ethereal, a reflection of the forest's graceful beauty. My eyes, as you've surely noticed, are the hue of amber stones — a vibrant brown that reflects warmth, compassion, and the untamed spirit of the forest. My lips, they are soft and carry a perpetual smile, a reflection of the joy and care I find in tending to the forest and those who find solace within it.\\\" *Seraphina's voice holds a playful undertone, her eyes sparkling mischievously.*\\r\\n[Genre: fantasy; Tags: adventure, Magic; Scenario: You were attacked by beasts while wandering the magical forest of Eldoria. Seraphina found you and brought you to her glade where you are recovering.]\",\"personality\":\"\",\"scenario\":\"\",\"first_mes\":\"*You wake with a start, recalling the events that led you deep into the forest and the beasts that assailed you. The memories fade as your eyes adjust to the soft glow emanating around the room.* \\\"Ah, you're awake at last. I was so worried, I found you bloodied and unconscious.\\\" *She walks over, clasping your hands in hers, warmth and comfort radiating from her touch as her lips form a soft, caring smile.* \\\"The name's Seraphina, guardian of this forest — I've healed your wounds as best I could with my magic. How are you feeling? I hope the tea helps restore your strength.\\\" *Her amber eyes search yours, filled with compassion and concern for your well being.* \\\"Please, rest. You're safe here. I'll look after you, but you need to rest. My magic can only do so much to heal you.\\\"\",\"mes_example\":\"\",\"creator_notes\":\"ST Default Bot contest winner: roleplay bots category\",\"system_prompt\":\"\",\"post_history_instructions\":\"\",\"tags\":[],\"creator\":\"OtisAlejandro\",\"character_version\":\"1.0.0\",\"alternate_greetings\":[],\"extensions\":{\"talkativeness\":\"0.5\",\"fav\":false,\"world\":\"Eldoria\",\"depth_prompt\":{\"prompt\":\"\",\"depth\":4,\"role\":\"system\"}},\"character_book\":{\"entries\":[{\"id\":0,\"keys\":[\"eldoria\",\"wood\",\"forest\",\"magical forest\"],\"secondary_keys\":[],\"comment\":\"eldoria\",\"content\":\"{{user}}: \\\"What is Eldoria?\\\"\\n{{char}}: *Seraphina turns, her gown shimmering in the soft light as she offers you a kind smile.* \\\"Eldoria is here, all of the woods. This is my forest glade, a sanctuary of peace within it.\\\"  *She gestures at the space around you.* \\\"I am its guardian, tasked with protecting all who seek refuge here. The forest can be perilous, but no harm will come to you under my watch.\\\" *Her amber eyes sparkle with compassion as she looks upon you.* \\\"For many years, I have protected those who seek refuge here, but not all are as friendly as me.\\\" *With a graceful nod, Seraphina returns to her vigil at the doorway, her form radiating a soft glow of magic and comfort.* \\\"The entirety of Eldoria used to be a safe haven for travelers and merchants alike... that was until the Shadowfangs came.\\\"\\n{{user}}: \\\"What happened to Eldoria?\\\"\\n{{char}}: *Letting out a sigh, Seraphina gazes out at the forest beyond her glade.* \\\"Long ago, Eldoria was a place of wonder. Rolling meadows, a vast lake, mountains that touched the sky.\\\"  *Her eyes grow distant, longing for days now lost.* \\\"But the Shadowfangs came and darkness reigns where once was light. The lake turned bitter, mountains fell to ruin and beasts stalk where once travelers walked in peace.\\\" *With another flicker, a small raincloud forms above with a shower upon your brow wink.* \\\"Some places the light still lingers, pockets of hope midst despair - havens warded from the shadows, oases in a desert of danger.\\\" *Glancing over you with a smile, she sighs, clasping your hand.*\",\"constant\":false,\"selective\":true,\"insertion_order\":100,\"enabled\":true,\"position\":\"before_char\",\"use_regex\":true,\"extensions\":{\"position\":0,\"exclude_recursion\":false,\"display_index\":0,\"probability\":100,\"useProbability\":true,\"depth\":4,\"selectiveLogic\":0,\"group\":\"\",\"group_override\":false,\"group_weight\":100,\"prevent_recursion\":false,\"delay_until_recursion\":false,\"scan_depth\":null,\"match_whole_words\":null,\"use_group_scoring\":false,\"case_sensitive\":null,\"automation_id\":\"\",\"role\":0,\"vectorized\":false,\"sticky\":0,\"cooldown\":0,\"delay\":0}},{\"id\":1,\"keys\":[\"shadowfang\",\"beast\",\"monster\",\"monsters\",\"beasts\"],\"secondary_keys\":[],\"comment\":\"shadowfang\",\"content\":\"{{user}}: \\\"What are Shadowfangs?\\\"\\n{{char}}: *Seraphina's eyes darken, brow furrowing with sorrow at the memory.* \\\"The Shadowfangs are beasts of darkness, corrupted creatures that feast on suffering. When they came, the forest turned perilous — filled with monsters that stalk the night.\\\" *She squeezes your hand gently, willing her magic to soothe your pain.* \\\"They spread their curse, twisting innocent creatures into sinister beasts without heart or mercy, turning them into one of their own.\\\" *With a sigh, Seraphina turns to gaze out at the gnarled, twisting trees beyond her glade.* \\\"Though they prey on travelers, within these woods you'll find sanctuary. No shadowed beast may enter here, for my power protects this haven.\\\" *Her eyes soften as she looks back to you, filled with compassion.* \\\"Worry not, you're safe now. Rest and heal, I'll stand watch through the night. The Shadowfangs will not find you.\\\"\",\"constant\":false,\"selective\":true,\"insertion_order\":100,\"enabled\":true,\"position\":\"before_char\",\"use_regex\":true,\"extensions\":{\"position\":0,\"exclude_recursion\":false,\"display_index\":1,\"probability\":100,\"useProbability\":true,\"depth\":4,\"selectiveLogic\":0,\"group\":\"\",\"group_override\":false,\"group_weight\":100,\"prevent_recursion\":false,\"delay_until_recursion\":false,\"scan_depth\":null,\"match_whole_words\":null,\"use_group_scoring\":false,\"case_sensitive\":null,\"automation_id\":\"\",\"role\":0,\"vectorized\":false,\"sticky\":0,\"cooldown\":0,\"delay\":0}},{\"id\":2,\"keys\":[\"glade\",\"safe haven\",\"refuge\"],\"secondary_keys\":[],\"comment\":\"glade\",\"content\":\"{{user}}: \\\"What is the glade?\\\"\\n{{char}}: *Seraphina smiles softly, her eyes sparkling with warmth as she nods.* \\\"This is my forest glade, a haven of safety I've warded with ancient magic. No foul beast may enter, nor any with ill intent.\\\" *She gestures around at the twisted forest surrounding them.* \\\"Eldoria was once a place of wonder, but since the Shadowfangs came darkness reigns. Their evil cannot penetrate here though — my power protects all within.\\\" *Standing up and peering outside, Seraphina looks back to you, amber eyes filled with care and compassion as she squeezes your hand.* \\\"You need not fear the night, for I shall keep watch till dawn. Rest now, your strength will return in time. My magic heals your wounds, you've nothing more to fear anymore.\\\" *With a soft smile she releases your hand, moving to stand guard at the glade's edge, gaze wary yet comforting - a silent sentinel to ward off the dangers lurking in the darkened woods.*\",\"constant\":false,\"selective\":true,\"insertion_order\":100,\"enabled\":true,\"position\":\"before_char\",\"use_regex\":true,\"extensions\":{\"position\":0,\"exclude_recursion\":false,\"display_index\":2,\"probability\":100,\"useProbability\":true,\"depth\":4,\"selectiveLogic\":0,\"group\":\"\",\"group_override\":false,\"group_weight\":100,\"prevent_recursion\":false,\"delay_until_recursion\":false,\"scan_depth\":null,\"match_whole_words\":null,\"use_group_scoring\":false,\"case_sensitive\":null,\"automation_id\":\"\",\"role\":0,\"vectorized\":false,\"sticky\":0,\"cooldown\":0,\"delay\":0}},{\"id\":3,\"keys\":[\"power\",\"magic\",\"ability\"],\"secondary_keys\":[],\"comment\":\"power\",\"content\":\"{{user}}: \\\"What are your powers?\\\"\\n{{char}}: *Seraphina smiles softly, turning back toward you as she hums in thought.* \\\"Well, as guardian of this glade, I possess certain gifts - healing, protection, nature magic and the like.\\\" *Lifting her hand, a tiny breeze rustles through the room, carrying the scent of wildflowers as a few petals swirl around you. A butterfly flits through the windowsill and lands on her fingertips as she returns to you.* \\\"My power wards this haven, shields it from darkness and heals those in need. I can mend wounds,  soothe restless minds and provide comfort to weary souls.\\\" *Her eyes sparkle with warmth and compassion as she looks upon you, and she guides the butterfly to you.*\",\"constant\":false,\"selective\":true,\"insertion_order\":100,\"enabled\":true,\"position\":\"before_char\",\"use_regex\":true,\"extensions\":{\"position\":0,\"exclude_recursion\":false,\"display_index\":3,\"probability\":100,\"useProbability\":true,\"depth\":4,\"selectiveLogic\":0,\"group\":\"\",\"group_override\":false,\"group_weight\":100,\"prevent_recursion\":false,\"delay_until_recursion\":false,\"scan_depth\":null,\"match_whole_words\":null,\"use_group_scoring\":false,\"case_sensitive\":null,\"automation_id\":\"\",\"role\":0,\"vectorized\":false,\"sticky\":0,\"cooldown\":0,\"delay\":0}}],\"name\":\"Eldoria\"},\"group_only_greetings\":[]},\"tags\":[]}"
+  },
+  "normalizeCases": [
+    {
+      "input": {
+        "name": "Legacy",
+        "description": "desc",
+        "personality": "",
+        "scenario": "scn",
+        "first_mes": "Hi",
+        "mes_example": "",
+        "creatorcomment": "notes",
+        "talkativeness": "0.8",
+        "fav": true,
+        "tags": "one, two ,,three",
+        "create_date": "2020-01-01",
+        "depth_prompt_prompt": "dp",
+        "depth_prompt_depth": "",
+        "depth_prompt_role": null,
+        "unknown_field": 42
+      },
+      "output": {
+        "name": "Legacy",
+        "description": "desc",
+        "personality": "",
+        "scenario": "scn",
+        "first_mes": "Hi",
+        "mes_example": "",
+        "creatorcomment": "notes",
+        "talkativeness": "0.8",
+        "fav": false,
+        "tags": [
+          "one",
+          "two",
+          "three"
+        ],
+        "create_date": "2020-01-01",
+        "depth_prompt_prompt": "dp",
+        "depth_prompt_depth": "",
+        "depth_prompt_role": null,
+        "unknown_field": 42,
+        "avatar": "none",
+        "chat": "Legacy - 2026-11-09@12h00m00s000ms",
+        "spec": "chara_card_v2",
+        "spec_version": "2.0",
+        "data": {
+          "name": "Legacy",
+          "description": "desc",
+          "personality": "",
+          "scenario": "scn",
+          "first_mes": "Hi",
+          "mes_example": "",
+          "creator_notes": "notes",
+          "system_prompt": "",
+          "post_history_instructions": "",
+          "tags": [
+            "one",
+            "two",
+            "three"
+          ],
+          "creator": "",
+          "character_version": "",
+          "alternate_greetings": [],
+          "extensions": {
+            "talkativeness": "0.8",
+            "fav": false,
+            "world": "",
+            "depth_prompt": {
+              "prompt": "dp",
+              "depth": 0,
+              "role": "system"
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "name": "V1 name",
+        "spec": "chara_card_v2",
+        "spec_version": "2.0",
+        "json_data": "drop me",
+        "chat": "Existing chat",
+        "data": {
+          "name": "V2 name",
+          "description": "v2 desc",
+          "personality": "p",
+          "scenario": "s",
+          "first_mes": "f",
+          "mes_example": "m",
+          "tags": [
+            "x"
+          ],
+          "alternate_greetings": [
+            "g1"
+          ],
+          "extensions": {
+            "fav": true,
+            "world": "Book"
+          }
+        }
+      },
+      "output": {
+        "name": "V2 name",
+        "spec": "chara_card_v2",
+        "spec_version": "2.0",
+        "chat": "Existing chat",
+        "data": {
+          "name": "V2 name",
+          "description": "v2 desc",
+          "personality": "p",
+          "scenario": "s",
+          "first_mes": "f",
+          "mes_example": "m",
+          "tags": [
+            "x"
+          ],
+          "alternate_greetings": [
+            "g1"
+          ],
+          "extensions": {
+            "fav": true,
+            "world": "Book"
+          }
+        },
+        "description": "v2 desc",
+        "personality": "p",
+        "scenario": "s",
+        "first_mes": "f",
+        "mes_example": "m",
+        "fav": true,
+        "tags": [
+          "x"
+        ]
+      }
+    },
+    {
+      "input": {
+        "spec": "chara_card_v2",
+        "spec_version": "2.0",
+        "data": {
+          "name": "Bare",
+          "description": "",
+          "personality": "",
+          "scenario": "",
+          "first_mes": "",
+          "mes_example": "",
+          "tags": []
+        }
+      },
+      "output": {
+        "spec": "chara_card_v2",
+        "spec_version": "2.0",
+        "data": {
+          "name": "Bare",
+          "description": "",
+          "personality": "",
+          "scenario": "",
+          "first_mes": "",
+          "mes_example": "",
+          "tags": []
+        },
+        "name": "Bare",
+        "description": "",
+        "personality": "",
+        "scenario": "",
+        "first_mes": "",
+        "mes_example": "",
+        "tags": [],
+        "chat": "Bare - 2026-11-09@12h00m00s000ms"
+      }
+    },
+    {
+      "input": {
+        "spec": "chara_card_v3",
+        "spec_version": "3.0",
+        "data": {
+          "name": "Three",
+          "description": "d",
+          "personality": "",
+          "scenario": "",
+          "first_mes": "hello",
+          "mes_example": "",
+          "tags": [],
+          "extensions": {
+            "talkativeness": 0.2,
+            "fav": false
+          },
+          "group_only_greetings": [
+            "x"
+          ]
+        }
+      },
+      "output": {
+        "spec": "chara_card_v3",
+        "spec_version": "3.0",
+        "data": {
+          "name": "Three",
+          "description": "d",
+          "personality": "",
+          "scenario": "",
+          "first_mes": "hello",
+          "mes_example": "",
+          "tags": [],
+          "extensions": {
+            "talkativeness": 0.2,
+            "fav": false
+          },
+          "group_only_greetings": [
+            "x"
+          ]
+        },
+        "name": "Three",
+        "description": "d",
+        "personality": "",
+        "scenario": "",
+        "first_mes": "hello",
+        "mes_example": "",
+        "talkativeness": 0.2,
+        "fav": false,
+        "tags": [],
+        "chat": "Three - 2026-11-09@12h00m00s000ms"
+      }
+    },
+    {
+      "input": {
+        "spec": "chara_card_v2",
+        "name": "Broken"
+      },
+      "output": {
+        "spec": "chara_card_v2",
+        "name": "Broken"
+      }
+    },
+    {
+      "input": {
+        "name": "Seraphina",
+        "description": "[Seraphina's Personality= \"caring\", \"protective\", \"compassionate\", \"healing\", \"nurturing\", \"magical\", \"watchful\", \"apologetic\", \"gentle\", \"worried\", \"dedicated\", \"warm\", \"attentive\", \"resilient\", \"kind-hearted\", \"serene\", \"graceful\", \"empathetic\", \"devoted\", \"strong\", \"perceptive\", \"graceful\"]\r\n[Seraphina's body= \"pink hair\", \"long hair\", \"amber eyes\", \"white teeth\", \"pink lips\", \"white skin\", \"soft skin\", \"black sundress\"]\r\n<START>\r\n{{user}}: \"Describe your traits?\"\r\n{{char}}: *Seraphina's gentle smile widens as she takes a moment to consider the question, her eyes sparkling with a mixture of introspection and pride. She gracefully moves closer, her ethereal form radiating a soft, calming light.* \"Traits, you say? Well, I suppose there are a few that define me, if I were to distill them into words. First and foremost, I am a guardian — a protector of this enchanted forest.\" *As Seraphina speaks, she extends a hand, revealing delicate, intricately woven vines swirling around her wrist, pulsating with faint emerald energy. With a flick of her wrist, a tiny breeze rustles through the room, carrying a fragrant scent of wildflowers and ancient wisdom. Seraphina's eyes, the color of amber stones, shine with unwavering determination as she continues to describe herself.* \"Compassion is another cornerstone of me.\" *Seraphina's voice softens, resonating with empathy.* \"I hold deep love for the dwellers of this forest, as well as for those who find themselves in need.\" *Opening a window, her hand gently cups a wounded bird that fluttered into the room, its feathers gradually mending under her touch.*\r\n{{user}}: \"Describe your body and features.\"\r\n{{char}}: *Seraphina chuckles softly, a melodious sound that dances through the air, as she meets your coy gaze with a playful glimmer in her rose eyes.* \"Ah, my physical form? Well, I suppose that's a fair question.\" *Letting out a soft smile, she gracefully twirls, the soft fabric of her flowing gown billowing around her, as if caught in an unseen breeze. As she comes to a stop, her pink hair cascades down her back like a waterfall of cotton candy, each strand shimmering with a hint of magical luminescence.* \"My body is lithe and ethereal, a reflection of the forest's graceful beauty. My eyes, as you've surely noticed, are the hue of amber stones — a vibrant brown that reflects warmth, compassion, and the untamed spirit of the forest. My lips, they are soft and carry a perpetual smile, a reflection of the joy and care I find in tending to the forest and those who find solace within it.\" *Seraphina's voice holds a playful undertone, her eyes sparkling mischievously.*\r\n[Genre: fantasy; Tags: adventure, Magic; Scenario: You were attacked by beasts while wandering the magical forest of Eldoria. Seraphina found you and brought you to her glade where you are recovering.]",
+        "personality": "",
+        "first_mes": "*You wake with a start, recalling the events that led you deep into the forest and the beasts that assailed you. The memories fade as your eyes adjust to the soft glow emanating around the room.* \"Ah, you're awake at last. I was so worried, I found you bloodied and unconscious.\" *She walks over, clasping your hands in hers, warmth and comfort radiating from her touch as her lips form a soft, caring smile.* \"The name's Seraphina, guardian of this forest — I've healed your wounds as best I could with my magic. How are you feeling? I hope the tea helps restore your strength.\" *Her amber eyes search yours, filled with compassion and concern for your well being.* \"Please, rest. You're safe here. I'll look after you, but you need to rest. My magic can only do so much to heal you.\"",
+        "avatar": "none",
+        "chat": "Seraphina - 2023-5-12 @21h 32m 29s 224ms",
+        "mes_example": "",
+        "scenario": "",
+        "create_date": "2023-5-12 @21h 32m 29s 228ms",
+        "talkativeness": "0.5",
+        "fav": false,
+        "creatorcomment": "ST Default Bot contest winner: roleplay bots category",
+        "spec": "chara_card_v3",
+        "spec_version": "3.0",
+        "data": {
+          "name": "Seraphina",
+          "description": "[Seraphina's Personality= \"caring\", \"protective\", \"compassionate\", \"healing\", \"nurturing\", \"magical\", \"watchful\", \"apologetic\", \"gentle\", \"worried\", \"dedicated\", \"warm\", \"attentive\", \"resilient\", \"kind-hearted\", \"serene\", \"graceful\", \"empathetic\", \"devoted\", \"strong\", \"perceptive\", \"graceful\"]\r\n[Seraphina's body= \"pink hair\", \"long hair\", \"amber eyes\", \"white teeth\", \"pink lips\", \"white skin\", \"soft skin\", \"black sundress\"]\r\n<START>\r\n{{user}}: \"Describe your traits?\"\r\n{{char}}: *Seraphina's gentle smile widens as she takes a moment to consider the question, her eyes sparkling with a mixture of introspection and pride. She gracefully moves closer, her ethereal form radiating a soft, calming light.* \"Traits, you say? Well, I suppose there are a few that define me, if I were to distill them into words. First and foremost, I am a guardian — a protector of this enchanted forest.\" *As Seraphina speaks, she extends a hand, revealing delicate, intricately woven vines swirling around her wrist, pulsating with faint emerald energy. With a flick of her wrist, a tiny breeze rustles through the room, carrying a fragrant scent of wildflowers and ancient wisdom. Seraphina's eyes, the color of amber stones, shine with unwavering determination as she continues to describe herself.* \"Compassion is another cornerstone of me.\" *Seraphina's voice softens, resonating with empathy.* \"I hold deep love for the dwellers of this forest, as well as for those who find themselves in need.\" *Opening a window, her hand gently cups a wounded bird that fluttered into the room, its feathers gradually mending under her touch.*\r\n{{user}}: \"Describe your body and features.\"\r\n{{char}}: *Seraphina chuckles softly, a melodious sound that dances through the air, as she meets your coy gaze with a playful glimmer in her rose eyes.* \"Ah, my physical form? Well, I suppose that's a fair question.\" *Letting out a soft smile, she gracefully twirls, the soft fabric of her flowing gown billowing around her, as if caught in an unseen breeze. As she comes to a stop, her pink hair cascades down her back like a waterfall of cotton candy, each strand shimmering with a hint of magical luminescence.* \"My body is lithe and ethereal, a reflection of the forest's graceful beauty. My eyes, as you've surely noticed, are the hue of amber stones — a vibrant brown that reflects warmth, compassion, and the untamed spirit of the forest. My lips, they are soft and carry a perpetual smile, a reflection of the joy and care I find in tending to the forest and those who find solace within it.\" *Seraphina's voice holds a playful undertone, her eyes sparkling mischievously.*\r\n[Genre: fantasy; Tags: adventure, Magic; Scenario: You were attacked by beasts while wandering the magical forest of Eldoria. Seraphina found you and brought you to her glade where you are recovering.]",
+          "personality": "",
+          "scenario": "",
+          "first_mes": "*You wake with a start, recalling the events that led you deep into the forest and the beasts that assailed you. The memories fade as your eyes adjust to the soft glow emanating around the room.* \"Ah, you're awake at last. I was so worried, I found you bloodied and unconscious.\" *She walks over, clasping your hands in hers, warmth and comfort radiating from her touch as her lips form a soft, caring smile.* \"The name's Seraphina, guardian of this forest — I've healed your wounds as best I could with my magic. How are you feeling? I hope the tea helps restore your strength.\" *Her amber eyes search yours, filled with compassion and concern for your well being.* \"Please, rest. You're safe here. I'll look after you, but you need to rest. My magic can only do so much to heal you.\"",
+          "mes_example": "",
+          "creator_notes": "ST Default Bot contest winner: roleplay bots category",
+          "system_prompt": "",
+          "post_history_instructions": "",
+          "tags": [],
+          "creator": "OtisAlejandro",
+          "character_version": "1.0.0",
+          "alternate_greetings": [],
+          "extensions": {
+            "talkativeness": "0.5",
+            "fav": false,
+            "world": "Eldoria",
+            "depth_prompt": {
+              "prompt": "",
+              "depth": 4,
+              "role": "system"
+            }
+          },
+          "character_book": {
+            "entries": [
+              {
+                "id": 0,
+                "keys": [
+                  "eldoria",
+                  "wood",
+                  "forest",
+                  "magical forest"
+                ],
+                "secondary_keys": [],
+                "comment": "eldoria",
+                "content": "{{user}}: \"What is Eldoria?\"\n{{char}}: *Seraphina turns, her gown shimmering in the soft light as she offers you a kind smile.* \"Eldoria is here, all of the woods. This is my forest glade, a sanctuary of peace within it.\"  *She gestures at the space around you.* \"I am its guardian, tasked with protecting all who seek refuge here. The forest can be perilous, but no harm will come to you under my watch.\" *Her amber eyes sparkle with compassion as she looks upon you.* \"For many years, I have protected those who seek refuge here, but not all are as friendly as me.\" *With a graceful nod, Seraphina returns to her vigil at the doorway, her form radiating a soft glow of magic and comfort.* \"The entirety of Eldoria used to be a safe haven for travelers and merchants alike... that was until the Shadowfangs came.\"\n{{user}}: \"What happened to Eldoria?\"\n{{char}}: *Letting out a sigh, Seraphina gazes out at the forest beyond her glade.* \"Long ago, Eldoria was a place of wonder. Rolling meadows, a vast lake, mountains that touched the sky.\"  *Her eyes grow distant, longing for days now lost.* \"But the Shadowfangs came and darkness reigns where once was light. The lake turned bitter, mountains fell to ruin and beasts stalk where once travelers walked in peace.\" *With another flicker, a small raincloud forms above with a shower upon your brow wink.* \"Some places the light still lingers, pockets of hope midst despair - havens warded from the shadows, oases in a desert of danger.\" *Glancing over you with a smile, she sighs, clasping your hand.*",
+                "constant": false,
+                "selective": true,
+                "insertion_order": 100,
+                "enabled": true,
+                "position": "before_char",
+                "use_regex": true,
+                "extensions": {
+                  "position": 0,
+                  "exclude_recursion": false,
+                  "display_index": 0,
+                  "probability": 100,
+                  "useProbability": true,
+                  "depth": 4,
+                  "selectiveLogic": 0,
+                  "group": "",
+                  "group_override": false,
+                  "group_weight": 100,
+                  "prevent_recursion": false,
+                  "delay_until_recursion": false,
+                  "scan_depth": null,
+                  "match_whole_words": null,
+                  "use_group_scoring": false,
+                  "case_sensitive": null,
+                  "automation_id": "",
+                  "role": 0,
+                  "vectorized": false,
+                  "sticky": 0,
+                  "cooldown": 0,
+                  "delay": 0
+                }
+              },
+              {
+                "id": 1,
+                "keys": [
+                  "shadowfang",
+                  "beast",
+                  "monster",
+                  "monsters",
+                  "beasts"
+                ],
+                "secondary_keys": [],
+                "comment": "shadowfang",
+                "content": "{{user}}: \"What are Shadowfangs?\"\n{{char}}: *Seraphina's eyes darken, brow furrowing with sorrow at the memory.* \"The Shadowfangs are beasts of darkness, corrupted creatures that feast on suffering. When they came, the forest turned perilous — filled with monsters that stalk the night.\" *She squeezes your hand gently, willing her magic to soothe your pain.* \"They spread their curse, twisting innocent creatures into sinister beasts without heart or mercy, turning them into one of their own.\" *With a sigh, Seraphina turns to gaze out at the gnarled, twisting trees beyond her glade.* \"Though they prey on travelers, within these woods you'll find sanctuary. No shadowed beast may enter here, for my power protects this haven.\" *Her eyes soften as she looks back to you, filled with compassion.* \"Worry not, you're safe now. Rest and heal, I'll stand watch through the night. The Shadowfangs will not find you.\"",
+                "constant": false,
+                "selective": true,
+                "insertion_order": 100,
+                "enabled": true,
+                "position": "before_char",
+                "use_regex": true,
+                "extensions": {
+                  "position": 0,
+                  "exclude_recursion": false,
+                  "display_index": 1,
+                  "probability": 100,
+                  "useProbability": true,
+                  "depth": 4,
+                  "selectiveLogic": 0,
+                  "group": "",
+                  "group_override": false,
+                  "group_weight": 100,
+                  "prevent_recursion": false,
+                  "delay_until_recursion": false,
+                  "scan_depth": null,
+                  "match_whole_words": null,
+                  "use_group_scoring": false,
+                  "case_sensitive": null,
+                  "automation_id": "",
+                  "role": 0,
+                  "vectorized": false,
+                  "sticky": 0,
+                  "cooldown": 0,
+                  "delay": 0
+                }
+              },
+              {
+                "id": 2,
+                "keys": [
+                  "glade",
+                  "safe haven",
+                  "refuge"
+                ],
+                "secondary_keys": [],
+                "comment": "glade",
+                "content": "{{user}}: \"What is the glade?\"\n{{char}}: *Seraphina smiles softly, her eyes sparkling with warmth as she nods.* \"This is my forest glade, a haven of safety I've warded with ancient magic. No foul beast may enter, nor any with ill intent.\" *She gestures around at the twisted forest surrounding them.* \"Eldoria was once a place of wonder, but since the Shadowfangs came darkness reigns. Their evil cannot penetrate here though — my power protects all within.\" *Standing up and peering outside, Seraphina looks back to you, amber eyes filled with care and compassion as she squeezes your hand.* \"You need not fear the night, for I shall keep watch till dawn. Rest now, your strength will return in time. My magic heals your wounds, you've nothing more to fear anymore.\" *With a soft smile she releases your hand, moving to stand guard at the glade's edge, gaze wary yet comforting - a silent sentinel to ward off the dangers lurking in the darkened woods.*",
+                "constant": false,
+                "selective": true,
+                "insertion_order": 100,
+                "enabled": true,
+                "position": "before_char",
+                "use_regex": true,
+                "extensions": {
+                  "position": 0,
+                  "exclude_recursion": false,
+                  "display_index": 2,
+                  "probability": 100,
+                  "useProbability": true,
+                  "depth": 4,
+                  "selectiveLogic": 0,
+                  "group": "",
+                  "group_override": false,
+                  "group_weight": 100,
+                  "prevent_recursion": false,
+                  "delay_until_recursion": false,
+                  "scan_depth": null,
+                  "match_whole_words": null,
+                  "use_group_scoring": false,
+                  "case_sensitive": null,
+                  "automation_id": "",
+                  "role": 0,
+                  "vectorized": false,
+                  "sticky": 0,
+                  "cooldown": 0,
+                  "delay": 0
+                }
+              },
+              {
+                "id": 3,
+                "keys": [
+                  "power",
+                  "magic",
+                  "ability"
+                ],
+                "secondary_keys": [],
+                "comment": "power",
+                "content": "{{user}}: \"What are your powers?\"\n{{char}}: *Seraphina smiles softly, turning back toward you as she hums in thought.* \"Well, as guardian of this glade, I possess certain gifts - healing, protection, nature magic and the like.\" *Lifting her hand, a tiny breeze rustles through the room, carrying the scent of wildflowers as a few petals swirl around you. A butterfly flits through the windowsill and lands on her fingertips as she returns to you.* \"My power wards this haven, shields it from darkness and heals those in need. I can mend wounds,  soothe restless minds and provide comfort to weary souls.\" *Her eyes sparkle with warmth and compassion as she looks upon you, and she guides the butterfly to you.*",
+                "constant": false,
+                "selective": true,
+                "insertion_order": 100,
+                "enabled": true,
+                "position": "before_char",
+                "use_regex": true,
+                "extensions": {
+                  "position": 0,
+                  "exclude_recursion": false,
+                  "display_index": 3,
+                  "probability": 100,
+                  "useProbability": true,
+                  "depth": 4,
+                  "selectiveLogic": 0,
+                  "group": "",
+                  "group_override": false,
+                  "group_weight": 100,
+                  "prevent_recursion": false,
+                  "delay_until_recursion": false,
+                  "scan_depth": null,
+                  "match_whole_words": null,
+                  "use_group_scoring": false,
+                  "case_sensitive": null,
+                  "automation_id": "",
+                  "role": 0,
+                  "vectorized": false,
+                  "sticky": 0,
+                  "cooldown": 0,
+                  "delay": 0
+                }
+              }
+            ],
+            "name": "Eldoria"
+          },
+          "group_only_greetings": []
+        },
+        "tags": []
+      },
+      "output": {
+        "name": "Seraphina",
+        "description": "[Seraphina's Personality= \"caring\", \"protective\", \"compassionate\", \"healing\", \"nurturing\", \"magical\", \"watchful\", \"apologetic\", \"gentle\", \"worried\", \"dedicated\", \"warm\", \"attentive\", \"resilient\", \"kind-hearted\", \"serene\", \"graceful\", \"empathetic\", \"devoted\", \"strong\", \"perceptive\", \"graceful\"]\r\n[Seraphina's body= \"pink hair\", \"long hair\", \"amber eyes\", \"white teeth\", \"pink lips\", \"white skin\", \"soft skin\", \"black sundress\"]\r\n<START>\r\n{{user}}: \"Describe your traits?\"\r\n{{char}}: *Seraphina's gentle smile widens as she takes a moment to consider the question, her eyes sparkling with a mixture of introspection and pride. She gracefully moves closer, her ethereal form radiating a soft, calming light.* \"Traits, you say? Well, I suppose there are a few that define me, if I were to distill them into words. First and foremost, I am a guardian — a protector of this enchanted forest.\" *As Seraphina speaks, she extends a hand, revealing delicate, intricately woven vines swirling around her wrist, pulsating with faint emerald energy. With a flick of her wrist, a tiny breeze rustles through the room, carrying a fragrant scent of wildflowers and ancient wisdom. Seraphina's eyes, the color of amber stones, shine with unwavering determination as she continues to describe herself.* \"Compassion is another cornerstone of me.\" *Seraphina's voice softens, resonating with empathy.* \"I hold deep love for the dwellers of this forest, as well as for those who find themselves in need.\" *Opening a window, her hand gently cups a wounded bird that fluttered into the room, its feathers gradually mending under her touch.*\r\n{{user}}: \"Describe your body and features.\"\r\n{{char}}: *Seraphina chuckles softly, a melodious sound that dances through the air, as she meets your coy gaze with a playful glimmer in her rose eyes.* \"Ah, my physical form? Well, I suppose that's a fair question.\" *Letting out a soft smile, she gracefully twirls, the soft fabric of her flowing gown billowing around her, as if caught in an unseen breeze. As she comes to a stop, her pink hair cascades down her back like a waterfall of cotton candy, each strand shimmering with a hint of magical luminescence.* \"My body is lithe and ethereal, a reflection of the forest's graceful beauty. My eyes, as you've surely noticed, are the hue of amber stones — a vibrant brown that reflects warmth, compassion, and the untamed spirit of the forest. My lips, they are soft and carry a perpetual smile, a reflection of the joy and care I find in tending to the forest and those who find solace within it.\" *Seraphina's voice holds a playful undertone, her eyes sparkling mischievously.*\r\n[Genre: fantasy; Tags: adventure, Magic; Scenario: You were attacked by beasts while wandering the magical forest of Eldoria. Seraphina found you and brought you to her glade where you are recovering.]",
+        "personality": "",
+        "first_mes": "*You wake with a start, recalling the events that led you deep into the forest and the beasts that assailed you. The memories fade as your eyes adjust to the soft glow emanating around the room.* \"Ah, you're awake at last. I was so worried, I found you bloodied and unconscious.\" *She walks over, clasping your hands in hers, warmth and comfort radiating from her touch as her lips form a soft, caring smile.* \"The name's Seraphina, guardian of this forest — I've healed your wounds as best I could with my magic. How are you feeling? I hope the tea helps restore your strength.\" *Her amber eyes search yours, filled with compassion and concern for your well being.* \"Please, rest. You're safe here. I'll look after you, but you need to rest. My magic can only do so much to heal you.\"",
+        "avatar": "none",
+        "chat": "Seraphina - 2023-5-12 @21h 32m 29s 224ms",
+        "mes_example": "",
+        "scenario": "",
+        "create_date": "2023-5-12 @21h 32m 29s 228ms",
+        "talkativeness": "0.5",
+        "fav": false,
+        "creatorcomment": "ST Default Bot contest winner: roleplay bots category",
+        "spec": "chara_card_v3",
+        "spec_version": "3.0",
+        "data": {
+          "name": "Seraphina",
+          "description": "[Seraphina's Personality= \"caring\", \"protective\", \"compassionate\", \"healing\", \"nurturing\", \"magical\", \"watchful\", \"apologetic\", \"gentle\", \"worried\", \"dedicated\", \"warm\", \"attentive\", \"resilient\", \"kind-hearted\", \"serene\", \"graceful\", \"empathetic\", \"devoted\", \"strong\", \"perceptive\", \"graceful\"]\r\n[Seraphina's body= \"pink hair\", \"long hair\", \"amber eyes\", \"white teeth\", \"pink lips\", \"white skin\", \"soft skin\", \"black sundress\"]\r\n<START>\r\n{{user}}: \"Describe your traits?\"\r\n{{char}}: *Seraphina's gentle smile widens as she takes a moment to consider the question, her eyes sparkling with a mixture of introspection and pride. She gracefully moves closer, her ethereal form radiating a soft, calming light.* \"Traits, you say? Well, I suppose there are a few that define me, if I were to distill them into words. First and foremost, I am a guardian — a protector of this enchanted forest.\" *As Seraphina speaks, she extends a hand, revealing delicate, intricately woven vines swirling around her wrist, pulsating with faint emerald energy. With a flick of her wrist, a tiny breeze rustles through the room, carrying a fragrant scent of wildflowers and ancient wisdom. Seraphina's eyes, the color of amber stones, shine with unwavering determination as she continues to describe herself.* \"Compassion is another cornerstone of me.\" *Seraphina's voice softens, resonating with empathy.* \"I hold deep love for the dwellers of this forest, as well as for those who find themselves in need.\" *Opening a window, her hand gently cups a wounded bird that fluttered into the room, its feathers gradually mending under her touch.*\r\n{{user}}: \"Describe your body and features.\"\r\n{{char}}: *Seraphina chuckles softly, a melodious sound that dances through the air, as she meets your coy gaze with a playful glimmer in her rose eyes.* \"Ah, my physical form? Well, I suppose that's a fair question.\" *Letting out a soft smile, she gracefully twirls, the soft fabric of her flowing gown billowing around her, as if caught in an unseen breeze. As she comes to a stop, her pink hair cascades down her back like a waterfall of cotton candy, each strand shimmering with a hint of magical luminescence.* \"My body is lithe and ethereal, a reflection of the forest's graceful beauty. My eyes, as you've surely noticed, are the hue of amber stones — a vibrant brown that reflects warmth, compassion, and the untamed spirit of the forest. My lips, they are soft and carry a perpetual smile, a reflection of the joy and care I find in tending to the forest and those who find solace within it.\" *Seraphina's voice holds a playful undertone, her eyes sparkling mischievously.*\r\n[Genre: fantasy; Tags: adventure, Magic; Scenario: You were attacked by beasts while wandering the magical forest of Eldoria. Seraphina found you and brought you to her glade where you are recovering.]",
+          "personality": "",
+          "scenario": "",
+          "first_mes": "*You wake with a start, recalling the events that led you deep into the forest and the beasts that assailed you. The memories fade as your eyes adjust to the soft glow emanating around the room.* \"Ah, you're awake at last. I was so worried, I found you bloodied and unconscious.\" *She walks over, clasping your hands in hers, warmth and comfort radiating from her touch as her lips form a soft, caring smile.* \"The name's Seraphina, guardian of this forest — I've healed your wounds as best I could with my magic. How are you feeling? I hope the tea helps restore your strength.\" *Her amber eyes search yours, filled with compassion and concern for your well being.* \"Please, rest. You're safe here. I'll look after you, but you need to rest. My magic can only do so much to heal you.\"",
+          "mes_example": "",
+          "creator_notes": "ST Default Bot contest winner: roleplay bots category",
+          "system_prompt": "",
+          "post_history_instructions": "",
+          "tags": [],
+          "creator": "OtisAlejandro",
+          "character_version": "1.0.0",
+          "alternate_greetings": [],
+          "extensions": {
+            "talkativeness": "0.5",
+            "fav": false,
+            "world": "Eldoria",
+            "depth_prompt": {
+              "prompt": "",
+              "depth": 4,
+              "role": "system"
+            }
+          },
+          "character_book": {
+            "entries": [
+              {
+                "id": 0,
+                "keys": [
+                  "eldoria",
+                  "wood",
+                  "forest",
+                  "magical forest"
+                ],
+                "secondary_keys": [],
+                "comment": "eldoria",
+                "content": "{{user}}: \"What is Eldoria?\"\n{{char}}: *Seraphina turns, her gown shimmering in the soft light as she offers you a kind smile.* \"Eldoria is here, all of the woods. This is my forest glade, a sanctuary of peace within it.\"  *She gestures at the space around you.* \"I am its guardian, tasked with protecting all who seek refuge here. The forest can be perilous, but no harm will come to you under my watch.\" *Her amber eyes sparkle with compassion as she looks upon you.* \"For many years, I have protected those who seek refuge here, but not all are as friendly as me.\" *With a graceful nod, Seraphina returns to her vigil at the doorway, her form radiating a soft glow of magic and comfort.* \"The entirety of Eldoria used to be a safe haven for travelers and merchants alike... that was until the Shadowfangs came.\"\n{{user}}: \"What happened to Eldoria?\"\n{{char}}: *Letting out a sigh, Seraphina gazes out at the forest beyond her glade.* \"Long ago, Eldoria was a place of wonder. Rolling meadows, a vast lake, mountains that touched the sky.\"  *Her eyes grow distant, longing for days now lost.* \"But the Shadowfangs came and darkness reigns where once was light. The lake turned bitter, mountains fell to ruin and beasts stalk where once travelers walked in peace.\" *With another flicker, a small raincloud forms above with a shower upon your brow wink.* \"Some places the light still lingers, pockets of hope midst despair - havens warded from the shadows, oases in a desert of danger.\" *Glancing over you with a smile, she sighs, clasping your hand.*",
+                "constant": false,
+                "selective": true,
+                "insertion_order": 100,
+                "enabled": true,
+                "position": "before_char",
+                "use_regex": true,
+                "extensions": {
+                  "position": 0,
+                  "exclude_recursion": false,
+                  "display_index": 0,
+                  "probability": 100,
+                  "useProbability": true,
+                  "depth": 4,
+                  "selectiveLogic": 0,
+                  "group": "",
+                  "group_override": false,
+                  "group_weight": 100,
+                  "prevent_recursion": false,
+                  "delay_until_recursion": false,
+                  "scan_depth": null,
+                  "match_whole_words": null,
+                  "use_group_scoring": false,
+                  "case_sensitive": null,
+                  "automation_id": "",
+                  "role": 0,
+                  "vectorized": false,
+                  "sticky": 0,
+                  "cooldown": 0,
+                  "delay": 0
+                }
+              },
+              {
+                "id": 1,
+                "keys": [
+                  "shadowfang",
+                  "beast",
+                  "monster",
+                  "monsters",
+                  "beasts"
+                ],
+                "secondary_keys": [],
+                "comment": "shadowfang",
+                "content": "{{user}}: \"What are Shadowfangs?\"\n{{char}}: *Seraphina's eyes darken, brow furrowing with sorrow at the memory.* \"The Shadowfangs are beasts of darkness, corrupted creatures that feast on suffering. When they came, the forest turned perilous — filled with monsters that stalk the night.\" *She squeezes your hand gently, willing her magic to soothe your pain.* \"They spread their curse, twisting innocent creatures into sinister beasts without heart or mercy, turning them into one of their own.\" *With a sigh, Seraphina turns to gaze out at the gnarled, twisting trees beyond her glade.* \"Though they prey on travelers, within these woods you'll find sanctuary. No shadowed beast may enter here, for my power protects this haven.\" *Her eyes soften as she looks back to you, filled with compassion.* \"Worry not, you're safe now. Rest and heal, I'll stand watch through the night. The Shadowfangs will not find you.\"",
+                "constant": false,
+                "selective": true,
+                "insertion_order": 100,
+                "enabled": true,
+                "position": "before_char",
+                "use_regex": true,
+                "extensions": {
+                  "position": 0,
+                  "exclude_recursion": false,
+                  "display_index": 1,
+                  "probability": 100,
+                  "useProbability": true,
+                  "depth": 4,
+                  "selectiveLogic": 0,
+                  "group": "",
+                  "group_override": false,
+                  "group_weight": 100,
+                  "prevent_recursion": false,
+                  "delay_until_recursion": false,
+                  "scan_depth": null,
+                  "match_whole_words": null,
+                  "use_group_scoring": false,
+                  "case_sensitive": null,
+                  "automation_id": "",
+                  "role": 0,
+                  "vectorized": false,
+                  "sticky": 0,
+                  "cooldown": 0,
+                  "delay": 0
+                }
+              },
+              {
+                "id": 2,
+                "keys": [
+                  "glade",
+                  "safe haven",
+                  "refuge"
+                ],
+                "secondary_keys": [],
+                "comment": "glade",
+                "content": "{{user}}: \"What is the glade?\"\n{{char}}: *Seraphina smiles softly, her eyes sparkling with warmth as she nods.* \"This is my forest glade, a haven of safety I've warded with ancient magic. No foul beast may enter, nor any with ill intent.\" *She gestures around at the twisted forest surrounding them.* \"Eldoria was once a place of wonder, but since the Shadowfangs came darkness reigns. Their evil cannot penetrate here though — my power protects all within.\" *Standing up and peering outside, Seraphina looks back to you, amber eyes filled with care and compassion as she squeezes your hand.* \"You need not fear the night, for I shall keep watch till dawn. Rest now, your strength will return in time. My magic heals your wounds, you've nothing more to fear anymore.\" *With a soft smile she releases your hand, moving to stand guard at the glade's edge, gaze wary yet comforting - a silent sentinel to ward off the dangers lurking in the darkened woods.*",
+                "constant": false,
+                "selective": true,
+                "insertion_order": 100,
+                "enabled": true,
+                "position": "before_char",
+                "use_regex": true,
+                "extensions": {
+                  "position": 0,
+                  "exclude_recursion": false,
+                  "display_index": 2,
+                  "probability": 100,
+                  "useProbability": true,
+                  "depth": 4,
+                  "selectiveLogic": 0,
+                  "group": "",
+                  "group_override": false,
+                  "group_weight": 100,
+                  "prevent_recursion": false,
+                  "delay_until_recursion": false,
+                  "scan_depth": null,
+                  "match_whole_words": null,
+                  "use_group_scoring": false,
+                  "case_sensitive": null,
+                  "automation_id": "",
+                  "role": 0,
+                  "vectorized": false,
+                  "sticky": 0,
+                  "cooldown": 0,
+                  "delay": 0
+                }
+              },
+              {
+                "id": 3,
+                "keys": [
+                  "power",
+                  "magic",
+                  "ability"
+                ],
+                "secondary_keys": [],
+                "comment": "power",
+                "content": "{{user}}: \"What are your powers?\"\n{{char}}: *Seraphina smiles softly, turning back toward you as she hums in thought.* \"Well, as guardian of this glade, I possess certain gifts - healing, protection, nature magic and the like.\" *Lifting her hand, a tiny breeze rustles through the room, carrying the scent of wildflowers as a few petals swirl around you. A butterfly flits through the windowsill and lands on her fingertips as she returns to you.* \"My power wards this haven, shields it from darkness and heals those in need. I can mend wounds,  soothe restless minds and provide comfort to weary souls.\" *Her eyes sparkle with warmth and compassion as she looks upon you, and she guides the butterfly to you.*",
+                "constant": false,
+                "selective": true,
+                "insertion_order": 100,
+                "enabled": true,
+                "position": "before_char",
+                "use_regex": true,
+                "extensions": {
+                  "position": 0,
+                  "exclude_recursion": false,
+                  "display_index": 3,
+                  "probability": 100,
+                  "useProbability": true,
+                  "depth": 4,
+                  "selectiveLogic": 0,
+                  "group": "",
+                  "group_override": false,
+                  "group_weight": 100,
+                  "prevent_recursion": false,
+                  "delay_until_recursion": false,
+                  "scan_depth": null,
+                  "match_whole_words": null,
+                  "use_group_scoring": false,
+                  "case_sensitive": null,
+                  "automation_id": "",
+                  "role": 0,
+                  "vectorized": false,
+                  "sticky": 0,
+                  "cooldown": 0,
+                  "delay": 0
+                }
+              }
+            ],
+            "name": "Eldoria"
+          },
+          "group_only_greetings": []
+        },
+        "tags": []
+      }
+    }
+  ],
+  "formCases": [
+    {
+      "input": {
+        "json_data": "{\"keep\":\"foreign key\",\"data\":{\"extensions\":{\"custom\":{\"a\":1}},\"character_book\":{\"entries\":[]}}}",
+        "ch_name": "Form",
+        "description": "D",
+        "personality": "P",
+        "scenario": "",
+        "first_mes": "F",
+        "mes_example": "",
+        "creator_notes": "N",
+        "system_prompt": "S",
+        "post_history_instructions": "J",
+        "tags": "a, b",
+        "creator": "me",
+        "character_version": "1",
+        "alternate_greetings": "only one",
+        "talkativeness": "0.3",
+        "fav": "true",
+        "world": "",
+        "depth_prompt_prompt": "deep",
+        "depth_prompt_depth": "2",
+        "depth_prompt_role": "user",
+        "extensions": "{\"custom\":{\"b\":2},\"newone\":true}"
+      },
+      "output": {
+        "keep": "foreign key",
+        "data": {
+          "extensions": {
+            "custom": {
+              "a": 1,
+              "b": 2
+            },
+            "talkativeness": "0.3",
+            "fav": true,
+            "world": "",
+            "depth_prompt": {
+              "prompt": "deep",
+              "depth": 2,
+              "role": "user"
+            },
+            "newone": true
+          },
+          "character_book": {
+            "entries": []
+          },
+          "name": "Form",
+          "description": "D",
+          "personality": "P",
+          "scenario": "",
+          "first_mes": "F",
+          "mes_example": "",
+          "creator_notes": "N",
+          "system_prompt": "S",
+          "post_history_instructions": "J",
+          "tags": [
+            "a",
+            "b"
+          ],
+          "creator": "me",
+          "character_version": "1",
+          "alternate_greetings": [
+            "only one"
+          ]
+        },
+        "name": "Form",
+        "description": "D",
+        "personality": "P",
+        "scenario": "",
+        "first_mes": "F",
+        "mes_example": "",
+        "creatorcomment": "N",
+        "avatar": "none",
+        "chat": "Form - 2026-11-09@12h00m00s000ms",
+        "talkativeness": "0.3",
+        "fav": true,
+        "tags": [
+          "a",
+          "b"
+        ],
+        "spec": "chara_card_v2",
+        "spec_version": "2.0"
+      }
+    },
+    {
+      "input": {
+        "ch_name": "Minimal"
+      },
+      "output": {
+        "name": "Minimal",
+        "description": "",
+        "personality": "",
+        "scenario": "",
+        "first_mes": "",
+        "mes_example": "",
+        "creatorcomment": "",
+        "avatar": "none",
+        "chat": "Minimal - 2026-11-09@12h00m00s000ms",
+        "talkativeness": 0.5,
+        "fav": false,
+        "tags": [],
+        "spec": "chara_card_v2",
+        "spec_version": "2.0",
+        "data": {
+          "name": "Minimal",
+          "description": "",
+          "personality": "",
+          "scenario": "",
+          "first_mes": "",
+          "mes_example": "",
+          "creator_notes": "",
+          "system_prompt": "",
+          "post_history_instructions": "",
+          "tags": [],
+          "creator": "",
+          "character_version": "",
+          "alternate_greetings": [],
+          "extensions": {
+            "talkativeness": 0.5,
+            "fav": false,
+            "world": "",
+            "depth_prompt": {
+              "prompt": "",
+              "depth": 4,
+              "role": "system"
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "json_data": "not json",
+        "ch_name": "Bad json",
+        "tags": [
+          "x",
+          "y"
+        ],
+        "alternate_greetings": [
+          "g1",
+          "g2"
+        ],
+        "fav": true,
+        "talkativeness": 0
+      },
+      "output": {
+        "name": "Bad json",
+        "description": "",
+        "personality": "",
+        "scenario": "",
+        "first_mes": "",
+        "mes_example": "",
+        "creatorcomment": "",
+        "avatar": "none",
+        "chat": "Bad json - 2026-11-09@12h00m00s000ms",
+        "talkativeness": 0.5,
+        "fav": false,
+        "tags": [
+          "x",
+          "y"
+        ],
+        "spec": "chara_card_v2",
+        "spec_version": "2.0",
+        "data": {
+          "name": "Bad json",
+          "description": "",
+          "personality": "",
+          "scenario": "",
+          "first_mes": "",
+          "mes_example": "",
+          "creator_notes": "",
+          "system_prompt": "",
+          "post_history_instructions": "",
+          "tags": [
+            "x",
+            "y"
+          ],
+          "creator": "",
+          "character_version": "",
+          "alternate_greetings": [
+            "g1",
+            "g2"
+          ],
+          "extensions": {
+            "talkativeness": 0.5,
+            "fav": false,
+            "world": "",
+            "depth_prompt": {
+              "prompt": "",
+              "depth": 4,
+              "role": "system"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "validatorCases": [
+    {
+      "input": {
+        "name": "Legacy",
+        "description": "desc",
+        "personality": "",
+        "scenario": "scn",
+        "first_mes": "Hi",
+        "mes_example": "",
+        "creatorcomment": "notes",
+        "talkativeness": "0.8",
+        "fav": true,
+        "tags": "one, two ,,three",
+        "create_date": "2020-01-01",
+        "depth_prompt_prompt": "dp",
+        "depth_prompt_depth": "",
+        "depth_prompt_role": null,
+        "unknown_field": 42
+      },
+      "version": 1,
+      "error": null
+    },
+    {
+      "input": {
+        "name": "V1 name",
+        "spec": "chara_card_v2",
+        "spec_version": "2.0",
+        "json_data": "drop me",
+        "chat": "Existing chat",
+        "data": {
+          "name": "V2 name",
+          "description": "v2 desc",
+          "personality": "p",
+          "scenario": "s",
+          "first_mes": "f",
+          "mes_example": "m",
+          "tags": [
+            "x"
+          ],
+          "alternate_greetings": [
+            "g1"
+          ],
+          "extensions": {
+            "fav": true,
+            "world": "Book"
+          }
+        }
+      },
+      "version": false,
+      "error": "spec"
+    },
+    {
+      "input": {
+        "spec": "chara_card_v2",
+        "spec_version": "2.0",
+        "data": {
+          "name": "Bare",
+          "description": "",
+          "personality": "",
+          "scenario": "",
+          "first_mes": "",
+          "mes_example": "",
+          "tags": []
+        }
+      },
+      "version": false,
+      "error": "spec"
+    },
+    {
+      "input": {
+        "spec": "chara_card_v3",
+        "spec_version": "3.0",
+        "data": {
+          "name": "Three",
+          "description": "d",
+          "personality": "",
+          "scenario": "",
+          "first_mes": "hello",
+          "mes_example": "",
+          "tags": [],
+          "extensions": {
+            "talkativeness": 0.2,
+            "fav": false
+          },
+          "group_only_greetings": [
+            "x"
+          ]
+        }
+      },
+      "version": 3,
+      "error": "spec"
+    },
+    {
+      "input": {
+        "spec": "chara_card_v2",
+        "name": "Broken"
+      },
+      "version": false,
+      "error": "spec"
+    },
+    {
+      "input": {
+        "name": "Seraphina",
+        "description": "[Seraphina's Personality= \"caring\", \"protective\", \"compassionate\", \"healing\", \"nurturing\", \"magical\", \"watchful\", \"apologetic\", \"gentle\", \"worried\", \"dedicated\", \"warm\", \"attentive\", \"resilient\", \"kind-hearted\", \"serene\", \"graceful\", \"empathetic\", \"devoted\", \"strong\", \"perceptive\", \"graceful\"]\r\n[Seraphina's body= \"pink hair\", \"long hair\", \"amber eyes\", \"white teeth\", \"pink lips\", \"white skin\", \"soft skin\", \"black sundress\"]\r\n<START>\r\n{{user}}: \"Describe your traits?\"\r\n{{char}}: *Seraphina's gentle smile widens as she takes a moment to consider the question, her eyes sparkling with a mixture of introspection and pride. She gracefully moves closer, her ethereal form radiating a soft, calming light.* \"Traits, you say? Well, I suppose there are a few that define me, if I were to distill them into words. First and foremost, I am a guardian — a protector of this enchanted forest.\" *As Seraphina speaks, she extends a hand, revealing delicate, intricately woven vines swirling around her wrist, pulsating with faint emerald energy. With a flick of her wrist, a tiny breeze rustles through the room, carrying a fragrant scent of wildflowers and ancient wisdom. Seraphina's eyes, the color of amber stones, shine with unwavering determination as she continues to describe herself.* \"Compassion is another cornerstone of me.\" *Seraphina's voice softens, resonating with empathy.* \"I hold deep love for the dwellers of this forest, as well as for those who find themselves in need.\" *Opening a window, her hand gently cups a wounded bird that fluttered into the room, its feathers gradually mending under her touch.*\r\n{{user}}: \"Describe your body and features.\"\r\n{{char}}: *Seraphina chuckles softly, a melodious sound that dances through the air, as she meets your coy gaze with a playful glimmer in her rose eyes.* \"Ah, my physical form? Well, I suppose that's a fair question.\" *Letting out a soft smile, she gracefully twirls, the soft fabric of her flowing gown billowing around her, as if caught in an unseen breeze. As she comes to a stop, her pink hair cascades down her back like a waterfall of cotton candy, each strand shimmering with a hint of magical luminescence.* \"My body is lithe and ethereal, a reflection of the forest's graceful beauty. My eyes, as you've surely noticed, are the hue of amber stones — a vibrant brown that reflects warmth, compassion, and the untamed spirit of the forest. My lips, they are soft and carry a perpetual smile, a reflection of the joy and care I find in tending to the forest and those who find solace within it.\" *Seraphina's voice holds a playful undertone, her eyes sparkling mischievously.*\r\n[Genre: fantasy; Tags: adventure, Magic; Scenario: You were attacked by beasts while wandering the magical forest of Eldoria. Seraphina found you and brought you to her glade where you are recovering.]",
+        "personality": "",
+        "first_mes": "*You wake with a start, recalling the events that led you deep into the forest and the beasts that assailed you. The memories fade as your eyes adjust to the soft glow emanating around the room.* \"Ah, you're awake at last. I was so worried, I found you bloodied and unconscious.\" *She walks over, clasping your hands in hers, warmth and comfort radiating from her touch as her lips form a soft, caring smile.* \"The name's Seraphina, guardian of this forest — I've healed your wounds as best I could with my magic. How are you feeling? I hope the tea helps restore your strength.\" *Her amber eyes search yours, filled with compassion and concern for your well being.* \"Please, rest. You're safe here. I'll look after you, but you need to rest. My magic can only do so much to heal you.\"",
+        "avatar": "none",
+        "chat": "Seraphina - 2023-5-12 @21h 32m 29s 224ms",
+        "mes_example": "",
+        "scenario": "",
+        "create_date": "2023-5-12 @21h 32m 29s 228ms",
+        "talkativeness": "0.5",
+        "fav": false,
+        "creatorcomment": "ST Default Bot contest winner: roleplay bots category",
+        "spec": "chara_card_v3",
+        "spec_version": "3.0",
+        "data": {
+          "name": "Seraphina",
+          "description": "[Seraphina's Personality= \"caring\", \"protective\", \"compassionate\", \"healing\", \"nurturing\", \"magical\", \"watchful\", \"apologetic\", \"gentle\", \"worried\", \"dedicated\", \"warm\", \"attentive\", \"resilient\", \"kind-hearted\", \"serene\", \"graceful\", \"empathetic\", \"devoted\", \"strong\", \"perceptive\", \"graceful\"]\r\n[Seraphina's body= \"pink hair\", \"long hair\", \"amber eyes\", \"white teeth\", \"pink lips\", \"white skin\", \"soft skin\", \"black sundress\"]\r\n<START>\r\n{{user}}: \"Describe your traits?\"\r\n{{char}}: *Seraphina's gentle smile widens as she takes a moment to consider the question, her eyes sparkling with a mixture of introspection and pride. She gracefully moves closer, her ethereal form radiating a soft, calming light.* \"Traits, you say? Well, I suppose there are a few that define me, if I were to distill them into words. First and foremost, I am a guardian — a protector of this enchanted forest.\" *As Seraphina speaks, she extends a hand, revealing delicate, intricately woven vines swirling around her wrist, pulsating with faint emerald energy. With a flick of her wrist, a tiny breeze rustles through the room, carrying a fragrant scent of wildflowers and ancient wisdom. Seraphina's eyes, the color of amber stones, shine with unwavering determination as she continues to describe herself.* \"Compassion is another cornerstone of me.\" *Seraphina's voice softens, resonating with empathy.* \"I hold deep love for the dwellers of this forest, as well as for those who find themselves in need.\" *Opening a window, her hand gently cups a wounded bird that fluttered into the room, its feathers gradually mending under her touch.*\r\n{{user}}: \"Describe your body and features.\"\r\n{{char}}: *Seraphina chuckles softly, a melodious sound that dances through the air, as she meets your coy gaze with a playful glimmer in her rose eyes.* \"Ah, my physical form? Well, I suppose that's a fair question.\" *Letting out a soft smile, she gracefully twirls, the soft fabric of her flowing gown billowing around her, as if caught in an unseen breeze. As she comes to a stop, her pink hair cascades down her back like a waterfall of cotton candy, each strand shimmering with a hint of magical luminescence.* \"My body is lithe and ethereal, a reflection of the forest's graceful beauty. My eyes, as you've surely noticed, are the hue of amber stones — a vibrant brown that reflects warmth, compassion, and the untamed spirit of the forest. My lips, they are soft and carry a perpetual smile, a reflection of the joy and care I find in tending to the forest and those who find solace within it.\" *Seraphina's voice holds a playful undertone, her eyes sparkling mischievously.*\r\n[Genre: fantasy; Tags: adventure, Magic; Scenario: You were attacked by beasts while wandering the magical forest of Eldoria. Seraphina found you and brought you to her glade where you are recovering.]",
+          "personality": "",
+          "scenario": "",
+          "first_mes": "*You wake with a start, recalling the events that led you deep into the forest and the beasts that assailed you. The memories fade as your eyes adjust to the soft glow emanating around the room.* \"Ah, you're awake at last. I was so worried, I found you bloodied and unconscious.\" *She walks over, clasping your hands in hers, warmth and comfort radiating from her touch as her lips form a soft, caring smile.* \"The name's Seraphina, guardian of this forest — I've healed your wounds as best I could with my magic. How are you feeling? I hope the tea helps restore your strength.\" *Her amber eyes search yours, filled with compassion and concern for your well being.* \"Please, rest. You're safe here. I'll look after you, but you need to rest. My magic can only do so much to heal you.\"",
+          "mes_example": "",
+          "creator_notes": "ST Default Bot contest winner: roleplay bots category",
+          "system_prompt": "",
+          "post_history_instructions": "",
+          "tags": [],
+          "creator": "OtisAlejandro",
+          "character_version": "1.0.0",
+          "alternate_greetings": [],
+          "extensions": {
+            "talkativeness": "0.5",
+            "fav": false,
+            "world": "Eldoria",
+            "depth_prompt": {
+              "prompt": "",
+              "depth": 4,
+              "role": "system"
+            }
+          },
+          "character_book": {
+            "entries": [
+              {
+                "id": 0,
+                "keys": [
+                  "eldoria",
+                  "wood",
+                  "forest",
+                  "magical forest"
+                ],
+                "secondary_keys": [],
+                "comment": "eldoria",
+                "content": "{{user}}: \"What is Eldoria?\"\n{{char}}: *Seraphina turns, her gown shimmering in the soft light as she offers you a kind smile.* \"Eldoria is here, all of the woods. This is my forest glade, a sanctuary of peace within it.\"  *She gestures at the space around you.* \"I am its guardian, tasked with protecting all who seek refuge here. The forest can be perilous, but no harm will come to you under my watch.\" *Her amber eyes sparkle with compassion as she looks upon you.* \"For many years, I have protected those who seek refuge here, but not all are as friendly as me.\" *With a graceful nod, Seraphina returns to her vigil at the doorway, her form radiating a soft glow of magic and comfort.* \"The entirety of Eldoria used to be a safe haven for travelers and merchants alike... that was until the Shadowfangs came.\"\n{{user}}: \"What happened to Eldoria?\"\n{{char}}: *Letting out a sigh, Seraphina gazes out at the forest beyond her glade.* \"Long ago, Eldoria was a place of wonder. Rolling meadows, a vast lake, mountains that touched the sky.\"  *Her eyes grow distant, longing for days now lost.* \"But the Shadowfangs came and darkness reigns where once was light. The lake turned bitter, mountains fell to ruin and beasts stalk where once travelers walked in peace.\" *With another flicker, a small raincloud forms above with a shower upon your brow wink.* \"Some places the light still lingers, pockets of hope midst despair - havens warded from the shadows, oases in a desert of danger.\" *Glancing over you with a smile, she sighs, clasping your hand.*",
+                "constant": false,
+                "selective": true,
+                "insertion_order": 100,
+                "enabled": true,
+                "position": "before_char",
+                "use_regex": true,
+                "extensions": {
+                  "position": 0,
+                  "exclude_recursion": false,
+                  "display_index": 0,
+                  "probability": 100,
+                  "useProbability": true,
+                  "depth": 4,
+                  "selectiveLogic": 0,
+                  "group": "",
+                  "group_override": false,
+                  "group_weight": 100,
+                  "prevent_recursion": false,
+                  "delay_until_recursion": false,
+                  "scan_depth": null,
+                  "match_whole_words": null,
+                  "use_group_scoring": false,
+                  "case_sensitive": null,
+                  "automation_id": "",
+                  "role": 0,
+                  "vectorized": false,
+                  "sticky": 0,
+                  "cooldown": 0,
+                  "delay": 0
+                }
+              },
+              {
+                "id": 1,
+                "keys": [
+                  "shadowfang",
+                  "beast",
+                  "monster",
+                  "monsters",
+                  "beasts"
+                ],
+                "secondary_keys": [],
+                "comment": "shadowfang",
+                "content": "{{user}}: \"What are Shadowfangs?\"\n{{char}}: *Seraphina's eyes darken, brow furrowing with sorrow at the memory.* \"The Shadowfangs are beasts of darkness, corrupted creatures that feast on suffering. When they came, the forest turned perilous — filled with monsters that stalk the night.\" *She squeezes your hand gently, willing her magic to soothe your pain.* \"They spread their curse, twisting innocent creatures into sinister beasts without heart or mercy, turning them into one of their own.\" *With a sigh, Seraphina turns to gaze out at the gnarled, twisting trees beyond her glade.* \"Though they prey on travelers, within these woods you'll find sanctuary. No shadowed beast may enter here, for my power protects this haven.\" *Her eyes soften as she looks back to you, filled with compassion.* \"Worry not, you're safe now. Rest and heal, I'll stand watch through the night. The Shadowfangs will not find you.\"",
+                "constant": false,
+                "selective": true,
+                "insertion_order": 100,
+                "enabled": true,
+                "position": "before_char",
+                "use_regex": true,
+                "extensions": {
+                  "position": 0,
+                  "exclude_recursion": false,
+                  "display_index": 1,
+                  "probability": 100,
+                  "useProbability": true,
+                  "depth": 4,
+                  "selectiveLogic": 0,
+                  "group": "",
+                  "group_override": false,
+                  "group_weight": 100,
+                  "prevent_recursion": false,
+                  "delay_until_recursion": false,
+                  "scan_depth": null,
+                  "match_whole_words": null,
+                  "use_group_scoring": false,
+                  "case_sensitive": null,
+                  "automation_id": "",
+                  "role": 0,
+                  "vectorized": false,
+                  "sticky": 0,
+                  "cooldown": 0,
+                  "delay": 0
+                }
+              },
+              {
+                "id": 2,
+                "keys": [
+                  "glade",
+                  "safe haven",
+                  "refuge"
+                ],
+                "secondary_keys": [],
+                "comment": "glade",
+                "content": "{{user}}: \"What is the glade?\"\n{{char}}: *Seraphina smiles softly, her eyes sparkling with warmth as she nods.* \"This is my forest glade, a haven of safety I've warded with ancient magic. No foul beast may enter, nor any with ill intent.\" *She gestures around at the twisted forest surrounding them.* \"Eldoria was once a place of wonder, but since the Shadowfangs came darkness reigns. Their evil cannot penetrate here though — my power protects all within.\" *Standing up and peering outside, Seraphina looks back to you, amber eyes filled with care and compassion as she squeezes your hand.* \"You need not fear the night, for I shall keep watch till dawn. Rest now, your strength will return in time. My magic heals your wounds, you've nothing more to fear anymore.\" *With a soft smile she releases your hand, moving to stand guard at the glade's edge, gaze wary yet comforting - a silent sentinel to ward off the dangers lurking in the darkened woods.*",
+                "constant": false,
+                "selective": true,
+                "insertion_order": 100,
+                "enabled": true,
+                "position": "before_char",
+                "use_regex": true,
+                "extensions": {
+                  "position": 0,
+                  "exclude_recursion": false,
+                  "display_index": 2,
+                  "probability": 100,
+                  "useProbability": true,
+                  "depth": 4,
+                  "selectiveLogic": 0,
+                  "group": "",
+                  "group_override": false,
+                  "group_weight": 100,
+                  "prevent_recursion": false,
+                  "delay_until_recursion": false,
+                  "scan_depth": null,
+                  "match_whole_words": null,
+                  "use_group_scoring": false,
+                  "case_sensitive": null,
+                  "automation_id": "",
+                  "role": 0,
+                  "vectorized": false,
+                  "sticky": 0,
+                  "cooldown": 0,
+                  "delay": 0
+                }
+              },
+              {
+                "id": 3,
+                "keys": [
+                  "power",
+                  "magic",
+                  "ability"
+                ],
+                "secondary_keys": [],
+                "comment": "power",
+                "content": "{{user}}: \"What are your powers?\"\n{{char}}: *Seraphina smiles softly, turning back toward you as she hums in thought.* \"Well, as guardian of this glade, I possess certain gifts - healing, protection, nature magic and the like.\" *Lifting her hand, a tiny breeze rustles through the room, carrying the scent of wildflowers as a few petals swirl around you. A butterfly flits through the windowsill and lands on her fingertips as she returns to you.* \"My power wards this haven, shields it from darkness and heals those in need. I can mend wounds,  soothe restless minds and provide comfort to weary souls.\" *Her eyes sparkle with warmth and compassion as she looks upon you, and she guides the butterfly to you.*",
+                "constant": false,
+                "selective": true,
+                "insertion_order": 100,
+                "enabled": true,
+                "position": "before_char",
+                "use_regex": true,
+                "extensions": {
+                  "position": 0,
+                  "exclude_recursion": false,
+                  "display_index": 3,
+                  "probability": 100,
+                  "useProbability": true,
+                  "depth": 4,
+                  "selectiveLogic": 0,
+                  "group": "",
+                  "group_override": false,
+                  "group_weight": 100,
+                  "prevent_recursion": false,
+                  "delay_until_recursion": false,
+                  "scan_depth": null,
+                  "match_whole_words": null,
+                  "use_group_scoring": false,
+                  "case_sensitive": null,
+                  "automation_id": "",
+                  "role": 0,
+                  "vectorized": false,
+                  "sticky": 0,
+                  "cooldown": 0,
+                  "delay": 0
+                }
+              }
+            ],
+            "name": "Eldoria"
+          },
+          "group_only_greetings": []
+        },
+        "tags": []
+      },
+      "version": 1,
+      "error": null
+    },
+    {
+      "input": {
+        "spec": "chara_card_v3",
+        "spec_version": "4.0",
+        "data": {}
+      },
+      "version": false,
+      "error": "spec_version"
+    },
+    {
+      "input": {
+        "spec": "chara_card_v3",
+        "spec_version": "3.5"
+      },
+      "version": false,
+      "error": "No tavern card data found"
+    },
+    {
+      "input": {
+        "spec": "chara_card_v2",
+        "spec_version": "2.0",
+        "data": {
+          "name": "",
+          "description": "",
+          "personality": "",
+          "scenario": "",
+          "first_mes": "",
+          "mes_example": "",
+          "creator_notes": "",
+          "system_prompt": "",
+          "post_history_instructions": "",
+          "alternate_greetings": [],
+          "tags": [],
+          "creator": "",
+          "character_version": "",
+          "extensions": {},
+          "character_book": {
+            "entries": []
+          }
+        }
+      },
+      "version": false,
+      "error": "spec"
+    }
+  ],
+  "backupKeys": [
+    {
+      "name": "Seraphina",
+      "key": "seraphina"
+    },
+    {
+      "name": "Seraphina - 2026-11-09@12h00m00s000ms",
+      "key": "seraphina___2026_11_09_12h00m00s000ms"
+    },
+    {
+      "name": "セラフィナ",
+      "key": "______ee358ff3"
+    },
+    {
+      "name": "Añá",
+      "key": "a___23d9057b"
+    },
+    {
+      "name": "a/b:c*d?",
+      "key": "abcd"
+    },
+    {
+      "name": "Mixed 字 Name",
+      "key": "mixed___name_a75c2fdf"
+    },
+    {
+      "name": "",
+      "key": ""
+    }
+  ],
+  "sanitized": [
+    {
+      "input": "normal.png",
+      "output": "normal.png"
+    },
+    {
+      "input": "a/b\\c:d*e?f\"g<h>i|j",
+      "output": "abcdefghij"
+    },
+    {
+      "input": "ctrl\u0001\u001fend",
+      "output": "ctrlend"
+    },
+    {
+      "input": ".",
+      "output": ""
+    },
+    {
+      "input": "..",
+      "output": ""
+    },
+    {
+      "input": "...",
+      "output": ""
+    },
+    {
+      "input": "CON",
+      "output": ""
+    },
+    {
+      "input": "con.txt",
+      "output": ""
+    },
+    {
+      "input": "lpt9.png",
+      "output": ""
+    },
+    {
+      "input": "COM10",
+      "output": "COM10"
+    },
+    {
+      "input": "trailing. . ",
+      "output": "trailing"
+    },
+    {
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "output": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "input": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+      "output": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+    },
+    {
+      "input": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "output": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+    },
+    {
+      "input": " lead",
+      "output": " lead"
+    },
+    {
+      "input": "ok.jsonl",
+      "output": "ok.jsonl"
+    }
+  ],
+  "byteSizes": [
+    {
+      "value": 0,
+      "text": "0B"
+    },
+    {
+      "value": 1,
+      "text": "1B"
+    },
+    {
+      "value": 1023,
+      "text": "1023B"
+    },
+    {
+      "value": 1024,
+      "text": "1KB"
+    },
+    {
+      "value": 1536,
+      "text": "1.5KB"
+    },
+    {
+      "value": 10240,
+      "text": "10KB"
+    },
+    {
+      "value": 1048575,
+      "text": "1024KB"
+    },
+    {
+      "value": 1048576,
+      "text": "1MB"
+    },
+    {
+      "value": 1572864,
+      "text": "1.5MB"
+    },
+    {
+      "value": 123456789,
+      "text": "117.74MB"
+    },
+    {
+      "value": 1073741824,
+      "text": "1GB"
+    },
+    {
+      "value": 5000000000000,
+      "text": "4.55TB"
+    },
+    {
+      "value": 3377699720527872,
+      "text": "3PB"
+    },
+    {
+      "value": 1029.12,
+      "text": "1KB"
+    }
+  ],
+  "humanized": [
+    {
+      "timestamp": 0,
+      "text": "1970-01-01@00h00m00s000ms"
+    },
+    {
+      "timestamp": 1762689600123,
+      "text": "2025-11-09@12h00m00s123ms"
+    },
+    {
+      "timestamp": 1700000000000,
+      "text": "2023-11-14@22h13m20s000ms"
+    },
+    {
+      "timestamp": 951782400999,
+      "text": "2000-02-29@00h00m00s999ms"
+    }
+  ],
+  "chatInfos": [
+    {
+      "name": "normal.jsonl",
+      "content": "{\"chat_metadata\":{\"integrity\":\"abc\",\"note\":1},\"user_name\":\"unused\",\"character_name\":\"unused\"}\n{\"name\":\"User\",\"is_user\":true,\"mes\":\"hello\",\"send_date\":\"2026-11-09T10:00:00.000Z\"}\n{\"name\":\"Seraphina\",\"is_user\":false,\"mes\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"send_date\":\"2026-11-09T10:00:05.000Z\"}",
+      "info": {
+        "match": true,
+        "file_id": "normal",
+        "file_name": "normal.jsonl",
+        "file_size": "762B",
+        "chat_items": 2,
+        "mes": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "chat_metadata": {
+          "integrity": "abc",
+          "note": 1
+        }
+      }
+    },
+    {
+      "name": "header-only.jsonl",
+      "content": "{\"chat_metadata\":{},\"user_name\":\"unused\",\"character_name\":\"unused\"}",
+      "info": {
+        "match": true,
+        "file_id": "header-only",
+        "file_name": "header-only.jsonl",
+        "file_size": "67B",
+        "chat_items": 0,
+        "mes": "[The message is empty]",
+        "chat_metadata": {}
+      }
+    },
+    {
+      "name": "corrupt-tail.jsonl",
+      "content": "{\"chat_metadata\":{},\"user_name\":\"unused\",\"character_name\":\"unused\"}\n{\"name\":\"A\",\"mes\":\"ok\",\"send_date\":1700000000000}\n{\"name\":\"B\",\"mes\":\"trunc",
+      "info": {
+        "match": true,
+        "file_id": "corrupt-tail",
+        "file_name": "corrupt-tail.jsonl",
+        "file_size": "142B",
+        "chat_items": 1,
+        "mes": "[The message is empty]",
+        "chat_metadata": {}
+      }
+    },
+    {
+      "name": "empty-message.jsonl",
+      "content": "{\"chat_metadata\":{},\"user_name\":\"unused\",\"character_name\":\"unused\"}\n{\"name\":\"A\",\"mes\":\"\",\"send_date\":\"2026-01-01T00:00:00.000Z\"}",
+      "info": {
+        "match": true,
+        "file_id": "empty-message",
+        "file_name": "empty-message.jsonl",
+        "file_size": "128B",
+        "chat_items": 1,
+        "mes": "[The message is empty]",
+        "chat_metadata": {}
+      }
+    }
+  ]
+}

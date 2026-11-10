@@ -35,10 +35,38 @@ public final class SkeletonChatModel {
     /// Stays the same for the whole conversation and changes when a new one starts.
     @ObservationIgnored private var sessionID = UUID().uuidString
 
+    /// What was found in the data folder, shown in the connection sheet until the real
+    /// screens exist.
+    public private(set) var dataSummary = "Preparando la carpeta de datos…"
+
     public init() {
         let stored = SkeletonConnection.load()
         connection = stored
         apiKey = (try? KeychainSecretStore().read(stored.provider.secretKey)) ?? ""
+        Task {
+            await prepareData()
+        }
+    }
+
+    private func prepareData() async {
+        let result = await Task.detached(priority: .utility) { () -> String in
+            do {
+                let store = try AppDataBootstrap.prepare()
+                let loaded = store.loadCharacters()
+                let chatCount = loaded.characters.reduce(0) { total, character in
+                    total + store.listChats(avatar: character.avatar).count
+                }
+                var summary = "\(loaded.characters.count) personajes, \(chatCount) chats, "
+                    + "\(store.worldNames().count) lorebooks, \(store.names(in: .chatCompletionPresets).count) presets"
+                if !loaded.failures.isEmpty {
+                    summary += ". No se pudieron leer: " + loaded.failures.map(\.avatar).joined(separator: ", ")
+                }
+                return summary
+            } catch {
+                return "Error al preparar los datos: \(error.localizedDescription)"
+            }
+        }.value
+        dataSummary = result
     }
 
     public var canSend: Bool {

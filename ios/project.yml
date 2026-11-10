@@ -19,6 +19,13 @@ targets:
     platform: iOS
     sources:
       - App/Sources
+      # SillyTavern's default content, copied into the data folder on first launch.
+      - path: ../default/content
+        type: folder
+        buildPhase: resources
+      # Avatar for characters created without an image.
+      - path: ../public/img/ai4.png
+        buildPhase: resources
     dependencies:
       - package: STUI
     info:

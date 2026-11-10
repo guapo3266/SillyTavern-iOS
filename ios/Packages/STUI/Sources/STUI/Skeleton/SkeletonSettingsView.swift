@@ -68,6 +68,15 @@ struct SkeletonSettingsView: View {
                         .lineLimit(3...10)
                     Toggle("Mostrar razonamiento", isOn: $model.connection.showReasoning)
                 }
+
+                Section {
+                    Text(model.dataSummary)
+                        .font(.footnote)
+                } header: {
+                    Text("Carpeta de datos")
+                } footer: {
+                    Text("Está en Archivos › En mi iPhone › SillyTavern, con la misma estructura que data/default-user en el PC.")
+                }
             }
             .navigationTitle("Conexión")
             .navigationBarTitleDisplayMode(.inline)
