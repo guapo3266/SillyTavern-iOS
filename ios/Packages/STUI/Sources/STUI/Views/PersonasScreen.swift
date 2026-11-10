@@ -137,7 +137,7 @@ struct PersonasScreen: View {
     }
 
     private func powerFlag(_ key: String) -> Binding<Bool> {
-        Binding(get: { app.settings["power_user"]?[key].isTruthy }, set: { value in app.updatePowerUser { $0[key] = .bool(value) } })
+        Binding(get: { (app.settings["power_user"]?[key]).isTruthy }, set: { value in app.updatePowerUser { $0[key] = .bool(value) } })
     }
 }
 

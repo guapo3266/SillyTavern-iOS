@@ -71,7 +71,7 @@ public struct PersonaLibrary: Sendable {
 
     /// `addMissingPersonas`: an image copied in through Files is still selectable.
     public mutating func registerMissingAvatars(_ avatars: [String]) {
-        for avatar in avatars where !powerUser["personas"]?[avatar].isTruthy {
+        for avatar in avatars where !(powerUser["personas"]?[avatar]).isTruthy {
             var descriptor = Persona.emptyDescriptor
             descriptor["connections"] = nil
             upsert(Persona(avatar: avatar, name: "[Unnamed Persona]", descriptor: descriptor))
@@ -80,7 +80,7 @@ public struct PersonaLibrary: Sendable {
 
     /// Keep the native port's pre-library name/description when upgrading it.
     public mutating func migrateLegacyPersona(avatars: [String]) {
-        guard avatars.contains(selectedAvatar), !powerUser["personas"]?[selectedAvatar].isTruthy else { return }
+        guard avatars.contains(selectedAvatar), !(powerUser["personas"]?[selectedAvatar]).isTruthy else { return }
         let active = PersonaSettings(settings: settings)
         var persona = Persona(avatar: selectedAvatar, name: settings["username"]?.stringValue ?? "User")
         persona.description = active.description
