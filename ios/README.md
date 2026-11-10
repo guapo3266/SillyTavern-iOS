@@ -41,20 +41,17 @@ La regla que sostiene el proyecto: **la lógica vive en `STCore` y no importa ni
 
 ## Compilar
 
-No hace falta Mac ni instalar Swift en el PC. Hay dos automatizaciones:
+Puedes generar la IPA sin instalar Swift ni tener un Mac local.
 
-**GitHub Actions** (`.github/workflows/ios-core-tests.yml`) compila y testea `STCore` en Linux en cada push que lo toque. Es la comprobación rápida de la lógica y la prueba de que el núcleo no depende de frameworks de Apple. **Ahora mismo está desactivado en el repositorio**, porque la cuenta tiene Actions bloqueado por un aviso de facturación. Cuando se resuelva, se reactiva en Settings → Actions → General.
+El workflow de tests de **GitHub Actions** (`.github/workflows/ios-core-tests.yml`) está desactivado por un aviso de facturación de la cuenta.
 
-**Codemagic** (`codemagic.yaml`, workflow `ios-unsigned`) está pensado para lanzarse con cada push a `ios-native` que toque `ios/` o `codemagic.yaml`. De momento el repositorio no tiene webhook, así que los builds se inician a mano desde Codemagic ("Start new build", rama `ios-native`). El workflow:
+Los builds se inician a mano en **Codemagic** («Start new build», rama `ios-native`, workflow «iOS (IPA sin firmar)»). Para cuidar los minutos gratuitos, `codemagic.yaml` se limita a generar y publicar la IPA:
 
-1. ejecuta los tests de `STCore`,
-2. genera el proyecto con XcodeGen,
-3. compila un archivo sin firmar,
-4. publica `SillyTavern-unsigned.ipa` como artefacto.
+1. Genera el proyecto con XcodeGen.
+2. Compila un archivo sin firmar.
+3. Publica `SillyTavern-unsigned.ipa` como artefacto.
 
 Si la compilación falla, el paso imprime primero las líneas `error:` y el log completo queda como artefacto (`xcodebuild.log`).
-
-El [input de Codemagic](https://docs.codemagic.io/knowledge-codemagic/build-inputs/) **Pruebas de envío y conexión en simulador** añade seis pruebas de interfaz con respuestas simuladas, después de empaquetar la IPA. Está apagado por defecto para ahorrar minutos. Los fixtures solo entran en la configuración `RuntimeTests`; la IPA usa `Release`.
 
 Los workflows del repositorio original de SillyTavern (publicación de Docker y npm, gestión de issues y PR) se eliminaron de esta rama: en una copia privada solo fallarían a diario por falta de sus credenciales.
 
@@ -78,10 +75,12 @@ Los scripts de `ios/Tools/golden/` ejecutan el código del propio SillyTavern y 
 
 El tokenizador de DeepSeek no va en la app: igual que el servidor de SillyTavern, se descargará del repositorio SillyTavern-Tokenizers la primera vez y, mientras tanto, se cuenta con Llama 3.
 
-## Tests del núcleo en local
+## Tests en local
 
 Con el toolchain de Swift instalado (Windows, Linux o macOS):
 
 ```bash
 swift test --package-path ios/Packages/STCore
 ```
+
+Las pruebas de interfaz requieren un Mac con Xcode, XcodeGen y un simulador de iPhone con iOS 26 o posterior. Genera el proyecto desde `ios/` con `xcodegen generate` y ejecuta `bash ios/Tools/native-smoke.sh` desde la raíz del repositorio. El script usa `RuntimeTests` y respuestas simuladas.

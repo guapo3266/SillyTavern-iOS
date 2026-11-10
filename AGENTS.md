@@ -7,7 +7,7 @@ Esta rama (`ios-native`) es el port nativo de SillyTavern a iOS. Todo el trabajo
 Actualiza estas líneas junto con `ios/HANDOFF.md` al terminar cada sesión.
 
 - **Fase:** F3 parte 2 y F4 personajes/personas compilan. La selección de OpenAI y el envío se verificaron en simulador con respuestas controladas; falta el reintento en iPhone.
-- **Último build verificado:** `8725785ed`, Codemagic #15 (`6af396f46f37641a001789fb`): 144/144 tests de STCore, 6/6 de interfaz en simulador, archive e IPA correctos (10m 7s; el simulador tomó 7m 29s).
+- **Último build verificado:** `8725785ed`, Codemagic #15 (`6af396f46f37641a001789fb`), con archive e IPA correctos. En ese build, antes de quitar los tests de Codemagic, pasaron 144 tests de STCore y seis de interfaz.
 - **Pendiente al retomar:** instalar `SillyTavern-envio-8725785ed.ipa` y repetir el envío en iPhone. Si se vuelve a cerrar, obtener el informe `.ips`. Siguiente bloque de F4: Prompt Manager y presets.
 - **Actualizado:** 2026-11-10.
 
@@ -20,7 +20,7 @@ Actualiza estas líneas junto con `ios/HANDOFF.md` al terminar cada sesión.
    - La tabla de fases de `ios/README.md`, si una fase cambió de estado.
 
    Un commit que toca `ios/` sin actualizar `ios/HANDOFF.md` está incompleto. Si la sesión se corta, el siguiente agente debe poder seguir solo con ese archivo.
-3. No marques nada como hecho sin haberlo visto pasar en Codemagic. "Escrito" no es "verificado".
+3. Distingue lo escrito de lo verificado. Marca la compilación como verificada cuando pase en Codemagic y registra las pruebas según dónde se ejecutaron.
 
 ## Reglas del proyecto
 
@@ -34,7 +34,8 @@ Actualiza estas líneas junto con `ios/HANDOFF.md` al terminar cada sesión.
 
 ## Compilar y verificar
 
-- No hay Mac ni toolchain de Swift local. Se compila en **Codemagic** (workflow "iOS (IPA sin firmar)", rama `ios-native`); los builds se lanzan a mano. Pasos del log: `?open-step=build-step-3` tests de STCore, `-5` xcodebuild, `-6` IPA.
+- **Nunca ejecutes tests en Codemagic, ni siquiera como opción manual.** Reserva los minutos gratuitos para compilar, empaquetar y publicar la IPA. No añadas pasos ni opciones para `swift test`, `xcodebuild test` o pruebas en simulador.
+- No hay Mac ni toolchain de Swift local. Los builds se lanzan a mano en Codemagic con el workflow "iOS (IPA sin firmar)" de `ios-native`. Consulta los pasos «Compilar el archivo sin firmar» y «Empaquetar la IPA» para ver el resultado.
 - GitHub Actions no funciona en esta cuenta; no lo uses para verificar.
 - La IPA se instala con Sideloadly. Lo que no se haya probado en un dispositivo, dilo.
 

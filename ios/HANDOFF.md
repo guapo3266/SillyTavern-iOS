@@ -5,7 +5,8 @@ Estado del port para quien siga. **Actualízalo al terminar cada sesión** (ver 
 ## Dónde estamos
 
 - **Fase actual: F3 parte 2 y F4 personajes/personas compilan.** Selector y envío verificados en simulador con respuestas controladas; pendiente repetir en iPhone. Actualizado el 2026-11-10.
-- Último build verificado en Codemagic: **`8725785ed`**, **#15** (`6af396f46f37641a001789fb`), **10m 7s**. **144/144 tests en 17 suites**, `ARCHIVE SUCCEEDED`, IPA publicada y **6/6 tests de interfaz**, `TEST SUCCEEDED`. Fue el único build de la sesión. [Resultado de Codemagic](https://codemagic.io/app/6af28270ebc43fbcec66adc9/build/6af396f46f37641a001789fb).
+- Último build verificado en Codemagic: **`8725785ed`**, **#15** (`6af396f46f37641a001789fb`), **10m 7s**. **144/144 tests en 17 suites**, `ARCHIVE SUCCEEDED`, IPA publicada y **6/6 tests de interfaz**, `TEST SUCCEEDED`. [Resultado de Codemagic](https://codemagic.io/app/6af28270ebc43fbcec66adc9/build/6af396f46f37641a001789fb).
+- Por instrucción del usuario, Codemagic queda reservado para generar y publicar la IPA. Se quitaron los tests de STCore y la opción de simulador del workflow. Se revisó el YAML localmente sin lanzar un build.
 - IPA para reintentar: **`C:\Users\guapo\Downloads\SillyTavern-envio-8725785ed.ipa`** (18,123,577 bytes; `0.1.0 (2)`, `app.stnative.SillyTavern`, arm64). Se comprobaron la integridad, el ejecutable, `Info.plist` y la ausencia del fixture de pruebas. Instalar con Sideloadly.
 - Build anterior de personas: `8962ecbe4`, [#14](https://codemagic.io/app/6af28270ebc43fbcec66adc9/build/6af38de16f37641a00178652), 140/140 tests, archive e IPA en 3m 37s. No hay builds pendientes.
 - En iPhone con #14 se vieron el chat de Seraphina y los ajustes. El usuario reportó que OpenAI no se podía seleccionar y que la app se cerraba inmediatamente al enviar. No confirmó con qué conexión y no hay informe `.ips`; no se ha confirmado generación real.
@@ -64,8 +65,8 @@ En `STCore/Generation` y `STCore/Backends`, con tests en `GenerationTests.swift`
 
 - Seleccionar OpenAI desde OpenCode Go conservaba la URL de Go, así que el selector volvía a Go. `ChatProvider` cambia al endpoint de OpenAI en ese caso y mantiene una URL compatible ya configurada cuando corresponde. Los ajustes de origen y el planificador ahora coinciden con el proveedor visible.
 - Antes de modificar el chat o borrar el borrador, se comprueban modelo, URL y clave cuando hace falta. Las filas muestran una copia estable del mensaje; una vista que SwiftUI está retirando ya no intenta leer el índice de una respuesta vacía eliminada tras un error. Esa ruta era insegura; sin `.ips` no se conoce la causa exacta del cierre de #14.
-- Cuatro tests de `STCore` cubren selección y validación. Con `native_smoke`, las seis pruebas de interfaz pasaron: cambio Go → OpenAI, errores HTTP 401 con DeepSeek y Go, clave ausente, respuesta con y sin streaming. Usan una carpeta temporal y respuestas locales, sin claves reales. El fixture solo compila en `RuntimeTests`; `Release` lo excluye.
-- El paso de simulador tomó 7m 29s en #15. `simctl bootstatus` imprimió `Data Migration Failed`, pero continuó y Xcode reportó `Executed 6 tests, with 0 failures` y `TEST SUCCEEDED`. Los seis casos tomaron 128.263s. Mantener el input apagado en builds normales para cuidar minutos.
+- Cuatro tests de `STCore` cubren selección y validación. En #15 pasaron las seis pruebas de interfaz: cambio Go → OpenAI, errores HTTP 401 con DeepSeek y Go, clave ausente, respuesta con y sin streaming. Usan una carpeta temporal y respuestas locales, sin claves reales. El fixture solo compila en `RuntimeTests`; `Release` lo excluye.
+- El paso de simulador tomó 7m 29s en #15. `simctl bootstatus` imprimió `Data Migration Failed`, pero continuó y Xcode reportó `Executed 6 tests, with 0 failures` y `TEST SUCCEEDED`. Los seis casos tomaron 128.263s.
 
 ## Siguiente paso
 
@@ -77,8 +78,7 @@ En `STCore/Generation` y `STCore/Backends`, con tests en `GenerationTests.swift`
 ## Cómo verificar
 
 - Builds a mano en Codemagic (`https://codemagic.io/app/6af28270ebc43fbcec66adc9/settings`, "Start new build", rama `ios-native`, workflow "iOS (IPA sin firmar)"). Si el panel del navegador está oculto y los clics no llegan, el diálogo responde a `click()` sobre el botón "Start new build" de dentro del diálogo, desde JavaScript.
-- Resultado de los tests: paso 3 del build (`?open-step=build-step-3`), línea "Test run with N tests".
-- Para probar conexión y envío, activa **Pruebas de envío y conexión en simulador** al lanzar el build. El paso 7 corre después de empaquetar la IPA; publica el log y el `.xcresult`, y recoge informes `.ips` del simulador si falla. El input queda apagado en los builds normales para cuidar minutos.
+- Codemagic solo compila, empaqueta y publica la IPA. Consulta «Compilar el archivo sin firmar» y «Empaquetar la IPA» para ver el resultado del build. Las pruebas se pueden ejecutar en local con el entorno adecuado (ver `ios/README.md`).
 - Los fixtures de `STCore/Tests/STCoreTests/Fixtures` se regeneran con los scripts de `ios/Tools/golden/` (ver `ios/README.md`).
 
 ## Desviaciones conocidas
