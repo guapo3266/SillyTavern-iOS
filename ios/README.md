@@ -17,8 +17,8 @@ En Codemagic, `xcode: latest` resuelve hoy a Xcode 26.6, así que la app se comp
 | F0 | Estructura, CI, esqueleto con streaming | Compila y pasa tests; sin probar en dispositivo |
 | F1 | Datos: tarjetas PNG, chats JSONL, `settings.json`, llavero, backup | Hecho (85 tests contra fixtures de ST); backup zip pendiente |
 | F2 | Motor de prompt: macros, regex, World Info, Prompt Manager, tokenizadores | Hecho: 116 tests en verde. Macros (275 casos de ST), regex (47), World Info (21 escenarios), ensamblado del prompt (21) y post-procesado (48), todos comparados con el código de ST; tokenizadores BPE (cl100k, Llama 3, formato de Hugging Face) y razonamiento |
-| F3 | Backends (DeepSeek, OpenCode Go) y ciclo de generación | Núcleo y conexión a la app compilan: 133 tests, archive e IPA en Codemagic; generación real pendiente de dispositivo |
-| F4 | Interfaz completa | En curso: base de personajes, chat y ajustes compila; creación, edición e importación de personajes escritas, pendientes de build |
+| F3 | Backends (DeepSeek, OpenCode Go) y ciclo de generación | Núcleo y conexión a la app compilan: 134 tests, archive e IPA en Codemagic (`03703c7f3`); generación real pendiente de dispositivo |
+| F4 | Interfaz completa | En curso: personajes, chat, ajustes, creación, edición e importación de tarjetas compilan; comprobación visual y física pendiente |
 | F5 | Grupos, adjuntos, Connection Manager, gestión de chats | Pendiente |
 | F6 | STscript y Quick Replies | Pendiente |
 | F7 | Vectores, Data Bank y Summarize | Pendiente |

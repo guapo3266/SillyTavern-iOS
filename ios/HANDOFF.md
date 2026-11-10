@@ -4,20 +4,21 @@ Estado del port para quien siga. **Actualízalo al terminar cada sesión** (ver 
 
 ## Dónde estamos
 
-- **Fase actual: F3 parte 2 (generación conectada a la app) compila; F4 (interfaz) en curso.** La base del chat y ajustes compila. Creación, edición e importación de personajes escritas en esta sesión, **pendientes de verificar en Codemagic**.
+- **Fase actual: F3 parte 2 (generación conectada a la app) compila; F4 (interfaz) en curso.** La base del chat y ajustes y el bloque de creación, edición e importación de personajes **compilan en Codemagic; no están probados en dispositivo**.
 - Retomado el 2026-11-10. Se comprobó el build que había quedado en cola: terminó correctamente, no fue necesario relanzarlo.
-- Último build verificado en Codemagic: `b25099ed5`, #11 (`6af35cf16f37641a001772ab`), 5m 13s. **133/133 tests de STCore**, `ARCHIVE SUCCEEDED` e IPA de 17.11 MB publicada. `backupSchedulerThrottles` pasa.
-- Resultado: https://codemagic.io/app/6af28270ebc43fbcec66adc9/build/6af35cf16f37641a001772ab
+- Último build verificado en Codemagic: **`03703c7f3`**, #12 (`6af384756f37641a001782c1`), **4m 3s**. **134/134 tests de STCore**, `ARCHIVE SUCCEEDED` e IPA de 17.19 MB publicada. La regresión nueva del editor y `backupSchedulerThrottles` pasan.
+- Resultado: https://codemagic.io/app/6af28270ebc43fbcec66adc9/build/6af384756f37641a001782c1
+- IPA descargada: `C:\Users\guapo\Downloads\SillyTavern-unsigned.ipa` (18,023,858 bytes; contiene el ejecutable y `Info.plist`). Instalar con Sideloadly. El commit posterior solo actualiza documentación; el código verificado es `03703c7f3`.
 - Nada probado todavía en un dispositivo.
 - `STUI/Skeleton` ya no existe: la app arranca en `RootView`.
 
 | Fase | Estado |
 |---|---|
-| F0 Esqueleto y CI | Hecho (compila e instala por IPA; sin probar en dispositivo) |
+| F0 Esqueleto y CI | Hecho (compila y genera IPA; sin probar en dispositivo) |
 | F1 Datos | Hecho (falta el backup en zip, movido a F5) |
 | F2 Motor de prompt | Hecho, verificado contra el código de ST |
 | F3 Generación | Núcleo y compilación de la conexión a la app verificados; generación real en dispositivo pendiente |
-| F4 Interfaz | Base (personajes, chat, ajustes) compila; editor e importación de personajes escritos, sin verificar |
+| F4 Interfaz | Base (personajes, chat, ajustes), creación, editor e importación de personajes compilan; resto pendiente |
 | F5–F8 | Pendiente |
 
 ## Qué hay hecho en F3
@@ -39,21 +40,21 @@ En `STCore/Generation` y `STCore/Backends`, con tests en `GenerationTests.swift`
 - `STUI/Views`: rejilla de personajes con búsqueda, chat (respuestas sin burbuja con avatar, mensajes propios en burbuja, razonamiento plegado con icono, swipes en el último mensaje, menú contextual), barra de entrada, lista de chats, nota del autor (claves `note_*` de `chat_metadata`), ajustes (conexión, streaming, razonamiento, temperatura, contexto, longitud de respuesta, nombre y persona). Sin textos explicativos.
 - El build `2453b536f` se canceló por la espera en cola. Su sustituto `b25099ed5` terminó en verde, confirmado en esta sesión.
 
-## F4: personajes (escrito, sin verificar todavía)
+## F4: personajes (compilación verificada)
 
 - Menú `+` de la biblioteca: nuevo personaje e importación múltiple de PNG/JSON desde Archivos. Las importaciones válidas se conservan aunque falle otro archivo; los nombres repetidos usan el sufijo de ST.
 - Editor desde el menú contextual del retrato o el menú del chat. Borrador local con cancelar/descartar; nombre, avatar desde Fotos, favorito, descripción, personalidad, escenario, primer mensaje, saludos alternativos ordenables, ejemplos, sistema, instrucciones finales, nota a profundidad, World Info, etiquetas y autor/versión/notas.
 - `CharacterEditorDraft` lleva todos los campos que sobrescribe `charaFormatData`; `DataStore.saveCharacter` conserva el JSON desconocido, lorebook, imagen anterior, fecha y nombre de chat. Cambiar el nombre visible no mueve el archivo ni los chats.
 - Los chats abiertos reciben la tarjeta editada para los siguientes prompts. Se bloquea editar durante su generación. Las miniaturas incluyen una revisión para reflejar cambios de avatar; lectura, conversión de fotos y escritura fuera del actor principal.
 - Regresión nueva en `DataStoreTests.nativeEditorRetainsUntouchedFieldsAndChatIdentity`: campos no editados (incluido un tag con coma), extensiones, lorebook, saludos de grupo, imagen e identidad del chat.
-- El usuario pidió cuidar los minutos. Se agruparon los cambios para hacer **como máximo un build nuevo en esta sesión**; no se ha lanzado aún.
+- El usuario pidió cuidar los minutos. Se agruparon los cambios en `03703c7f3` y se lanzó **un único build nuevo**, #12, que terminó en verde en **4m 3s**. No hubo relanzamientos. Las siguientes ediciones de esta sesión fueron solo documentación y no se recompilaron.
+- La comprobación visual, Archivos/Fotos, persistencia tras reiniciar y generación con API real requieren el iPhone; el build y los tests no las sustituyen.
 
 ## Siguiente paso
 
-1. Verificar el bloque de personajes en un único build de Codemagic: confirmar 134 tests y la IPA. Si falla, leer los errores del paso 3 o 5 antes de cambiar nada; no consumir más builds en esta sesión.
-2. Con el build en verde, pedir al usuario que instale la IPA y pruebe: importar una tarjeta, editarla y reabrirla, cambiar avatar, crear personaje; elegir DeepSeek u OpenCode Go, poner la clave en el dispositivo, abrir Seraphina, enviar, regenerar, swipe y continuar. No hay validación visual ni física todavía.
-3. F4 restante: personas con avatar, Prompt Manager y presets, editor de World Info, fondos y temas, Markdown completo (bloques de código, listas). La nota del autor ya tiene hoja propia; falta probarla en dispositivo.
-4. F5: grupos, adjuntos/imágenes, Connection Manager, ramas, búsqueda, backup en zip.
+1. Probar en iPhone la IPA de `03703c7f3`: importar tarjetas PNG y JSON (también repetidas y un archivo inválido), editar/cancelar y reabrir tras reiniciar, cambiar avatar, crear personaje; elegir DeepSeek u OpenCode Go, poner la clave en el dispositivo, abrir Seraphina, enviar, regenerar, swipe y continuar. Probar también saludos alternativos y nota del autor. No hay validación visual ni física todavía.
+2. Continuar F4: personas con avatar, Prompt Manager y presets, editor de World Info, fondos y temas, Markdown completo (bloques de código, listas). Quedan también exportar y borrar tarjetas desde la UI. La nota del autor ya tiene hoja propia; falta probarla en dispositivo.
+3. F5: grupos, adjuntos/imágenes, Connection Manager, ramas, búsqueda, backup en zip.
 
 ## Cómo verificar
 
