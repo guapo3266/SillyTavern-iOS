@@ -111,7 +111,18 @@ public final class RegexScriptRunner {
             let filled = RegexHelper.replace(#"\$(\d+)|\$<([^>]+)>"#, in: template) { groups in
                 var value: String?
                 if let number = groups[1], let index = Int(number) {
-                    value = index < match.groups.count ? match.groups[index] : nil
+                    // `$N` reads the replacer's arguments: the match, its groups, then
+                    // the offset, the whole string and the named groups object.
+                    let captureCount = match.groups.count - 1
+                    if index <= captureCount {
+                        value = match.groups[index]
+                    } else if index == captureCount + 1 {
+                        value = match.offset == 0 ? nil : String(match.offset)
+                    } else if index == captureCount + 2 {
+                        value = text
+                    } else if index == captureCount + 3, regex.hasNamedGroups {
+                        value = "[object Object]"
+                    }
                 } else if let name = groups[2] {
                     value = match.named[name]
                 }

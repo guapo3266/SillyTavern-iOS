@@ -33,8 +33,9 @@ public enum PromptProcessing: String, Sendable, CaseIterable {
 
 /// Server-side prompt rewriting (`src/prompt-converters.js`).
 public enum PromptConverters {
-    /// `promptPlaceholder` in config.yaml.
-    public static let placeholder = "Let's get started."
+    /// `promptPlaceholder` as default/config.yaml ships it (the code's own
+    /// fallback, "Let's get started.", only applies without a config file).
+    public static let placeholder = "[Start a new chat]"
 
     /// `postProcessPrompt`.
     public static func postProcess(_ messages: [JSONObject], type: PromptProcessing, names: PromptNames) -> [JSONObject] {

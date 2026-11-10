@@ -14,6 +14,7 @@ public struct JSRegex: @unchecked Sendable {
     private let groupNames: [String]
 
     public var isGlobal: Bool { flags.contains("g") }
+    public var hasNamedGroups: Bool { !groupNames.isEmpty }
 
     /// `new RegExp(pattern, flags)`. `nil` when JavaScript would throw.
     public init?(pattern: String, flags: String = "") {
@@ -140,6 +141,11 @@ public struct JSRegex: @unchecked Sendable {
                 case "D": output += inClass ? "\\D" : "[^0-9]"
                 case "w": output += inClass ? "A-Za-z0-9_" : "[A-Za-z0-9_]"
                 case "W": output += inClass ? "\\W" : "[^A-Za-z0-9_]"
+                // Word boundaries use JavaScript's ASCII \w, not ICU's Unicode one.
+                case "b" where !inClass:
+                    output += "(?:(?<=[A-Za-z0-9_])(?![A-Za-z0-9_])|(?<![A-Za-z0-9_])(?=[A-Za-z0-9_]))"
+                case "B" where !inClass:
+                    output += "(?:(?<=[A-Za-z0-9_])(?=[A-Za-z0-9_])|(?<![A-Za-z0-9_])(?![A-Za-z0-9_]))"
                 case "v": output += "\\x{0B}"
                 case "0" where !(peek(0).map { ("0"..."9").contains($0) } ?? false):
                     output += "\\x{00}"

@@ -1,0 +1,1455 @@
+{
+  "cases": [
+    {
+      "name": "global literal",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/foo/g",
+          "replaceString": "bar",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "foo food foo",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "bar bard bar"
+    },
+    {
+      "name": "first match only without g",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/foo/",
+          "replaceString": "bar",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "foo foo",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "bar foo"
+    },
+    {
+      "name": "bare pattern",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "o+",
+          "replaceString": "0",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "foo boo",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "f0 boo"
+    },
+    {
+      "name": "multiline anchors",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/^hello/gim",
+          "replaceString": "Hi",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "Hello there\nhello again\nsay hello",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "Hi there\nHi again\nsay hello"
+    },
+    {
+      "name": "dollar without m ignores trailing newline",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/end$/g",
+          "replaceString": "END",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "the end\n",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "the end\n"
+    },
+    {
+      "name": "dollar at the very end",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/end$/g",
+          "replaceString": "END",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "the end",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "the END"
+    },
+    {
+      "name": "swap groups",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/(\\w+) (\\w+)/",
+          "replaceString": "$2 $1",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "hello world!",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "world hello!"
+    },
+    {
+      "name": "named groups",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/(?<word>\\w+)!/g",
+          "replaceString": "<$<word>>",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "wow! yes! no",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "<wow> <yes> no"
+    },
+    {
+      "name": "match macro",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/\\*([^*]+)\\*/g",
+          "replaceString": "<i>{{match}}</i>",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "*smiles* and *waves*",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "<i>*smiles*</i> and <i>*waves*</i>"
+    },
+    {
+      "name": "trim strings with macros",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/\"(.+?)\"/g",
+          "replaceString": "“$1”",
+          "trimStrings": [
+            "{{char}}: "
+          ],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "\"Seraphina: hi\" and \"bye\"",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "“hi” and “bye”"
+    },
+    {
+      "name": "macros in the replacement",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/you/gi",
+          "replaceString": "{{user}}",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "You and you",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "Alex and Alex"
+    },
+    {
+      "name": "raw macros in find",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/{{char}}/g",
+          "replaceString": "she",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 1,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "Seraphina waves. Seraphina smiles.",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "she waves. she smiles."
+    },
+    {
+      "name": "escaped macros in find",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/{{char}}/g",
+          "replaceString": "X",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 2,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "S.e (x)? and Sxe (x)?",
+      "placement": 2,
+      "macros": {
+        "char": "S.e (x)?"
+      },
+      "options": {},
+      "expected": "X and Sxe (x)?"
+    },
+    {
+      "name": "unescaped macros break on special characters",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/{{char}}/g",
+          "replaceString": "X",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 1,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "S.e (x)? and Sxe x",
+      "placement": 2,
+      "macros": {
+        "char": "S.e (x)?"
+      },
+      "options": {},
+      "expected": "X(x)? and X"
+    },
+    {
+      "name": "placement filter",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/a/g",
+          "replaceString": "b",
+          "trimStrings": [],
+          "placement": [
+            1
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "banana",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "banana"
+    },
+    {
+      "name": "user input placement",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/a/g",
+          "replaceString": "b",
+          "trimStrings": [],
+          "placement": [
+            1,
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "banana",
+      "placement": 1,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "bbnbnb"
+    },
+    {
+      "name": "disabled script",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/a/g",
+          "replaceString": "b",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": true,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "banana",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "banana"
+    },
+    {
+      "name": "markdown only skipped for prompts",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/a/g",
+          "replaceString": "b",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": true,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "banana",
+      "placement": 2,
+      "options": {
+        "isPrompt": true
+      },
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "expected": "banana"
+    },
+    {
+      "name": "markdown only applies to markdown",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/a/g",
+          "replaceString": "b",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": true,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "banana",
+      "placement": 2,
+      "options": {
+        "isMarkdown": true
+      },
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "expected": "bbnbnb"
+    },
+    {
+      "name": "prompt only applies to prompts",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/a/g",
+          "replaceString": "b",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": true,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "banana",
+      "placement": 2,
+      "options": {
+        "isPrompt": true
+      },
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "expected": "bbnbnb"
+    },
+    {
+      "name": "plain scripts skip prompts",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/a/g",
+          "replaceString": "b",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "banana",
+      "placement": 2,
+      "options": {
+        "isPrompt": true
+      },
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "expected": "banana"
+    },
+    {
+      "name": "edit skips scripts not run on edit",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/a/g",
+          "replaceString": "b",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": false,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "banana",
+      "placement": 2,
+      "options": {
+        "isEdit": true
+      },
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "expected": "banana"
+    },
+    {
+      "name": "min depth",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/a/g",
+          "replaceString": "b",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": true,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": 2,
+          "maxDepth": null
+        }
+      ],
+      "input": "banana",
+      "placement": 2,
+      "options": {
+        "isPrompt": true,
+        "depth": 1
+      },
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "expected": "banana"
+    },
+    {
+      "name": "max depth",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/a/g",
+          "replaceString": "b",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": true,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": 3
+        }
+      ],
+      "input": "banana",
+      "placement": 2,
+      "options": {
+        "isPrompt": true,
+        "depth": 3
+      },
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "expected": "bbnbnb"
+    },
+    {
+      "name": "beyond max depth",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/a/g",
+          "replaceString": "b",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": true,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": 3
+        }
+      ],
+      "input": "banana",
+      "placement": 2,
+      "options": {
+        "isPrompt": true,
+        "depth": 4
+      },
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "expected": "banana"
+    },
+    {
+      "name": "scripts chain in order",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/a/g",
+          "replaceString": "b",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        },
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/b/g",
+          "replaceString": "c",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "aab",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "ccc"
+    },
+    {
+      "name": "reasoning placement",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/secret/g",
+          "replaceString": "***",
+          "trimStrings": [],
+          "placement": [
+            6
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "a secret thought",
+      "placement": 6,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "a *** thought"
+    },
+    {
+      "name": "world info placement",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/dragon/gi",
+          "replaceString": "wyrm",
+          "trimStrings": [],
+          "placement": [
+            5
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "The Dragon sleeps.",
+      "placement": 5,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "The wyrm sleeps."
+    },
+    {
+      "name": "ASCII digits only",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/\\d+/g",
+          "replaceString": "#",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "room 42 and ٣٤",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "room # and ٣٤"
+    },
+    {
+      "name": "ASCII word characters only",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/\\w+/g",
+          "replaceString": "w",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "café niño",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "wé wñw"
+    },
+    {
+      "name": "word boundary is ASCII",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/\\bcaf\\b/g",
+          "replaceString": "X",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "café caf",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "Xé X"
+    },
+    {
+      "name": "non-boundary",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/\\Bna/g",
+          "replaceString": "NA",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "banana nap",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "baNANA nap"
+    },
+    {
+      "name": "any character class",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/<[^]*?>/g",
+          "replaceString": "",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "a<b\nc>d<e>",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "ad"
+    },
+    {
+      "name": "dot all flag",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/<think>.*<\\/think>/s",
+          "replaceString": "",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "<think>a\nb</think>Answer",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "Answer"
+    },
+    {
+      "name": "lookbehind",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/(?<=\\$)\\d+/g",
+          "replaceString": "N",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "cost $15 or 20",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "cost $N or 20"
+    },
+    {
+      "name": "literal brace",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/{x}/g",
+          "replaceString": "y",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "{x} and {x}",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "y and y"
+    },
+    {
+      "name": "quantifier braces",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/a{2,3}/g",
+          "replaceString": "A",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "a aa aaaa",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "a A Aa"
+    },
+    {
+      "name": "unicode escapes",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/\\u00e9/g",
+          "replaceString": "e",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "café",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "cafe"
+    },
+    {
+      "name": "emoji with u flag",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/😀+/gu",
+          "replaceString": ":)",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "hi 😀😀 there",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "hi :) there"
+    },
+    {
+      "name": "group number beyond captures reads the offset",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/b(a)/",
+          "replaceString": "[$1|$2]",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "xxba",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "xx[a|2]"
+    },
+    {
+      "name": "group number beyond the offset reads the string",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/b(a)/",
+          "replaceString": "[$3]",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "xxba",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "xx[xxba]"
+    },
+    {
+      "name": "missing group is empty",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/(a)|(b)/g",
+          "replaceString": "[$1$2]",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "ab",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "[a][b]"
+    },
+    {
+      "name": "dollar ampersand stays literal",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/a/",
+          "replaceString": "$&-$$",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "a",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "$&-$$"
+    },
+    {
+      "name": "invalid flags use the whole input",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/a/zz",
+          "replaceString": "b",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "/a/zz and a",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "b and a"
+    },
+    {
+      "name": "invalid regex does nothing",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/(unclosed/g",
+          "replaceString": "b",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "(unclosed",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "(unclosed"
+    },
+    {
+      "name": "case insensitive unicode",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/ÑANDÚ/gi",
+          "replaceString": "bird",
+          "trimStrings": [],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "un ñandú",
+      "placement": 2,
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "options": {},
+      "expected": "un bird"
+    },
+    {
+      "name": "character override in trim strings",
+      "scripts": [
+        {
+          "id": "id",
+          "scriptName": "script",
+          "findRegex": "/(.+)/",
+          "replaceString": "$1",
+          "trimStrings": [
+            "{{char}}"
+          ],
+          "placement": [
+            2
+          ],
+          "disabled": false,
+          "markdownOnly": false,
+          "promptOnly": false,
+          "runOnEdit": true,
+          "substituteRegex": 0,
+          "minDepth": null,
+          "maxDepth": null
+        }
+      ],
+      "input": "Lumen says hi",
+      "placement": 2,
+      "options": {
+        "characterOverride": "Lumen"
+      },
+      "macros": {
+        "char": "Seraphina",
+        "user": "Alex"
+      },
+      "expected": " says hi"
+    }
+  ]
+}
