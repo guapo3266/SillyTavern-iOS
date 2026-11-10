@@ -55,10 +55,16 @@ struct DataStoreTests {
         #expect(chats.first?.lastMessage == "Hola")
         #expect(try store.loadChat(avatar: seraphina.avatar, chat: "Test chat") == chat)
 
-        // Someone else rewrote the chat: a save with the old id is refused, a forced one goes through.
+        // Another writer (with its own id) replaces the chat. Its normal save is refused
+        // because the file still carries id-1, so it has to force it.
         var other = chat
         other.integrity = "id-2"
-        try store.saveChat(other, avatar: seraphina.avatar, chat: "Test chat")
+        #expect(throws: DataStoreError.integrityMismatch(chat: "Test chat")) {
+            try store.saveChat(other, avatar: seraphina.avatar, chat: "Test chat")
+        }
+        try store.saveChat(other, avatar: seraphina.avatar, chat: "Test chat", force: true)
+
+        // Now the first writer's save with the old id is refused, and a forced one goes through.
         #expect(throws: DataStoreError.integrityMismatch(chat: "Test chat")) {
             try store.saveChat(chat, avatar: seraphina.avatar, chat: "Test chat")
         }

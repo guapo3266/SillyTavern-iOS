@@ -55,7 +55,9 @@ struct FormatTests {
     @Test func lenientBase64() {
         #expect(String(decoding: LenientBase64.decode("aGVsbG8"), as: UTF8.self) == "hello")
         #expect(String(decoding: LenientBase64.decode("aGVs\nbG8=ignored"), as: UTF8.self) == "hello")
-        #expect(String(decoding: LenientBase64.decode("_-8"), as: UTF8.self).utf8.count == 2)
+        // URL-safe alphabet: "_" is 63 and "-" is 62.
+        #expect(LenientBase64.decode("_-8") == Data([0xFF, 0xEF]))
+        #expect(LenientBase64.decode("/+8") == Data([0xFF, 0xEF]))
     }
 }
 
