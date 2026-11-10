@@ -252,7 +252,7 @@ public final class ReplySession {
         chat[index] = message
     }
 
-    static func swipeInfo(of message: ChatMessage) -> JSONValue {
+    public static func swipeInfo(of message: ChatMessage) -> JSONValue {
         [
             "send_date": message.raw["send_date"] ?? .null,
             "gen_started": message.raw["gen_started"] ?? .null,

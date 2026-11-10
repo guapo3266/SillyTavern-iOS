@@ -65,6 +65,24 @@ public struct ChatHTTPClient: Sendable {
         }
     }
 
+    /// A whole (non-streamed) Chat Completion: the reply text and its reasoning.
+    public func complete(_ spec: HTTPRequestSpec, source: String) async throws -> (text: String, reasoning: String) {
+        let request = urlRequest(for: spec, timeout: 600)
+        let (data, response) = try await session.data(for: request)
+        if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+            throw ChatBackendError.http(status: http.statusCode, body: String(decoding: data, as: UTF8.self))
+        }
+        let json = try JSON.parse(data)
+        if let error = json["error"], error.isTruthy {
+            let message = error["message"]?.stringValue ?? error.stringValue ?? "Unknown error"
+            throw ChatBackendError.api(message: message)
+        }
+        let choice = json["choices"]?[0]
+        let content = choice?["message"]?["content"] ?? choice?["text"]
+        let text = content.map { $0.isNull ? "" : $0.jsString } ?? ""
+        return (text, ReasoningText.extract(from: json, source: source))
+    }
+
     /// Fetches the ids of the models the backend offers.
     public func models(wire: OpenAIChatWire, apiKey: String?) async throws -> [String] {
         let request = urlRequest(for: wire.makeModelListRequest(apiKey: apiKey), timeout: 30)

@@ -4,19 +4,19 @@ Estado del port para quien siga. **Actualízalo al terminar cada sesión** (ver 
 
 ## Dónde estamos
 
-- **Fase actual: F3 (backends y ciclo de generación), parte 1 de 2.**
-- Último commit: el de este archivo, sobre `805f7dd4d` (núcleo de generación).
-- Último build verificado en Codemagic: `805f7dd4d`. Compila; 131 de 132 tests de STCore pasan. El que falla es `backupSchedulerThrottles`, un test de F1 que dependía de tiempos reales y salía inestable en CI. Ya está corregido en este commit (espera con plazo en vez de un `sleep` fijo), **pendiente de confirmar en el próximo build**.
+- **Fase actual: F3 parte 2 (generación conectada a la app) y primer corte de F4 (interfaz real).** Escrito, **pendiente del build que lo verifique**.
+- Último build verificado en Codemagic: `805f7dd4d`. Compila; 131 de 132 tests de STCore pasan. El que falla es `backupSchedulerThrottles`, inestable por tiempos; corregido después (espera con plazo), pendiente de confirmar.
 - Build completo anterior en verde (tests + IPA): `b2e74dd07`, 116 tests.
-- Nada probado todavía en un dispositivo. La app instalada sigue siendo el chat de prueba de F0.
+- Nada probado todavía en un dispositivo.
+- `STUI/Skeleton` ya no existe: la app arranca en `RootView`.
 
 | Fase | Estado |
 |---|---|
 | F0 Esqueleto y CI | Hecho (compila e instala por IPA; sin probar en dispositivo) |
 | F1 Datos | Hecho (falta el backup en zip, movido a F5) |
 | F2 Motor de prompt | Hecho, verificado contra el código de ST |
-| F3 Generación | En curso: núcleo hecho y testeado; falta conectarlo a la app |
-| F4 Interfaz | Pendiente |
+| F3 Generación | Núcleo verificado; conexión a la app escrita, sin verificar |
+| F4 Interfaz | Primer corte escrito (personajes, chat, ajustes), sin verificar |
 | F5–F8 | Pendiente |
 
 ## Qué hay hecho en F3
@@ -29,14 +29,20 @@ En `STCore/Generation` y `STCore/Backends`, con tests en `GenerationTests.swift`
 - `MacroContext`: `substituteParams` y `baseChatReplace` con el personaje, el usuario y el chat.
 - `MessageCleanup`, `AuthorsNote`, `SimpleYAML`.
 
-## Siguiente paso (F3, parte 2)
+## Qué hay escrito en F3 parte 2 y F4 (sin verificar)
 
-1. Lanzar un build y confirmar 132/132.
-2. En `STPlatform`: un `GenerationService` que tome un `PreparedGeneration`, haga la petición con `OpenAIChatWire.makeRequest(plan:apiKey:)` y vaya pasando el texto y el razonamiento acumulados a `ReplySession` (streaming a ~30 fps, cancelación, errores). Sin streaming: `ReasoningText.extract` + `finish`.
-3. Cargar personajes, chat activo, `settings.json`, preset de Chat Completion y World Info desde `DataStore` y guardar el chat al terminar (con el `ChatBackupScheduler`).
-4. Tokenizador de DeepSeek: descargarlo de `SillyTavern-Tokenizers` (`deepseek.json.gz`) la primera vez, convertirlo con `BPETokenizer.huggingFace` y cachearlo con `stbpeData()`. Mientras no esté, Llama 3 (`App/Resources/Tokenizers`). Es lo que hace el servidor de ST.
-5. Tipos de generación desde la UI de prueba: normal, regenerar, swipe (subir `swipe_id` antes), continuar, impersonar.
-6. Después, F4: sustituir `STUI/Skeleton` por la interfaz real, con la regla de oro (sin etiquetas ni descripciones de más).
+- `STPlatform/TokenizerStore`: tokenizadores incluidos (cl100k, Llama 3) y descarga del de DeepSeek (y Qwen 2, Command R/A, Nemo) desde SillyTavern-Tokenizers, convertido con `BPETokenizer.huggingFace` y cacheado; Llama 3 mientras tanto, como el servidor de ST.
+- `ChatHTTPClient.complete`: peticiones sin streaming.
+- `STCore/Chats/ChatFactory`: chat nuevo con el saludo y los saludos alternativos como swipes (`getFirstMessage`).
+- `STUI/Model`: `AppModel` (carpeta de datos, `settings.json`, personajes, conexión, claves en el llavero, modelos), `ChatModel` (abrir/crear chats, enviar, regenerar, swipes, continuar, hablar por el usuario, editar, borrar, guardado con backups, preparación de la generación fuera del hilo principal y streaming a ~30 fps), `Provider` (DeepSeek / OpenCode Go / OpenAI-compatible sobre las claves de `oai_settings`).
+- `STUI/Views`: rejilla de personajes con búsqueda, chat (respuestas sin burbuja con avatar, mensajes propios en burbuja, razonamiento plegado con icono, swipes en el último mensaje, menú contextual), barra de entrada, lista de chats, ajustes (conexión, streaming, razonamiento, temperatura, contexto, longitud de respuesta, nombre y persona). Sin textos explicativos.
+
+## Siguiente paso
+
+1. Lanzar un build. Si falla la compilación de STUI, el log del paso 5 imprime las líneas `error:`.
+2. Con el build en verde, pedir al usuario que instale la IPA y pruebe: elegir DeepSeek u OpenCode Go, poner la clave, abrir Seraphina, enviar, regenerar, swipe, continuar.
+3. F4 restante: editor de personajes, importar tarjetas, personas con avatar, Prompt Manager y presets, editor de World Info, nota del autor, fondos y temas, Markdown completo (bloques de código, listas).
+4. F5: grupos, adjuntos/imágenes, Connection Manager, ramas, búsqueda, backup en zip.
 
 ## Cómo verificar
 

@@ -1,0 +1,173 @@
+import STCore
+import SwiftUI
+
+/// Connection, generation and persona, without explanations: icons and values speak.
+struct SettingsSheet: View {
+    @Bindable var app: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var key = ""
+
+    private var settings: ChatCompletionSettings { app.chatSettings }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Picker(selection: Binding(get: { app.provider }, set: { provider in
+                        app.setProvider(provider)
+                        key = app.apiKey(for: provider)
+                    })) {
+                        ForEach(Provider.allCases) { Text($0.title).tag($0) }
+                    } label: {
+                        EmptyView()
+                    }
+                    .pickerStyle(.segmented)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                }
+
+                Section {
+                    if app.provider == .custom {
+                        LabeledContent {
+                            TextField("https://…/v1", text: oaiText("custom_url"))
+                                .keyboardType(.URL)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                        } label: {
+                            Image(systemName: "link")
+                        }
+                    }
+                    LabeledContent {
+                        SecureField("API key", text: $key)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .onSubmit { app.setAPIKey(key, for: app.provider) }
+                    } label: {
+                        Image(systemName: "key")
+                    }
+                    LabeledContent {
+                        HStack {
+                            if app.models.isEmpty {
+                                TextField("model", text: oaiText(app.provider.modelKey))
+                                    .textInputAutocapitalization(.never)
+                                    .autocorrectionDisabled()
+                            } else {
+                                Picker(selection: oaiText(app.provider.modelKey)) {
+                                    ForEach(app.models, id: \.self) { Text($0).tag($0) }
+                                } label: {
+                                    EmptyView()
+                                }
+                                .labelsHidden()
+                            }
+                            Spacer(minLength: 0)
+                            Button {
+                                app.setAPIKey(key, for: app.provider)
+                                Task { await app.loadModels() }
+                            } label: {
+                                if app.isLoadingModels {
+                                    ProgressView()
+                                } else {
+                                    Image(systemName: "arrow.clockwise")
+                                }
+                            }
+                            .buttonStyle(.borderless)
+                        }
+                    } label: {
+                        Image(systemName: "cpu")
+                    }
+                }
+
+                Section {
+                    Toggle(isOn: oaiFlag("stream_openai")) { Image(systemName: "dot.radiowaves.left.and.right") }
+                    Toggle(isOn: oaiFlag("show_thoughts")) { Image(systemName: "brain") }
+                    if app.provider == .deepSeek, settings.showThoughts {
+                        Picker(selection: oaiText("reasoning_effort")) {
+                            ForEach(["auto", "low", "medium", "high", "max"], id: \.self) { Text($0).tag($0) }
+                        } label: {
+                            Image(systemName: "gauge.with.dots.needle.67percent")
+                        }
+                    }
+                    NumberRow(symbol: "thermometer.medium", value: oaiNumber("temp_openai"), range: 0...2, step: 0.05)
+                    NumberRow(symbol: "text.word.spacing", value: oaiNumber("openai_max_context"), range: 1024...1_000_000, step: 1024, integer: true)
+                    NumberRow(symbol: "text.append", value: oaiNumber("openai_max_tokens"), range: 16...65_536, step: 16, integer: true)
+                }
+
+                Section {
+                    LabeledContent {
+                        TextField("User", text: Binding(get: { app.userName }, set: { app.setUserName($0) }))
+                    } label: {
+                        Image(systemName: "person")
+                    }
+                    TextField("…", text: powerUserText("persona_description"), axis: .vertical)
+                        .lineLimit(3...10)
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        app.setAPIKey(key, for: app.provider)
+                        dismiss()
+                    } label: { Image(systemName: "checkmark") }
+                }
+            }
+            .onAppear { key = app.apiKey(for: app.provider) }
+        }
+    }
+
+    // MARK: Bindings into settings.json
+
+    private func oaiText(_ key: String) -> Binding<String> {
+        Binding(
+            get: {
+                let value = app.chatSettings.value(key)
+                return value.isNull ? "" : value.jsString
+            },
+            set: { newValue in app.updateChatCompletion { $0[key] = .string(newValue) } }
+        )
+    }
+
+    private func oaiFlag(_ key: String) -> Binding<Bool> {
+        Binding(
+            get: { app.chatSettings.value(key).isTruthy },
+            set: { newValue in app.updateChatCompletion { $0[key] = .bool(newValue) } }
+        )
+    }
+
+    private func oaiNumber(_ key: String) -> Binding<Double> {
+        Binding(
+            get: {
+                let number = app.chatSettings.value(key).jsNumber
+                return number.isFinite ? number : 0
+            },
+            set: { newValue in app.updateChatCompletion { $0[key] = .number(newValue) } }
+        )
+    }
+
+    private func powerUserText(_ key: String) -> Binding<String> {
+        Binding(
+            get: { app.settings["power_user"]?[key]?.stringValue ?? "" },
+            set: { newValue in app.updatePowerUser { $0[key] = .string(newValue) } }
+        )
+    }
+}
+
+/// A numeric setting: symbol, value, stepper.
+struct NumberRow: View {
+    let symbol: String
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    let step: Double
+    var integer = false
+
+    var body: some View {
+        Stepper(value: $value, in: range, step: step) {
+            HStack {
+                Image(systemName: symbol)
+                Spacer()
+                Text(integer ? String(Int(value)) : String(format: "%.2f", value))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}

@@ -5,7 +5,7 @@ import STUI
 struct SillyTavernApp: App {
     var body: some Scene {
         WindowGroup {
-            SkeletonChatView()
+            RootView()
         }
     }
 }

@@ -15,6 +15,25 @@ struct GenerationTests {
         MessageCleanup(settings: settings, userName: "Alex", characterName: "Seraphina", otherGroupMemberNames: group, substitute: { $0 }, applyRegex: { text, _ in text })
     }
 
+    // MARK: New chats
+
+    @Test func greetingsBecomeSwipes() {
+        let card: JSONObject = ["name": "Ana", "first_mes": "Hi {{user}}", "data": ["alternate_greetings": ["Yo", "Hey"]]]
+        let ana = TavernCharacter(avatar: "Ana.png", card: card, rawJSON: "")
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let chat = ChatFactory.newChat(for: ana, now: now)
+        #expect(chat.messages.count == 1)
+        let greeting = chat.messages[0]
+        #expect(greeting.text == "Hi {{user}}")
+        #expect(greeting.swipes == ["Hi {{user}}", "Yo", "Hey"])
+        #expect(greeting.swipeID == 0)
+        #expect(greeting.raw["swipe_info"]?.arrayValue?.count == 3)
+        #expect(ChatFactory.newChatName(characterName: "Ana", now: now, timeZone: TestSupport.utc) == "Ana - " + STFormat.humanizedDateTime(now, timeZone: TestSupport.utc))
+
+        let silent = TavernCharacter(avatar: "B.png", card: ["name": "B", "first_mes": ""], rawJSON: "")
+        #expect(ChatFactory.newChat(for: silent).messages.isEmpty)
+    }
+
     // MARK: Cleanup
 
     @Test func stopStringsCutWholeAndPartialEndings() {

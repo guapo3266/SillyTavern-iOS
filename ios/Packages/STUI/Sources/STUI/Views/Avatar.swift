@@ -1,0 +1,72 @@
+import ImageIO
+import SwiftUI
+import UIKit
+
+/// Downsampled images, decoded off the main thread and cached.
+final class ThumbnailCache: @unchecked Sendable {
+    static let shared = ThumbnailCache()
+    private let cache = NSCache<NSString, UIImage>()
+
+    func cached(_ url: URL, pixels: Int) -> UIImage? {
+        cache.object(forKey: key(url, pixels))
+    }
+
+    func load(_ url: URL, pixels: Int) async -> UIImage? {
+        if let image = cached(url, pixels: pixels) {
+            return image
+        }
+        let image = await Task.detached(priority: .userInitiated) { () -> UIImage? in
+            guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+            let options: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceShouldCacheImmediately: true,
+                kCGImageSourceThumbnailMaxPixelSize: pixels,
+            ]
+            guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+            return UIImage(cgImage: image)
+        }.value
+        if let image {
+            cache.setObject(image, forKey: key(url, pixels))
+        }
+        return image
+    }
+
+    private func key(_ url: URL, _ pixels: Int) -> NSString {
+        "\(url.path)#\(pixels)" as NSString
+    }
+}
+
+/// A character or persona picture, cropped to fill.
+struct Avatar: View {
+    let url: URL?
+    var size: CGFloat = 40
+    var cornerRadius: CGFloat?
+
+    @Environment(\.displayScale) private var scale
+    @State private var image: UIImage?
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius ?? size / 2, style: .continuous)
+        ZStack {
+            if let image {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                Rectangle().fill(.quaternary)
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(shape)
+        .task(id: url) {
+            guard let url else { return }
+            let pixels = Int(size * scale * 1.5)
+            image = ThumbnailCache.shared.cached(url, pixels: pixels)
+            if image == nil {
+                image = await ThumbnailCache.shared.load(url, pixels: pixels)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
