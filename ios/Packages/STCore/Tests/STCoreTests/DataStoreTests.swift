@@ -161,7 +161,12 @@ struct DataStoreTests {
         await scheduler.submit(Data("3".utf8), avatar: "a")
         await scheduler.submit(Data("x".utf8), avatar: "b")
         #expect(recorder.values == ["a:1", "b:x"])
-        try await Task.sleep(for: .milliseconds(600))
+        // The throttled write fires after the interval; CI machines run tests in
+        // parallel, so wait for it with a generous deadline instead of a fixed sleep.
+        let deadline = ContinuousClock.now + .seconds(5)
+        while recorder.values.count < 3, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
         #expect(recorder.values == ["a:1", "b:x", "a:3"])
     }
 

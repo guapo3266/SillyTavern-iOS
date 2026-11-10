@@ -6,9 +6,9 @@ Es un proyecto de uso personal. SillyTavern es AGPL-3.0 y este port es obra deri
 
 ## Estado
 
-**Fase 0, esqueleto andante.** La app es, por ahora, un único chat en memoria que hace streaming contra DeepSeek o cualquier endpoint compatible con OpenAI. Sirve para validar la cadena completa: compilar en CI, instalar por sideload, red y llavero. Todo lo que hay bajo `Skeleton/` se sustituye en fases posteriores.
+El estado detallado, el último build verificado y el siguiente paso están en [`HANDOFF.md`](HANDOFF.md). Las reglas para cualquier agente que trabaje aquí, en [`AGENTS.md`](../AGENTS.md).
 
-El primer build de Codemagic (10 de noviembre de 2026, macOS 26.5.1, Xcode 26.6, Swift 6.3.3) compiló sin errores: los 44 tests de `STCore` pasan y el archivo genera la IPA. Lo que falta por comprobar es la app en un dispositivo real: arranque, streaming y llavero.
+La lógica de las fases 1 a 3 está en `STCore` y testeada contra el código de SillyTavern. La app instalada sigue siendo el chat de prueba de la fase 0 (`STUI/Skeleton`) hasta la fase 4. Nada se ha probado aún en un dispositivo.
 
 En Codemagic, `xcode: latest` resuelve hoy a Xcode 26.6, así que la app se compila con el SDK de iOS 26. Las APIs nuevas de iOS 27 necesitarán fijar una imagen de Xcode más reciente cuando esté disponible allí.
 
@@ -17,7 +17,7 @@ En Codemagic, `xcode: latest` resuelve hoy a Xcode 26.6, así que la app se comp
 | F0 | Estructura, CI, esqueleto con streaming | Compila y pasa tests; sin probar en dispositivo |
 | F1 | Datos: tarjetas PNG, chats JSONL, `settings.json`, llavero, backup | Hecho (85 tests contra fixtures de ST); backup zip pendiente |
 | F2 | Motor de prompt: macros, regex, World Info, Prompt Manager, tokenizadores | Hecho: 116 tests en verde. Macros (275 casos de ST), regex (47), World Info (21 escenarios), ensamblado del prompt (21) y post-procesado (48), todos comparados con el código de ST; tokenizadores BPE (cl100k, Llama 3, formato de Hugging Face) y razonamiento |
-| F3 | Backends (DeepSeek, OpenCode Go) y ciclo de generación | Pendiente |
+| F3 | Backends (DeepSeek, OpenCode Go) y ciclo de generación | En curso: núcleo (planificador, peticiones, respuestas en streaming) hecho y testeado; falta conectarlo a la app |
 | F4 | Interfaz completa | Pendiente |
 | F5 | Grupos, adjuntos, Connection Manager, gestión de chats | Pendiente |
 | F6 | STscript y Quick Replies | Pendiente |
