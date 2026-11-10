@@ -4,12 +4,12 @@ Estado del port para quien siga. **Actualízalo al terminar cada sesión** (ver 
 
 ## Dónde estamos
 
-- **Fase actual: base de F3/F4 verificada en `03703c7f3`; F4 personas escrita y sin compilación verificada.** El primer intento de personas falló al compilar STCore. Se corrigió el tipado detectado sin relanzar otro build. Nada probado en dispositivo.
+- **Fase actual: F3 parte 2 y F4 personajes/personas compilan; F4 continúa con Prompt Manager y presets.** La corrección de personas está verificada en Codemagic. Nada probado en dispositivo.
 - Retomado el 2026-11-10. Se comprobó el build que había quedado en cola: terminó correctamente, no fue necesario relanzarlo.
-- Último build verificado en Codemagic: **`03703c7f3`**, #12 (`6af384756f37641a001782c1`), **4m 3s**. **134/134 tests de STCore**, `ARCHIVE SUCCEEDED` e IPA de 17.19 MB publicada. La regresión nueva del editor y `backupSchedulerThrottles` pasan.
-- Resultado: https://codemagic.io/app/6af28270ebc43fbcec66adc9/build/6af384756f37641a001782c1
-- IPA descargada: `C:\Users\guapo\Downloads\SillyTavern-unsigned.ipa` (18,023,858 bytes; contiene el ejecutable y `Info.plist`). Instalar con Sideloadly. Corresponde al código verificado `03703c7f3`; **no incluye el bloque nuevo de personas**.
-- Último intento, **no verificado**: `476adf000`, Codemagic **#13** (`6af38c106f37641a001785ae`), **46s**. Falló en paso 3 al compilar STCore: `PersonaLibrary.swift` devolvía `Bool?` en las comprobaciones de `registerMissingAvatars` y `migrateLegacyPersona`. No llegaron a ejecutarse los 140 tests ni a compilarse SwiftUI; no generó IPA. Resultado: https://codemagic.io/app/6af28270ebc43fbcec66adc9/build/6af38c106f37641a001785ae
+- Último build verificado en Codemagic: **`8962ecbe4`**, **#14** (`6af38de16f37641a00178652`), **3m 37s**. **140/140 tests en 16 suites**, `ARCHIVE SUCCEEDED`, empaquetado y publicación de la IPA de 17.28 MB correctos. Pasa la suite de personas con sus 15 escenarios de ST y los tests de persistencia.
+- Resultado: https://codemagic.io/app/6af28270ebc43fbcec66adc9/build/6af38de16f37641a00178652
+- IPA con personas descargada: **`C:\Users\guapo\Downloads\SillyTavern-personas-8962ecbe4.ipa`** (18,115,057 bytes; contiene el ejecutable y `Info.plist`). Instalar con Sideloadly. El cierre de esta sesión solo modifica documentación; el código verificado es `8962ecbe4`.
+- Intento anterior: `476adf000`, #13 (`6af38c106f37641a001785ae`), falló al compilar STCore en 46s por dos `Bool?`. Se corrigieron las comprobaciones opcionales de `PersonaLibrary` y el mismo patrón en `PersonasScreen`; #14 verifica esa corrección. No hay builds pendientes.
 - Nada probado todavía en un dispositivo.
 - `STUI/Skeleton` ya no existe: la app arranca en `RootView`.
 
@@ -19,7 +19,7 @@ Estado del port para quien siga. **Actualízalo al terminar cada sesión** (ver 
 | F1 Datos | Hecho (falta el backup en zip, movido a F5) |
 | F2 Motor de prompt | Hecho, verificado contra el código de ST |
 | F3 Generación | Núcleo y compilación de la conexión a la app verificados; generación real en dispositivo pendiente |
-| F4 Interfaz | Base de personajes/chat/ajustes verificada en #12; personas escritas, corrección de tipado de #13 sin verificar |
+| F4 Interfaz | Personajes, chat, ajustes y biblioteca de personas con avatares/vínculos compilan; resto pendiente |
 | F5–F8 | Pendiente |
 
 ## Qué hay hecho en F3
@@ -51,22 +51,22 @@ En `STCore/Generation` y `STCore/Backends`, con tests en `GenerationTests.swift`
 - En el bloque de personajes se agrupó el código en `03703c7f3` y se lanzó un solo build, #12, en verde en 4m 3s; después solo cambió documentación.
 - La comprobación visual, Archivos/Fotos, persistencia tras reiniciar y generación con API real requieren el iPhone; el build y los tests no las sustituyen.
 
-## F4: personas (escrito; corrección de tipado sin verificar)
+## F4: personas (tests y compilación verificados; dispositivo pendiente)
 
 - Biblioteca nativa desde la barra de personajes, el avatar del chat y Ajustes: búsqueda, selección, crear/editar con borrador, avatar desde Fotos, nombre/título, descripción, posición/rol/profundidad y World Info; predeterminada, fijar al chat, vincular al personaje y borrar con confirmación. Opciones de fijación automática y varios vínculos detrás del menú.
 - `PersonaLibrary` usa `user_avatar`, `username`, `power_user.personas`, `persona_descriptions`, `default_persona`, `persona_auto_lock`, `persona_allow_multi_connections` y `chat_metadata.persona`. Prioridad de selección: chat → personaje → predeterminada. El editor conserva campos desconocidos y conexiones. La persona única de builds previos se migra conservando su descripción.
 - Avatares en `User Avatars/`; cada mensaje propio guarda el `force_avatar` de ST (`/thumbnail?type=persona&file=...`). Se leen referencias locales del chat sin cargar avatares de servidores externos. Se actualizan macros al cambiar persona/chat; las generaciones conservan la identidad y opciones capturadas al arrancar.
 - `SettingsWriter` y `ChatWriter` ordenan las escrituras por revisión para que un guardado atrasado no restaure ajustes, mensajes o la persona anterior. Ajustes se guardan también al salir de la app; disco y conversión de fotos fuera del actor principal.
-- `ios/Tools/golden/personas.mjs` ejecuta las funciones originales de `public/scripts/personas.js` y `getThumbnailUrl` de `public/script.js`: 15 escenarios con selección, valores por defecto, vínculos, prioridades y borrado. `PersonaTests` añade seis tests (referencias de avatar, migración, conservación de datos y escrituras fuera de orden); total esperado: 140.
-- Verificación local: generador de los 15 fixtures, `node --check` y revisión de espacios correctos. Los tests de Swift y estas vistas siguen sin verificar.
-- Código inicial en `476adf000`; el único build lanzado, #13, falló en **46s** por dos usos de una cadena opcional como `Bool`. La corrección posterior aplica `.isTruthy` al `JSONValue?` completo, entre paréntesis, para obtener el `Bool` de la extensión del proyecto; se corrigió también el mismo patrón en `PersonasScreen.powerFlag`, que aún no había llegado a compilarse.
-- No se lanzó otro build para respetar el límite anunciado y cuidar los minutos. La corrección está escrita, **no validada por Swift/Codemagic**, y no hay una IPA nueva de personas. La última IPA válida sigue siendo la de personajes, #12.
+- `ios/Tools/golden/personas.mjs` ejecuta las funciones originales de `public/scripts/personas.js` y `getThumbnailUrl` de `public/script.js`: 15 escenarios con selección, valores por defecto, vínculos, prioridades y borrado. `PersonaTests` añade seis tests (referencias de avatar, migración, conservación de datos y escrituras fuera de orden), todos en verde en #14; total: 140.
+- Verificación: generador de fixtures y `node --check` locales correctos; suite completa, compilación de STUI/STPlatform y empaquetado de la IPA correctos en Codemagic. No se ha ejecutado la app ni probado Fotos/Archivos, cambios de persona, persistencia real en iPhone o llamadas a APIs desde ella.
+- El primer build (#13) falló en 46s por dos usos de una cadena opcional como `Bool`. `8962ecbe4` aplica `.isTruthy` al `JSONValue?` completo, entre paréntesis, y corrige el mismo patrón en `PersonasScreen.powerFlag`.
+- Al retomar con «sigue», se verificó esa corrección con **un solo build nuevo**, #14, en verde en **3m 37s**. No se volvió a compilar después de actualizar la documentación. Los dos intentos del bloque de personas sumaron 4m 23s de duración mostrada por Codemagic.
 
 ## Siguiente paso
 
-1. Verificar la corrección posterior a `476adf000` con el HEAD de `ios-native`: confirmar 140 tests y después la compilación de SwiftUI y la IPA. #13 ya terminó y falló, no está en cola. En el bloque anterior se consumió un único build de 46s; seguir agrupando la verificación para cuidar minutos.
+1. **Siguiente bloque: Prompt Manager y presets (F4).** Usar el motor ya portado en `STCore/Prompt/PromptManager.swift` y los presets de `OpenAI Settings/`; leer los campos y transiciones de `public/scripts/PromptManager.js`, `public/scripts/openai.js` y `src/endpoints/presets.js`. Conectar la UI a las mismas claves de `oai_settings` y a los goldens de ensamblado existentes. Seguir agrupando la verificación para cuidar minutos.
 2. Probar en iPhone: crear dos personas con avatar, seleccionar y editar/cancelar, fijar a chat/personaje y predeterminada, enviar con ambas y reabrir tras reiniciar; comprobar que los mensajes conservan nombre/avatar. Comprobar macros, profundidad/rol/lorebook en el prompt y cambio de chat durante generación. También sigue pendiente la prueba física de personajes, nota del autor, swipes, continuar y generación real de los bloques previos.
-3. Continuar F4 con Prompt Manager y presets; después World Info, fondos/temas, Markdown completo y exportar/borrar tarjetas. Importar/exportar copias de personas y su duplicado aún no tienen UI; se pueden copiar los ajustes y avatares por Archivos.
+3. Después: World Info, fondos/temas, Markdown completo y exportar/borrar tarjetas. Importar/exportar copias de personas y su duplicado aún no tienen UI; se pueden copiar los ajustes y avatares por Archivos.
 4. F5: grupos, adjuntos/imágenes, Connection Manager, ramas, búsqueda, backup en zip.
 
 ## Cómo verificar

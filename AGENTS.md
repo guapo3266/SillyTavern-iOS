@@ -6,9 +6,9 @@ Esta rama (`ios-native`) es el port nativo de SillyTavern a iOS. Todo el trabajo
 
 Actualiza estas líneas junto con `ios/HANDOFF.md` al terminar cada sesión.
 
-- **Fase:** Base de F3/F4 verificada en `03703c7f3`; F4 personas escrita. El primer build de personas falló por tipado; corrección posterior sin verificar.
-- **Último build verificado:** `03703c7f3`, Codemagic #12 (`6af384756f37641a001782c1`): 134/134 tests de STCore, archive e IPA correctos (4m 3s, un único build nuevo en la sesión).
-- **Pendiente al retomar:** verificar la corrección de personas (140 tests esperados y compilación de SwiftUI). Build #13 de `476adf000` falló en STCore por dos `Bool?`; corregidos junto al mismo patrón en una vista, sin relanzar (un solo build, 46s). Después, iPhone y Prompt Manager/presets.
+- **Fase:** F3 parte 2 y F4 personajes/personas compilan; F4 sigue en curso. Pendiente la comprobación en dispositivo.
+- **Último build verificado:** `8962ecbe4`, Codemagic #14 (`6af38de16f37641a00178652`): 140/140 tests de STCore, archive e IPA correctos (3m 37s, un único build nuevo en esta sesión).
+- **Pendiente al retomar:** siguiente bloque de F4: Prompt Manager y presets. IPA con personas descargada; probarla en iPhone. Después, World Info, fondos/temas, Markdown completo y exportar/borrar tarjetas. Nada probado aún en dispositivo.
 - **Actualizado:** 2026-11-10.
 
 ## Obligatorio en cada sesión
