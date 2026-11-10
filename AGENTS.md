@@ -6,9 +6,9 @@ Esta rama (`ios-native`) es el port nativo de SillyTavern a iOS. Todo el trabajo
 
 Actualiza estas líneas junto con `ios/HANDOFF.md` al terminar cada sesión.
 
-- **Fase:** F3 parte 2 y F4 personajes/personas compilan. La IPA #14 abre chat y ajustes en iPhone; se reportó un fallo al elegir OpenAI y un cierre inmediato al enviar. Las correcciones esperan Codemagic.
-- **Último build verificado:** `8962ecbe4`, Codemagic #14 (`6af38de16f37641a00178652`): 140/140 tests de STCore, archive e IPA correctos (3m 37s).
-- **Pendiente al retomar:** verificar la corrección en Codemagic con `native_smoke` y volver a probar la IPA en iPhone. Continuar con Prompt Manager y presets cuando se compruebe el envío.
+- **Fase:** F3 parte 2 y F4 personajes/personas compilan. La selección de OpenAI y el envío se verificaron en simulador con respuestas controladas; falta el reintento en iPhone.
+- **Último build verificado:** `8725785ed`, Codemagic #15 (`6af396f46f37641a001789fb`): 144/144 tests de STCore, 6/6 de interfaz en simulador, archive e IPA correctos (10m 7s; el simulador tomó 7m 29s).
+- **Pendiente al retomar:** instalar `SillyTavern-envio-8725785ed.ipa` y repetir el envío en iPhone. Si se vuelve a cerrar, obtener el informe `.ips`. Siguiente bloque de F4: Prompt Manager y presets.
 - **Actualizado:** 2026-11-10.
 
 ## Obligatorio en cada sesión

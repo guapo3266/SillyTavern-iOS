@@ -4,12 +4,10 @@ Estado del port para quien siga. **Actualízalo al terminar cada sesión** (ver 
 
 ## Dónde estamos
 
-- **Fase actual: F3 parte 2 y F4 personajes/personas compilan.** Se atienden dos fallos encontrados en la primera prueba de iPhone; Prompt Manager y presets siguen pendientes.
-- Retomado el 2026-11-10. Se comprobó el build que había quedado en cola: terminó correctamente, no fue necesario relanzarlo.
-- Último build verificado en Codemagic: **`8962ecbe4`**, **#14** (`6af38de16f37641a00178652`), **3m 37s**. **140/140 tests en 16 suites**, `ARCHIVE SUCCEEDED`, empaquetado y publicación de la IPA de 17.28 MB correctos. Pasa la suite de personas con sus 15 escenarios de ST y los tests de persistencia.
-- Resultado: https://codemagic.io/app/6af28270ebc43fbcec66adc9/build/6af38de16f37641a00178652
-- IPA con personas descargada: **`C:\Users\guapo\Downloads\SillyTavern-personas-8962ecbe4.ipa`** (18,115,057 bytes; contiene el ejecutable y `Info.plist`). Instalar con Sideloadly.
-- Intento anterior: `476adf000`, #13 (`6af38c106f37641a001785ae`), falló al compilar STCore en 46s por dos `Bool?`. Se corrigieron las comprobaciones opcionales de `PersonaLibrary` y el mismo patrón en `PersonasScreen`; #14 verifica esa corrección. No hay builds pendientes.
+- **Fase actual: F3 parte 2 y F4 personajes/personas compilan.** Selector y envío verificados en simulador con respuestas controladas; pendiente repetir en iPhone. Actualizado el 2026-11-10.
+- Último build verificado en Codemagic: **`8725785ed`**, **#15** (`6af396f46f37641a001789fb`), **10m 7s**. **144/144 tests en 17 suites**, `ARCHIVE SUCCEEDED`, IPA publicada y **6/6 tests de interfaz**, `TEST SUCCEEDED`. Fue el único build de la sesión. [Resultado de Codemagic](https://codemagic.io/app/6af28270ebc43fbcec66adc9/build/6af396f46f37641a001789fb).
+- IPA para reintentar: **`C:\Users\guapo\Downloads\SillyTavern-envio-8725785ed.ipa`** (18,123,577 bytes; `0.1.0 (2)`, `app.stnative.SillyTavern`, arm64). Se comprobaron la integridad, el ejecutable, `Info.plist` y la ausencia del fixture de pruebas. Instalar con Sideloadly.
+- Build anterior de personas: `8962ecbe4`, [#14](https://codemagic.io/app/6af28270ebc43fbcec66adc9/build/6af38de16f37641a00178652), 140/140 tests, archive e IPA en 3m 37s. No hay builds pendientes.
 - En iPhone con #14 se vieron el chat de Seraphina y los ajustes. El usuario reportó que OpenAI no se podía seleccionar y que la app se cerraba inmediatamente al enviar. No confirmó con qué conexión y no hay informe `.ips`; no se ha confirmado generación real.
 - `STUI/Skeleton` ya no existe: la app arranca en `RootView`.
 
@@ -18,8 +16,8 @@ Estado del port para quien siga. **Actualízalo al terminar cada sesión** (ver 
 | F0 Esqueleto y CI | Hecho (genera IPA; la app abre en iPhone) |
 | F1 Datos | Hecho (falta el backup en zip, movido a F5) |
 | F2 Motor de prompt | Hecho, verificado contra el código de ST |
-| F3 Generación | Núcleo y compilación verificados; corrección de envío escrita, pendiente de Codemagic y de reintento en iPhone |
-| F4 Interfaz | Chat y ajustes abren en iPhone; personajes y biblioteca de personas compilan; selector corregido, pendiente de Codemagic |
+| F3 Generación | Envío, respuestas y gestión de errores verificados en simulador; pendiente generación real en iPhone |
+| F4 Interfaz | Chat y ajustes abren en iPhone; personajes y personas compilan; cambio a OpenAI verificado en simulador |
 | F5–F8 | Pendiente |
 
 ## Qué hay hecho en F3
@@ -62,15 +60,16 @@ En `STCore/Generation` y `STCore/Backends`, con tests en `GenerationTests.swift`
 - El primer build (#13) falló en 46s por dos usos de una cadena opcional como `Bool`. `8962ecbe4` aplica `.isTruthy` al `JSONValue?` completo, entre paréntesis, y corrige el mismo patrón en `PersonasScreen.powerFlag`.
 - Al retomar con «sigue», se verificó esa corrección con **un solo build nuevo**, #14, en verde en **3m 37s**. No se volvió a compilar después de actualizar la documentación. Los dos intentos del bloque de personas sumaron 4m 23s de duración mostrada por Codemagic.
 
-## Corrección del selector y el envío (escrita)
+## Corrección del selector y el envío (verificada en simulador)
 
 - Seleccionar OpenAI desde OpenCode Go conservaba la URL de Go, así que el selector volvía a Go. `ChatProvider` cambia al endpoint de OpenAI en ese caso y mantiene una URL compatible ya configurada cuando corresponde. Los ajustes de origen y el planificador ahora coinciden con el proveedor visible.
 - Antes de modificar el chat o borrar el borrador, se comprueban modelo, URL y clave cuando hace falta. Las filas muestran una copia estable del mensaje; una vista que SwiftUI está retirando ya no intenta leer el índice de una respuesta vacía eliminada tras un error. Esa ruta era insegura; sin `.ips` no se conoce la causa exacta del cierre de #14.
-- Cuatro tests de `STCore` cubren selección y validación. El input `native_smoke` activa seis pruebas de interfaz en el simulador: cambio Go → OpenAI, errores HTTP 401 con DeepSeek y Go, clave ausente, respuesta con y sin streaming. Usan una carpeta temporal y respuestas locales, sin claves reales. El fixture solo compila en `RuntimeTests`; `Release` lo excluye. Falta ejecutar Codemagic para este código.
+- Cuatro tests de `STCore` cubren selección y validación. Con `native_smoke`, las seis pruebas de interfaz pasaron: cambio Go → OpenAI, errores HTTP 401 con DeepSeek y Go, clave ausente, respuesta con y sin streaming. Usan una carpeta temporal y respuestas locales, sin claves reales. El fixture solo compila en `RuntimeTests`; `Release` lo excluye.
+- El paso de simulador tomó 7m 29s en #15. `simctl bootstatus` imprimió `Data Migration Failed`, pero continuó y Xcode reportó `Executed 6 tests, with 0 failures` y `TEST SUCCEEDED`. Los seis casos tomaron 128.263s. Mantener el input apagado en builds normales para cuidar minutos.
 
 ## Siguiente paso
 
-1. **Verificar en Codemagic con `native_smoke` activado y volver a probar en iPhone.** Cambiar de Go a OpenAI en Ajustes, volver al chat de Seraphina, enviar y comprobar respuesta o aviso sin cierre. Si vuelve a cerrarse, obtener el informe de diagnóstico de la app (`.ips`) con la hora del intento.
+1. **Volver a probar en iPhone con la IPA #15.** Cambiar de Go a OpenAI en Ajustes, volver al chat de Seraphina y enviar con la conexión configurada. Comprobar respuesta o aviso sin cierre. Si vuelve a cerrarse, obtener el informe de diagnóstico de la app (`.ips`) con la hora del intento.
 2. **Siguiente bloque de F4: Prompt Manager y presets.** Usar `STCore/Prompt/PromptManager.swift`, `OpenAI Settings/`, `public/scripts/PromptManager.js`, `public/scripts/openai.js` y `src/endpoints/presets.js`. También siguen pendientes las pruebas físicas de personajes, personas con avatar y vínculos, persistencia al reiniciar, nota del autor, swipes y continuar.
 3. Después: World Info, fondos/temas, Markdown completo y exportar/borrar tarjetas. Importar/exportar copias de personas y su duplicado aún no tienen UI; se pueden copiar los ajustes y avatares por Archivos.
 4. F5: grupos, adjuntos/imágenes, Connection Manager, ramas, búsqueda, backup en zip.
