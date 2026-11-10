@@ -18,7 +18,7 @@ En Codemagic, `xcode: latest` resuelve hoy a Xcode 26.6, así que la app se comp
 | F1 | Datos: tarjetas PNG, chats JSONL, `settings.json`, llavero, backup | Hecho (85 tests contra fixtures de ST); backup zip pendiente |
 | F2 | Motor de prompt: macros, regex, World Info, Prompt Manager, tokenizadores | Hecho: 116 tests en verde. Macros (275 casos de ST), regex (47), World Info (21 escenarios), ensamblado del prompt (21) y post-procesado (48), todos comparados con el código de ST; tokenizadores BPE (cl100k, Llama 3, formato de Hugging Face) y razonamiento |
 | F3 | Backends (DeepSeek, OpenCode Go) y ciclo de generación | Núcleo y conexión a la app compilan: 134 tests, archive e IPA en Codemagic (`03703c7f3`); generación real pendiente de dispositivo |
-| F4 | Interfaz completa | En curso: personajes, chat, ajustes, creación, edición e importación de tarjetas compilan; comprobación visual y física pendiente |
+| F4 | Interfaz completa | En curso: personajes, chat y ajustes compilan; biblioteca de personas con avatares/vínculos escrita y pendiente de build; comprobación visual y física pendiente |
 | F5 | Grupos, adjuntos, Connection Manager, gestión de chats | Pendiente |
 | F6 | STscript y Quick Replies | Pendiente |
 | F7 | Vectores, Data Bank y Summarize | Pendiente |
@@ -72,6 +72,7 @@ Los scripts de `ios/Tools/golden/` ejecutan el código del propio SillyTavern y 
 | `tokenizers.mjs` | Los tokenizadores de la app (`App/Resources/Tokenizers/*.stbpe`) y sus conteos de referencia |
 | `regex-scripts.mjs` | Scripts regex (`extensions/regex/engine.js`), con el `RegExp` de V8 como referencia |
 | `world-info.mjs` | Escaneo de World Info (`checkWorldInfo`): claves, recursión, presupuesto, grupos, efectos temporales |
+| `personas.mjs` | Selección, prioridades, valores por defecto, vínculos y borrado de personas; referencias de avatar de los mensajes |
 
 El tokenizador de DeepSeek no va en la app: igual que el servidor de SillyTavern, se descargará del repositorio SillyTavern-Tokenizers la primera vez y, mientras tanto, se cuenta con Llama 3.
 

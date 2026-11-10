@@ -11,6 +11,8 @@ public struct RootView: View {
     @State private var chats: [String: ChatModel] = [:]
     @State private var compactColumn = NavigationSplitViewColumn.sidebar
     @State private var showsSettings = false
+    @State private var showsPersonas = false
+    @Environment(\.scenePhase) private var scenePhase
     @State private var editor: CharacterEditorTarget?
     @State private var showsImporter = false
     @State private var search = ""
@@ -27,6 +29,11 @@ public struct RootView: View {
             }
                 .searchable(text: $search)
                 .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { showsPersonas = true } label: { Image(systemName: "person.crop.circle") }
+                            .accessibilityLabel(Text("Personas"))
+                            .disabled(!app.isReady)
+                    }
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {
                             Button("Nuevo personaje", systemImage: "person.crop.rectangle.badge.plus") {
@@ -62,7 +69,15 @@ public struct RootView: View {
             }
         }
         .sheet(isPresented: $showsSettings) {
-            SettingsSheet(app: app)
+            SettingsSheet(app: app, chat: current)
+        }
+        .sheet(isPresented: $showsPersonas) {
+            NavigationStack {
+                PersonasScreen(app: app, chat: current) { showsPersonas = false }
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { Task { await app.flushSettings() } }
         }
         .sheet(item: $editor) { target in
             CharacterEditorSheet(app: app, character: target.character) { saved in
@@ -105,6 +120,7 @@ public struct RootView: View {
             chats[avatar] = model
             current = model
         }
+        current?.activatePersona()
         compactColumn = .detail
     }
 }

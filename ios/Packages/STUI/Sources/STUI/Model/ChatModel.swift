@@ -17,10 +17,16 @@ public final class ChatModel {
     public private(set) var streamingIndex: Int?
     public private(set) var reasoningPhase: ReasoningPhase = .none
     public var errorMessage: String?
+    public var personaChoices: [String] = []
 
     @ObservationIgnored private var generation: Task<Void, Never>?
     @ObservationIgnored private let displayMacros: MacroContext
     @ObservationIgnored private var displayCache: [Int: (source: String, display: String)] = [:]
+    @ObservationIgnored private var displayIdentity: (name: String, persona: PersonaSettings)?
+    @ObservationIgnored private var generatingPersonaAvatar: String?
+    @ObservationIgnored private var displayMetadata: JSONObject?
+    @ObservationIgnored private var chatWriter: ChatWriter?
+    @ObservationIgnored private var saveRevision = 0
 
     public var messages: [ChatMessage] { file.messages }
 
@@ -29,6 +35,7 @@ public final class ChatModel {
         self.character = character
         displayMacros = MacroContext(engine: app.engine, state: MacroState(), userName: app.userName, characterName: character.name, cardSource: CharacterCardSource(character: character))
         let store = app.store
+        chatWriter = store.map { ChatWriter(store: $0) }
         let chats = store?.listChats(avatar: character.avatar) ?? []
         let preferred = character.currentChat.flatMap { name in chats.first { $0.fileName == name || $0.fileName == "\(name).jsonl" } }
         if let info = preferred ?? chats.first, let store, let loaded = try? store.loadChat(avatar: character.avatar, chat: info.fileID) {
@@ -48,6 +55,7 @@ public final class ChatModel {
     /// regex scripts and the display fixes for unbalanced `*` and quotes.
     public func displayText(at index: Int) -> String {
         guard file.messages.indices.contains(index) else { return "" }
+        refreshPersonaDisplay()
         let message = file.messages[index]
         if let cached = displayCache[index], cached.source == message.text {
             return cached.display
@@ -64,6 +72,55 @@ public final class ChatModel {
     }
 
     // MARK: Actions
+
+    public var personaAvatar: String { app.personaLibrary.selectedAvatar }
+
+    public func activatePersona() {
+        if isGenerating {
+            if let generatingPersonaAvatar { app.selectPersona(generatingPersonaAvatar) }
+            return
+        }
+        var metadata = file.metadata
+        personaChoices = app.loadPersonaForChat(character: character.avatar, metadata: &metadata)
+        if metadata != file.metadata { file.metadata = metadata; save() }
+        refreshPersonaDisplay()
+    }
+
+    public func selectPersona(_ avatar: String) {
+        guard !isGenerating else { return }
+        personaChoices = []
+        var metadata = file.metadata
+        app.selectPersona(avatar, metadata: &metadata)
+        if metadata != file.metadata { file.metadata = metadata; save() }
+        refreshPersonaDisplay()
+    }
+
+    public func setPersonaLock(_ locked: Bool) {
+        guard !isGenerating else { return }
+        if locked, !app.personaAvatars.contains(personaAvatar) { return }
+        var metadata = file.metadata
+        metadata["persona"] = locked ? .string(personaAvatar) : nil
+        file.metadata = metadata
+        save()
+    }
+
+    public func messagePersonaAvatar(_ message: ChatMessage) -> String {
+        message.forceAvatar.flatMap(PersonaLibrary.avatarName(from:)) ?? personaAvatar
+    }
+
+    public func refreshPersonaDisplay() {
+        let name = app.userName
+        let persona = PersonaSettings(settings: app.settings)
+        guard displayIdentity?.name != name || displayIdentity?.persona != persona || displayMetadata != file.metadata else { return }
+        displayIdentity = (name, persona)
+        displayMetadata = file.metadata
+        displayMacros.userName = name
+        displayMacros.cardSource.personaDescription = persona.description
+        displayMacros.cardSource.chatMetadata = file.metadata
+        displayMacros.state.chatMetadata = file.metadata
+        displayMacros.state.chat = file.messages
+        displayCache.removeAll()
+    }
 
     /// An edit changes future prompts and display macros without reopening the
     /// chat or replacing its existing messages and swipes.
@@ -83,6 +140,9 @@ public final class ChatModel {
         draft = ""
         if !text.isEmpty {
             var message = ChatMessage(name: app.userName, isUser: true, text: text)
+            if app.settings["power_user"]?["personas"]?[personaAvatar] != nil {
+                message.raw["force_avatar"] = .string(PersonaLibrary.avatarReference(personaAvatar))
+            }
             let bias = GenerationPlanner.extractMessageBias(text)
             if !bias.isEmpty {
                 var extra = message.extra
@@ -186,6 +246,7 @@ public final class ChatModel {
         chatName = ChatFactory.newChatName(characterName: character.name)
         file = ChatFactory.newChat(for: character)
         displayCache.removeAll()
+        activatePersona()
         save()
     }
 
@@ -210,6 +271,7 @@ public final class ChatModel {
         chatName = info.fileID
         file = loaded
         displayCache.removeAll()
+        activatePersona()
     }
 
     // MARK: Generation
@@ -254,9 +316,11 @@ public final class ChatModel {
         let extensionSettings = app.settings["extension_settings"]?.objectValue ?? JSONObject()
         let store = app.store
         let characterValue = character
+        let showThoughts = settings.showThoughts
         let job = Handoff(value: (input, extensionSettings, store))
 
         isGenerating = true
+        generatingPersonaAvatar = personaAvatar
         errorMessage = nil
         reasoningPhase = .none
         generation = Task { [weak self] in
@@ -282,7 +346,7 @@ public final class ChatModel {
                 return
             }
             let (plan, macros, regex) = prepared.value
-            await self.run(plan, type: type, macros: macros, regex: regex, wire: wire, apiKey: apiKey, source: source, output: outputSettings, reasoning: reasoningSettings, character: characterValue)
+            await self.run(plan, type: type, macros: macros, regex: regex, wire: wire, apiKey: apiKey, source: source, output: outputSettings, reasoning: reasoningSettings, character: characterValue, showThoughts: showThoughts)
         }
     }
 
@@ -296,7 +360,8 @@ public final class ChatModel {
         source: String,
         output: OutputSettings,
         reasoning: ReasoningSettings,
-        character: TavernCharacter
+        character: TavernCharacter,
+        showThoughts: Bool
     ) async {
         var chat = file.messages
         if let first = prepared.firstMessageText, !chat.isEmpty {
@@ -305,7 +370,7 @@ public final class ChatModel {
         file.metadata = prepared.chatMetadata
         let cleanup = MessageCleanup(
             settings: output,
-            userName: app.userName,
+            userName: macros.userName,
             characterName: character.name,
             substitute: { macros.substitute($0) },
             applyRegex: { text, placement in regex.apply(text, placement: placement) }
@@ -323,7 +388,6 @@ public final class ChatModel {
         let spec = wire.makeRequest(prepared.request, apiKey: apiKey)
         var text = ""
         var thoughts = ""
-        let showThoughts = app.chatSettings.showThoughts
         do {
             if prepared.request.stream {
                 session.begin()
@@ -386,6 +450,7 @@ public final class ChatModel {
 
     private func finishGeneration() {
         isGenerating = false
+        generatingPersonaAvatar = nil
         streamingIndex = nil
         generation = nil
     }
@@ -393,19 +458,20 @@ public final class ChatModel {
     // MARK: Saving
 
     private func save() {
-        guard let store = app.store else { return }
+        guard let chatWriter else { return }
+        saveRevision += 1
+        let revision = saveRevision
         let file = self.file
         let avatar = character.avatar
         let name = chatName
         let backups = app.backups
-        Task.detached(priority: .utility) {
+        Task {
             do {
-                let data = try store.saveChat(file, avatar: avatar, chat: name, force: true)
-                await backups?.submit(data, avatar: avatar)
-            } catch {
-                await MainActor.run { [weak self] in
-                    self?.errorMessage = error.localizedDescription
+                if let data = try await chatWriter.save(file, avatar: avatar, chat: name, revision: revision) {
+                    await backups?.submit(data, avatar: avatar)
                 }
+            } catch {
+                errorMessage = error.localizedDescription
             }
         }
     }

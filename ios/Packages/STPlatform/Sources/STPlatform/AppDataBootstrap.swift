@@ -28,4 +28,9 @@ public enum AppDataBootstrap {
         }
         return try? Data(contentsOf: url)
     }
+
+    public static func defaultPersonaPNG() -> Data? {
+        guard let content = Bundle.main.url(forResource: "content", withExtension: nil) else { return nil }
+        return try? Data(contentsOf: content.appendingPathComponent("user-default.png"))
+    }
 }

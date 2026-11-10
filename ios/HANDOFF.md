@@ -4,7 +4,7 @@ Estado del port para quien siga. **Actualízalo al terminar cada sesión** (ver 
 
 ## Dónde estamos
 
-- **Fase actual: F3 parte 2 (generación conectada a la app) compila; F4 (interfaz) en curso.** La base del chat y ajustes y el bloque de creación, edición e importación de personajes **compilan en Codemagic; no están probados en dispositivo**.
+- **Fase actual: F3 parte 2 compila; F4 (interfaz) en curso.** La base de chat/ajustes y los personajes compilan. El siguiente bloque, **personas con avatar y vínculos**, está escrito y pendiente de verificar en Codemagic. Nada probado en dispositivo.
 - Retomado el 2026-11-10. Se comprobó el build que había quedado en cola: terminó correctamente, no fue necesario relanzarlo.
 - Último build verificado en Codemagic: **`03703c7f3`**, #12 (`6af384756f37641a001782c1`), **4m 3s**. **134/134 tests de STCore**, `ARCHIVE SUCCEEDED` e IPA de 17.19 MB publicada. La regresión nueva del editor y `backupSchedulerThrottles` pasan.
 - Resultado: https://codemagic.io/app/6af28270ebc43fbcec66adc9/build/6af384756f37641a001782c1
@@ -18,7 +18,7 @@ Estado del port para quien siga. **Actualízalo al terminar cada sesión** (ver 
 | F1 Datos | Hecho (falta el backup en zip, movido a F5) |
 | F2 Motor de prompt | Hecho, verificado contra el código de ST |
 | F3 Generación | Núcleo y compilación de la conexión a la app verificados; generación real en dispositivo pendiente |
-| F4 Interfaz | Base (personajes, chat, ajustes), creación, editor e importación de personajes compilan; resto pendiente |
+| F4 Interfaz | Personajes, chat y ajustes compilan; biblioteca de personas con avatar y vínculos escrita, sin verificar |
 | F5–F8 | Pendiente |
 
 ## Qué hay hecho en F3
@@ -47,14 +47,24 @@ En `STCore/Generation` y `STCore/Backends`, con tests en `GenerationTests.swift`
 - `CharacterEditorDraft` lleva todos los campos que sobrescribe `charaFormatData`; `DataStore.saveCharacter` conserva el JSON desconocido, lorebook, imagen anterior, fecha y nombre de chat. Cambiar el nombre visible no mueve el archivo ni los chats.
 - Los chats abiertos reciben la tarjeta editada para los siguientes prompts. Se bloquea editar durante su generación. Las miniaturas incluyen una revisión para reflejar cambios de avatar; lectura, conversión de fotos y escritura fuera del actor principal.
 - Regresión nueva en `DataStoreTests.nativeEditorRetainsUntouchedFieldsAndChatIdentity`: campos no editados (incluido un tag con coma), extensiones, lorebook, saludos de grupo, imagen e identidad del chat.
-- El usuario pidió cuidar los minutos. Se agruparon los cambios en `03703c7f3` y se lanzó **un único build nuevo**, #12, que terminó en verde en **4m 3s**. No hubo relanzamientos. Las siguientes ediciones de esta sesión fueron solo documentación y no se recompilaron.
+- En el bloque de personajes se agrupó el código en `03703c7f3` y se lanzó un solo build, #12, en verde en 4m 3s; después solo cambió documentación.
 - La comprobación visual, Archivos/Fotos, persistencia tras reiniciar y generación con API real requieren el iPhone; el build y los tests no las sustituyen.
+
+## F4: personas (escrito, pendiente de build)
+
+- Biblioteca nativa desde la barra de personajes, el avatar del chat y Ajustes: búsqueda, selección, crear/editar con borrador, avatar desde Fotos, nombre/título, descripción, posición/rol/profundidad y World Info; predeterminada, fijar al chat, vincular al personaje y borrar con confirmación. Opciones de fijación automática y varios vínculos detrás del menú.
+- `PersonaLibrary` usa `user_avatar`, `username`, `power_user.personas`, `persona_descriptions`, `default_persona`, `persona_auto_lock`, `persona_allow_multi_connections` y `chat_metadata.persona`. Prioridad de selección: chat → personaje → predeterminada. El editor conserva campos desconocidos y conexiones. La persona única de builds previos se migra conservando su descripción.
+- Avatares en `User Avatars/`; cada mensaje propio guarda el `force_avatar` de ST (`/thumbnail?type=persona&file=...`). Se leen referencias locales del chat sin cargar avatares de servidores externos. Se actualizan macros al cambiar persona/chat; las generaciones conservan la identidad y opciones capturadas al arrancar.
+- `SettingsWriter` y `ChatWriter` ordenan las escrituras por revisión para que un guardado atrasado no restaure ajustes, mensajes o la persona anterior. Ajustes se guardan también al salir de la app; disco y conversión de fotos fuera del actor principal.
+- `ios/Tools/golden/personas.mjs` ejecuta las funciones originales de `public/scripts/personas.js` y `getThumbnailUrl` de `public/script.js`: 15 escenarios con selección, valores por defecto, vínculos, prioridades y borrado. `PersonaTests` añade seis tests (referencias de avatar, migración, conservación de datos y escrituras fuera de orden); total esperado: 140.
+- Verificación local: generador de fixtures y `node --check` correctos; aún no se han ejecutado los tests de Swift ni compilado estas vistas. Se mantiene el límite de **un build nuevo como máximo para este bloque** por los minutos del usuario.
 
 ## Siguiente paso
 
-1. Probar en iPhone la IPA de `03703c7f3`: importar tarjetas PNG y JSON (también repetidas y un archivo inválido), editar/cancelar y reabrir tras reiniciar, cambiar avatar, crear personaje; elegir DeepSeek u OpenCode Go, poner la clave en el dispositivo, abrir Seraphina, enviar, regenerar, swipe y continuar. Probar también saludos alternativos y nota del autor. No hay validación visual ni física todavía.
-2. Continuar F4: personas con avatar, Prompt Manager y presets, editor de World Info, fondos y temas, Markdown completo (bloques de código, listas). Quedan también exportar y borrar tarjetas desde la UI. La nota del autor ya tiene hoja propia; falta probarla en dispositivo.
-3. F5: grupos, adjuntos/imágenes, Connection Manager, ramas, búsqueda, backup en zip.
+1. Verificar el bloque de personas con un único build de Codemagic: 140 tests y la IPA. Si falla, diagnosticar sin relanzar otro build en este bloque.
+2. Probar en iPhone: crear dos personas con avatar, seleccionar y editar/cancelar, fijar a chat/personaje y predeterminada, enviar con ambas y reabrir tras reiniciar; comprobar que los mensajes conservan nombre/avatar. Comprobar macros, profundidad/rol/lorebook en el prompt y cambio de chat durante generación. También sigue pendiente la prueba física de personajes, nota del autor, swipes, continuar y generación real de los bloques previos.
+3. Continuar F4 con Prompt Manager y presets; después World Info, fondos/temas, Markdown completo y exportar/borrar tarjetas. Importar/exportar copias de personas y su duplicado aún no tienen UI; se pueden copiar los ajustes y avatares por Archivos.
+4. F5: grupos, adjuntos/imágenes, Connection Manager, ramas, búsqueda, backup en zip.
 
 ## Cómo verificar
 

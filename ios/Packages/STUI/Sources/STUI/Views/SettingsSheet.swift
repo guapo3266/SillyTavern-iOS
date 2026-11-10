@@ -4,6 +4,7 @@ import SwiftUI
 /// Connection, generation and persona, without explanations: icons and values speak.
 struct SettingsSheet: View {
     @Bindable var app: AppModel
+    var chat: ChatModel? = nil
     @Environment(\.dismiss) private var dismiss
     @State private var key = ""
 
@@ -93,13 +94,9 @@ struct SettingsSheet: View {
                 }
 
                 Section {
-                    LabeledContent {
-                        TextField("User", text: Binding(get: { app.userName }, set: { app.setUserName($0) }))
-                    } label: {
-                        Image(systemName: "person")
-                    }
-                    TextField("…", text: powerUserText("persona_description"), axis: .vertical)
-                        .lineLimit(3...10)
+                    NavigationLink {
+                        PersonasScreen(app: app, chat: chat)
+                    } label: { Label("Personas", systemImage: "person.crop.circle") }
                 }
             }
             .toolbar {
@@ -143,12 +140,6 @@ struct SettingsSheet: View {
         )
     }
 
-    private func powerUserText(_ key: String) -> Binding<String> {
-        Binding(
-            get: { app.settings["power_user"]?[key]?.stringValue ?? "" },
-            set: { newValue in app.updatePowerUser { $0[key] = .string(newValue) } }
-        )
-    }
 }
 
 /// A numeric setting: symbol, value, stepper.

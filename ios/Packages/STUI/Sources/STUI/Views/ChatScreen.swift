@@ -10,6 +10,7 @@ struct ChatScreen: View {
     @State private var showsChats = false
     @State private var showsNote = false
     @State private var showsCharacter = false
+    @State private var showsPersonas = false
 
     var body: some View {
         ScrollView {
@@ -32,6 +33,13 @@ struct ChatScreen: View {
         .navigationTitle(model.character.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button { showsPersonas = true } label: {
+                    Avatar(url: model.app.personaAvatarURL(model.personaAvatar), size: 28,
+                           revision: model.app.personaAvatarRevision(model.personaAvatar))
+                }
+                .accessibilityLabel(Text("Persona"))
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button("Nuevo chat", systemImage: "square.and.pencil") { model.startNewChat() }
@@ -53,6 +61,15 @@ struct ChatScreen: View {
         }
         .sheet(isPresented: $showsCharacter) {
             CharacterEditorSheet(app: model.app, character: model.character) { model.updateCharacter($0) }
+        }
+        .sheet(isPresented: $showsPersonas) {
+            NavigationStack { PersonasScreen(app: model.app, chat: model) { showsPersonas = false } }
+        }
+        .confirmationDialog("Persona", isPresented: Binding(get: { !model.personaChoices.isEmpty }, set: { if !$0 { model.personaChoices = [] } }), titleVisibility: .visible) {
+            ForEach(model.personaChoices, id: \.self) { avatar in
+                Button(model.app.personas.first { $0.avatar == avatar }?.name ?? avatar) { model.selectPersona(avatar) }
+            }
+            Button("Cancelar", role: .cancel) { model.personaChoices = [] }
         }
         .sheet(isPresented: Binding(get: { editingIndex != nil }, set: { if !$0 { editingIndex = nil } })) {
             NavigationStack {
@@ -93,7 +110,7 @@ struct MessageRow: View {
 
     var body: some View {
         if message.isUser {
-            HStack {
+            HStack(alignment: .bottom) {
                 Spacer(minLength: 48)
                 Text(MessageStyle.attributed(model.displayText(at: index)))
                     .textSelection(.enabled)
@@ -101,6 +118,8 @@ struct MessageRow: View {
                     .padding(.vertical, 10)
                     .background(.tint.opacity(0.18), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     .contextMenu { menu }
+                Avatar(url: model.app.personaAvatarURL(model.messagePersonaAvatar(message)), size: 28,
+                       revision: model.app.personaAvatarRevision(model.messagePersonaAvatar(message)))
             }
         } else {
             HStack(alignment: .top, spacing: 10) {

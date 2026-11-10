@@ -22,6 +22,8 @@ public final class AppModel {
     public private(set) var isWritingCharacter = false
     public private(set) var avatarRevisions: [String: Int] = [:]
     public private(set) var apiKeys: [Provider: String] = [:]
+    public private(set) var personaAvatars: [String] = []
+    public private(set) var isWritingPersona = false
 
     @ObservationIgnored public private(set) var store: DataStore?
     @ObservationIgnored let secrets = KeychainSecretStore()
@@ -29,6 +31,8 @@ public final class AppModel {
     @ObservationIgnored let engine = MacroEngine.standard()
     @ObservationIgnored private var backupScheduler: ChatBackupScheduler?
     @ObservationIgnored private var settingsSave: Task<Void, Never>?
+    @ObservationIgnored private var settingsWriter: SettingsWriter?
+    @ObservationIgnored private var settingsRevision = 0
 
     /// Throttled chat backups (`backups/chat_*.jsonl`), like SillyTavern's server.
     var backups: ChatBackupScheduler? {
@@ -49,13 +53,16 @@ public final class AppModel {
     }
 
     func load() async {
-        let result = await Task.detached(priority: .userInitiated) { () -> Result<Handoff<(DataStore, JSONObject, [TavernCharacter])>, Error> in
+        let result = await Task.detached(priority: .userInitiated) { () -> Result<Handoff<(DataStore, JSONObject, [TavernCharacter], [String])>, Error> in
             do {
                 let store = try AppDataBootstrap.prepare()
-                let settings = try store.loadSettings() ?? JSONObject()
+                var library = PersonaLibrary(settings: try store.loadSettings() ?? JSONObject())
+                let avatars = store.personaAvatarNames()
+                library.migrateLegacyPersona(avatars: avatars)
+                library.registerMissingAvatars(avatars)
                 let characters = store.loadCharacters().characters
                     .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-                return .success(Handoff(value: (store, settings, characters)))
+                return .success(Handoff(value: (store, library.settings, characters, avatars)))
             } catch {
                 return .failure(error)
             }
@@ -65,7 +72,10 @@ public final class AppModel {
             store = handoff.value.0
             settings = handoff.value.1
             characters = handoff.value.2
+            personaAvatars = handoff.value.3
+            settingsWriter = SettingsWriter(store: handoff.value.0)
             isReady = true
+            scheduleSettingsSave()
         case .failure(let error):
             errorMessage = error.localizedDescription
         }
@@ -108,14 +118,115 @@ public final class AppModel {
 
     private func scheduleSettingsSave() {
         settingsSave?.cancel()
+        settingsRevision += 1
+        let revision = settingsRevision
         let snapshot = settings
-        settingsSave = Task { [store] in
+        settingsSave = Task { [settingsWriter] in
             try? await Task.sleep(for: .milliseconds(800))
-            guard !Task.isCancelled, let store else { return }
-            await Task.detached(priority: .utility) {
-                try? store.saveSettings(snapshot)
-            }.value
+            guard !Task.isCancelled, let settingsWriter else { return }
+            do { try await settingsWriter.save(snapshot, revision: revision) }
+            catch { errorMessage = error.localizedDescription }
         }
+    }
+
+    public func persistSettings() async throws {
+        settingsSave?.cancel()
+        settingsRevision += 1
+        guard let settingsWriter else { return }
+        try await settingsWriter.save(settings, revision: settingsRevision)
+    }
+
+    public func flushSettings() async {
+        do { try await persistSettings() }
+        catch { errorMessage = error.localizedDescription }
+    }
+
+    // MARK: Personas
+
+    public var personaLibrary: PersonaLibrary { PersonaLibrary(settings: settings) }
+    public var personas: [Persona] {
+        let available = Set(personaAvatars)
+        return personaLibrary.personas.filter { available.contains($0.avatar) }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    public func personaAvatarURL(_ avatar: String) -> URL? {
+        guard !avatar.isEmpty, avatar == STFormat.sanitizeFileName(avatar) else { return nil }
+        return store?.directories.avatars.appendingPathComponent(avatar)
+    }
+
+    public func personaAvatarRevision(_ avatar: String) -> Int { avatarRevisions["persona/" + avatar, default: 0] }
+
+    private func apply(_ library: PersonaLibrary) {
+        guard settings != library.settings else { return }
+        settings = library.settings
+        scheduleSettingsSave()
+    }
+
+    public func selectPersona(_ avatar: String, metadata: inout JSONObject) {
+        var library = personaLibrary
+        library.select(avatar, metadata: &metadata)
+        apply(library)
+    }
+
+    public func selectPersona(_ avatar: String) {
+        var metadata = JSONObject()
+        selectPersona(avatar, metadata: &metadata)
+    }
+
+    func loadPersonaForChat(character: String, metadata: inout JSONObject) -> [String] {
+        var library = personaLibrary
+        let choices = library.loadForChat(avatars: personaAvatars, character: character, metadata: &metadata)
+        apply(library)
+        return choices
+    }
+
+    public func toggleDefaultPersona(_ avatar: String) {
+        var library = personaLibrary
+        library.toggleDefault(avatar)
+        apply(library)
+    }
+
+    public func setPersonaConnection(_ avatar: String, character: String, enabled: Bool) {
+        var library = personaLibrary
+        library.setConnection(avatar, character: character, enabled: enabled)
+        apply(library)
+    }
+
+    public func savePersona(_ persona: Persona, image: Data?) async throws {
+        guard let store, !isWritingPersona else { throw CharacterLibraryError.unavailable }
+        isWritingPersona = true
+        defer { isWritingPersona = false }
+        let exists = personaAvatars.contains(persona.avatar)
+        try await Task.detached(priority: .userInitiated) {
+            if let data = image ?? (exists ? nil : AppDataBootstrap.defaultPersonaPNG()) {
+                try store.savePersonaAvatar(data, named: persona.avatar, overwrite: exists)
+            } else if !exists { throw CharacterLibraryError.missingAvatar }
+        }.value
+        if !exists { personaAvatars.append(persona.avatar); personaAvatars.sort() }
+        if image != nil { avatarRevisions["persona/" + persona.avatar, default: 0] += 1 }
+        var library = personaLibrary
+        library.upsert(persona)
+        if library.selectedAvatar == persona.avatar {
+            var metadata = JSONObject()
+            library.select(persona.avatar, metadata: &metadata)
+        }
+        apply(library)
+        try await persistSettings()
+    }
+
+    public func deletePersona(_ avatar: String) async throws {
+        guard let store, !isWritingPersona else { throw CharacterLibraryError.unavailable }
+        isWritingPersona = true
+        defer { isWritingPersona = false }
+        try await Task.detached(priority: .userInitiated) { try store.deletePersonaAvatar(avatar) }.value
+        personaAvatars.removeAll { $0 == avatar }
+        var library = personaLibrary
+        var metadata = JSONObject()
+        library.remove(avatar, metadata: &metadata)
+        library.loadForChat(avatars: personaAvatars, character: "", metadata: &metadata)
+        apply(library)
+        try await persistSettings()
     }
 
     // MARK: Keys and models
@@ -220,7 +331,7 @@ private enum CharacterLibraryError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .unavailable: "La biblioteca de personajes está ocupada."
+        case .unavailable: "La biblioteca está ocupada."
         case .missingAvatar: "No se encontró la imagen predeterminada."
         }
     }
