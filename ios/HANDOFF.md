@@ -149,6 +149,14 @@ Sin cambios de lógica: el código se movió tal cual y solo se abrió a `intern
 - `WorldInfoScreen` (1 686): `WorldInfoScreen.swift` + `WorldBookEditorScreen`, `WorldInfoEntrySheet` (con `TriggersPicker` y `CharacterFilterEditor`) y `WorldInfoScanSettingsSheet`.
 - Comprobado con un script: ninguna línea perdida ni duplicada respecto al commit anterior (comparando sin modificadores de acceso), llaves y cadenas cuadradas, sin colisiones de nombres en el módulo ni en los tests, y ningún `private` usado desde otro archivo. Ningún archivo pasa ya de 652 líneas.
 
+## Campos vacíos que parecían no cargar (escrito, sin build)
+
+El usuario ya prueba en iPhone un build reciente (número sin confirmar) y dice que todo funciona salvo esto: en el editor de personaje, Personalidad, Sistema, Instrucciones finales y Ejemplos de diálogo abrían una página en blanco. Eran los campos que la tarjeta de ejemplo, Seraphina, trae vacíos; un `TextEditor` vacío no mostraba nada y parecía un fallo de carga. La lectura de tarjetas es correcta (`readFromV2` copia `data` al primer nivel; comprobado con sus tarjetas, que sí tienen esos campos).
+
+- `LongTextEditor` (nuevo, `Views/LongTextEditor.swift`): editor a pantalla completa que, vacío, muestra «Vacío» y abre el teclado. Lo usan los campos del personaje, los saludos alternativos, las plantillas de Presets y la edición de mensajes.
+- Las filas del editor de personaje muestran el comienzo de cada campo (`FieldPreview`), así se ve cuáles tienen texto antes de abrirlos.
+- `editorPlaceholder` en los editores dentro de formularios (comando de respuesta rápida, documento del Data Bank, resumen y su prompt) y «Vacío» como marcador de los campos multilínea que no tenían (nota del autor, descripción de persona, prompt de Presets, contenido de entrada de World Info).
+
 ## Siguiente paso
 
 1. **Compilar en Codemagic:** lanzar a mano el workflow «iOS (IPA sin firmar)» sobre `ios-native` para comprobar el glosario, la importación y el pulido visual (incluido el catálogo de assets: icono y acento). Si falla, el usuario pega el log.

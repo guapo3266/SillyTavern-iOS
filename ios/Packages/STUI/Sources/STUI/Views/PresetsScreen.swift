@@ -342,14 +342,7 @@ public struct PresetsScreen: View {
     private func templateField(_ title: String, key: String, code: Bool = false) -> some View {
         let preview = oaiText(key).wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines)
         return NavigationLink {
-            TextEditor(text: oaiText(key))
-                .font(code ? .body.monospaced() : .body)
-                .textInputAutocapitalization(code ? .never : .sentences)
-                .autocorrectionDisabled(code)
-                .padding(.horizontal)
-                .navigationTitle(title)
-                .navigationBarTitleDisplayMode(.inline)
-                .accessibilityLabel(Text(title))
+            LongTextEditor(title: title, text: oaiText(key), isCode: code)
         } label: {
             LabeledContent(title) {
                 if !preview.isEmpty {
@@ -715,7 +708,7 @@ public struct PromptEditorSheet: View {
                 }
 
                 Section("Prompt") {
-                    TextField("", text: $content, axis: .vertical)
+                    TextField("Vacío", text: $content, axis: .vertical)
                         .lineLimit(6...16)
                         .accessibilityLabel(Text("Prompt"))
                 }

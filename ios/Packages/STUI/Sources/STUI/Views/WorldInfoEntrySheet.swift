@@ -145,8 +145,9 @@ public struct WorldInfoEntrySheet: View {
 
     private var contentSection: some View {
         Section("Contenido") {
-            TextField("", text: $draft.content, axis: .vertical)
+            TextField("Vacío", text: $draft.content, axis: .vertical)
                 .lineLimit(6...18)
+                .accessibilityLabel(Text("Contenido"))
         }
     }
 

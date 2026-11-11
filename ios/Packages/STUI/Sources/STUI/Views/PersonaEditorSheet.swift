@@ -40,7 +40,7 @@ struct PersonaEditorSheet: View {
                     .padding(.vertical, 4)
                 }
                 Section {
-                    TextField("", text: $draft.description, axis: .vertical)
+                    TextField("Vacío", text: $draft.description, axis: .vertical)
                         .lineLimit(5...15)
                         .accessibilityLabel(Text("Descripción"))
                 } header: {

@@ -592,6 +592,7 @@ private struct QuickReplyEditorSheet: View {
                         .font(.body.monospaced())
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
+                        .editorPlaceholder(isShown: item.message.isEmpty)
                         .frame(minHeight: 130)
                 } header: {
                     HStack {

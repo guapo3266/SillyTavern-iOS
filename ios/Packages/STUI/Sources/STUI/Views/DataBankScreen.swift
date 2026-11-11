@@ -671,6 +671,7 @@ private struct DataBankDocumentSheet: View {
                 Section("Documento") {
                     TextField("Título", text: $title)
                     TextEditor(text: $content)
+                        .editorPlaceholder(isShown: content.isEmpty)
                         .frame(minHeight: 260)
                 }
             }

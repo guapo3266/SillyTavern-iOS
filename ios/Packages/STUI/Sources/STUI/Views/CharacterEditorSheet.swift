@@ -187,13 +187,14 @@ struct CharacterEditorSheet: View {
 
     private func field(_ title: String, key: String, help: GlossaryKey) -> some View {
         NavigationLink {
-            TextEditor(text: text(key))
-                .padding(.horizontal)
-                .navigationTitle(title)
-                .navigationBarTitleDisplayMode(.inline)
-                .accessibilityLabel(Text(title))
+            LongTextEditor(title: title, text: text(key))
         } label: {
-            HelpLabel(title, help: help)
+            // The field's start shows which ones have text before opening them.
+            LabeledContent {
+                FieldPreview(text: draft.form[key]?.stringValue ?? "")
+            } label: {
+                HelpLabel(title, help: help)
+            }
         }
     }
 
@@ -255,10 +256,7 @@ private struct GreetingsEditor: View {
         List {
             ForEach($greetings) { $greeting in
                 NavigationLink {
-                    TextEditor(text: $greeting.text)
-                        .padding(.horizontal)
-                        .navigationTitle("Saludo")
-                        .accessibilityLabel(Text("Saludo"))
+                    LongTextEditor(title: "Saludo", text: $greeting.text)
                 } label: {
                     Text(greeting.text.isEmpty ? "…" : greeting.text)
                         .lineLimit(2)

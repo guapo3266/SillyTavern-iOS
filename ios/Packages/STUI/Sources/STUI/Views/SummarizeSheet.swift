@@ -25,6 +25,7 @@ public struct SummarizeSheet: View {
             if let chat {
                 Section {
                     TextEditor(text: $summaryDraft)
+                        .editorPlaceholder(isShown: summaryDraft.isEmpty)
                         .frame(minHeight: 120)
                         .onChange(of: summaryDraft) { _, newValue in
                             scheduleDraftSave(newValue, for: chat)
@@ -107,6 +108,7 @@ public struct SummarizeSheet: View {
 
             Section {
                 TextEditor(text: settingBinding(\.prompt) { $0.prompt = $1 })
+                    .editorPlaceholder(isShown: settings.prompt.isEmpty)
                     .frame(minHeight: 110)
 
                 Button {

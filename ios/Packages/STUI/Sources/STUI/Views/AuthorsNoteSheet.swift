@@ -10,8 +10,9 @@ struct AuthorsNoteSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("", text: text(AuthorsNote.Key.prompt), axis: .vertical)
+                    TextField("Vacío", text: text(AuthorsNote.Key.prompt), axis: .vertical)
                         .lineLimit(4...14)
+                        .accessibilityLabel(Text("Nota del autor"))
                 }
                 Section {
                     HStack {

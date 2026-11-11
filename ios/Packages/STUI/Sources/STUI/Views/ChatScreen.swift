@@ -269,8 +269,7 @@ struct ChatScreen: View {
         }
         .sheet(isPresented: Binding(get: { editingIndex != nil }, set: { if !$0 { editingIndex = nil } })) {
             NavigationStack {
-                TextEditor(text: $editText)
-                    .padding(.horizontal)
+                LongTextEditor(title: "Mensaje", text: $editText)
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {
                             Button { editingIndex = nil } label: { Image(systemName: "xmark") }
