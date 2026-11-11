@@ -4,22 +4,24 @@ Estado del port para quien siga. **Actualízalo al terminar cada sesión** (ver 
 
 ## Dónde estamos
 
-- **Fase actual: F3 parte 2 y F4 personajes/personas compilan.** Selector y envío verificados en simulador con respuestas controladas; pendiente repetir en iPhone. Actualizado el 2026-11-10.
-- Último build verificado en Codemagic: **`8725785ed`**, **#15** (`6af396f46f37641a001789fb`), **10m 7s**. **144/144 tests en 17 suites**, `ARCHIVE SUCCEEDED`, IPA publicada y **6/6 tests de interfaz**, `TEST SUCCEEDED`. [Resultado de Codemagic](https://codemagic.io/app/6af28270ebc43fbcec66adc9/build/6af396f46f37641a001789fb).
+- **Fase actual: F4–F8 escritos e integrados (pendientes de compilación en Codemagic y prueba en dispositivo).** Todo el código nuevo se escribió en Windows sin toolchain local de Swift; pendiente pasar por el workflow «iOS (IPA sin firmar)» de Codemagic y verificar en iPhone. Actualizado el 2026-11-10.
+- Último build verificado en Codemagic: **`8725785ed`**, **#15** (`6af396f46f37641a001789fb`), **10m 7s** (base previa a las oleadas F4–F8). **144/144 tests en 17 suites**, `ARCHIVE SUCCEEDED`, IPA publicada y **6/6 tests de interfaz**, `TEST SUCCEEDED`. [Resultado de Codemagic](https://codemagic.io/app/6af28270ebc43fbcec66adc9/build/6af396f46f37641a001789fb).
 - Por instrucción del usuario, Codemagic queda reservado para generar y publicar la IPA. Se quitaron los tests de STCore y la opción de simulador del workflow. Se revisó el YAML localmente sin lanzar un build.
-- IPA para reintentar: **`C:\Users\guapo\Downloads\SillyTavern-envio-8725785ed.ipa`** (18,123,577 bytes; `0.1.0 (2)`, `app.stnative.SillyTavern`, arm64). Se comprobaron la integridad, el ejecutable, `Info.plist` y la ausencia del fixture de pruebas. Instalar con Sideloadly.
-- Build anterior de personas: `8962ecbe4`, [#14](https://codemagic.io/app/6af28270ebc43fbcec66adc9/build/6af38de16f37641a00178652), 140/140 tests, archive e IPA en 3m 37s. No hay builds pendientes.
-- En iPhone con #14 se vieron el chat de Seraphina y los ajustes. El usuario reportó que OpenAI no se podía seleccionar y que la app se cerraba inmediatamente al enviar. No confirmó con qué conexión y no hay informe `.ips`; no se ha confirmado generación real.
+- IPA #15 previa: **`C:\Users\guapo\Downloads\SillyTavern-envio-8725785ed.ipa`** (18,123,577 bytes; `0.1.0 (2)`, `app.stnative.SillyTavern`, arm64).
+- En iPhone con #14 se vieron el chat de Seraphina y los ajustes. El usuario reportó que OpenAI no se podía seleccionar y que la app se cerraba inmediatamente al enviar. En #15 se corrigió el selector y el envío en simulador; falta validar generación real en iPhone.
 - `STUI/Skeleton` ya no existe: la app arranca en `RootView`.
 
 | Fase | Estado |
 |---|---|
 | F0 Esqueleto y CI | Hecho (genera IPA; la app abre en iPhone) |
-| F1 Datos | Hecho (falta el backup en zip, movido a F5) |
+| F1 Datos | Hecho (incluye backup/restauración ZIP escritos en F5 sin compilar aún) |
 | F2 Motor de prompt | Hecho, verificado contra el código de ST |
 | F3 Generación | Envío, respuestas y gestión de errores verificados en simulador; pendiente generación real en iPhone |
-| F4 Interfaz | Chat y ajustes abren en iPhone; personajes y personas compilan; cambio a OpenAI verificado en simulador |
-| F5–F8 | Pendiente |
+| F4 Interfaz completa | Escrito (presets/prompts, World Info, Regex, temas/fondos, Markdown completo, tags y exportar/duplicar/borrar tarjetas y personas); personajes/personas/OpenAI compilaron en #15, resto pendiente de Codemagic y dispositivo |
+| F5 Grupos, adjuntos, conexiones y chats | Escrito (Connection Manager, grupos y turnos, adjuntos, ramas, búsqueda/exportación de chats y backup ZIP); pendiente de Codemagic y dispositivo |
+| F6 STscript y Quick Replies | Escrito (`STScriptEngine`, `QuickReplyLibrary`, `QuickRepliesScreen`, `QuickReplyBar`, comandos `/...` y eventos automáticos); pendiente de Codemagic y dispositivo |
+| F7 Vectores, Data Bank y Summarize | Escrito (`SummarizeLibrary`, `SummarizeSheet`, `VectorAndDataBankLibrary`, `EmbeddingClient`, `DataBankScreen` y RAG en generación); pendiente de Codemagic y dispositivo |
+| F8 Rendimiento y pulido | Escrito (`PromptInspector`, `PromptInspectorSheet` y caché de imágenes/fondos `ImageIO`); pendiente de Codemagic y dispositivo |
 
 ## Qué hay hecho en F3
 
@@ -68,12 +70,21 @@ En `STCore/Generation` y `STCore/Backends`, con tests en `GenerationTests.swift`
 - Cuatro tests de `STCore` cubren selección y validación. En #15 pasaron las seis pruebas de interfaz: cambio Go → OpenAI, errores HTTP 401 con DeepSeek y Go, clave ausente, respuesta con y sin streaming. Usan una carpeta temporal y respuestas locales, sin claves reales. El fixture solo compila en `RuntimeTests`; `Release` lo excluye.
 - El paso de simulador tomó 7m 29s en #15. `simctl bootstatus` imprimió `Data Migration Failed`, pero continuó y Xcode reportó `Executed 6 tests, with 0 failures` y `TEST SUCCEEDED`. Los seis casos tomaron 128.263s.
 
+## F4–F8: implementación escrita pendiente de compilación y dispositivo
+
+Los cambios posteriores a `#15` (`8725785ed`) aún no se compilan en Mac ni en Codemagic (escritos en Windows y revisados de forma estática):
+
+- **F4 completo:** `PresetLibrary` + `PresetsScreen` (Prompt Manager, orden, parámetros y regex ligados al preset); `WorldInfoEditor` + `WorldInfoScreen`; `RegexLibrary` + `RegexScriptsScreen`; `ThemeAndBackgroundLibrary` + `ThemesAndBackgroundsSheet` + `RichMessageView` (`MessageText.swift`) + `ChatBackgroundView` (`ImageIO`); `TagLibrary` y filtros de etiquetas + duplicar/exportar PNG-JSON/borrar tarjetas y personas (`RootView`, `PersonasScreen`).
+- **F5:** `ConnectionProfileLibrary` + `ConnectionProfilesScreen` (perfiles de conexión globales y vinculados por personaje o chat); `GroupLibrary` + `GroupsScreen` + modo grupal en `ChatModel`/`ChatScreen`/`GenerationPlanner`; `ChatToolsLibrary` + `ChatToolsSheets` (adjuntos multimedia/texto, ramas, búsqueda y gestión/exportación `.jsonl`/`.txt`); `ZipArchive` + `BackupSheet` (backup/restauración `.zip`).
+- **F6:** `STScriptEngine` (parser y ejecutor de pipes, cierres, variables locales/globales y comandos de chat/nota/QR/resumen) + `QuickReplyLibrary` + `QuickRepliesScreen` + `QuickReplyBar` + eventos automáticos (`startup`, `userMessage`, `aiMessage`, `chatChange`, `newChat`, `beforeGeneration`).
+- **F7:** `SummarizeLibrary` + `SummarizeSheet` + auto-resumen tras responder e inyección `1_memory` en `GenerationPlanner`; `VectorAndDataBankLibrary` + `EmbeddingClient` + `DataBankScreen` + recuperación RAG híbrida (coseno + BM25) antes de generar.
+- **F8:** `PromptInspector` + `PromptInspectorSheet` (desglose dry-run, presupuesto de tokens, WI activada y JSON saliente) y caché `ImageIO` de fondos.
+
 ## Siguiente paso
 
-1. **Volver a probar en iPhone con la IPA #15.** Cambiar de Go a OpenAI en Ajustes, volver al chat de Seraphina y enviar con la conexión configurada. Comprobar respuesta o aviso sin cierre. Si vuelve a cerrarse, obtener el informe de diagnóstico de la app (`.ips`) con la hora del intento.
-2. **Siguiente bloque de F4: Prompt Manager y presets.** Usar `STCore/Prompt/PromptManager.swift`, `OpenAI Settings/`, `public/scripts/PromptManager.js`, `public/scripts/openai.js` y `src/endpoints/presets.js`. También siguen pendientes las pruebas físicas de personajes, personas con avatar y vínculos, persistencia al reiniciar, nota del autor, swipes y continuar.
-3. Después: World Info, fondos/temas, Markdown completo y exportar/borrar tarjetas. Importar/exportar copias de personas y su duplicado aún no tienen UI; se pueden copiar los ajustes y avatares por Archivos.
-4. F5: grupos, adjuntos/imágenes, Connection Manager, ramas, búsqueda, backup en zip.
+1. **Compilar en Codemagic:** subir commit a `ios-native` (`private`) y lanzar a mano el workflow «iOS (IPA sin firmar)» para comprobar que `STCore`, `STPlatform`, `STUI` y `App` compilan sin errores ni avisos de Swift 6 y generan la nueva IPA.
+2. **Probar tests de `STCore` en un entorno con Swift:** ejecutar `swift test --package-path ios/Packages/STCore` en Windows/Linux/Mac con toolchain Swift 6 (incluyendo las nuevas suites de F4–F8).
+3. **Verificar en iPhone con Sideloadly:** instalar la nueva IPA y probar en dispositivo real envío con DeepSeek/Go/OpenAI, presets, World Info, Regex, temas/fondos, personas, perfiles de conexión, grupos, adjuntos/ramas, backup ZIP, STscript/Quick Replies, Summarize, Data Bank/vectores e Inspector de prompt. Si vuelve a ocurrir cualquier cierre al enviar, capturar el informe `.ips`.
 
 ## Cómo verificar
 
@@ -83,7 +94,7 @@ En `STCore/Generation` y `STCore/Backends`, con tests en `GenerationTests.swift`
 
 ## Desviaciones conocidas
 
-- El backup en zip pasa a F5; mientras, la carpeta de datos se copia desde Archivos.
+- Todo el código añadido tras `#15` (F4 restante y F5–F8) está pendiente de compilación en Xcode/Codemagic, ejecución de `swift test` y prueba en iPhone.
 - Tokenizadores SentencePiece (Llama 2, Mistral, Gemma…) no se incluyen; esos modelos cuentan con Llama 3.
 - `custom_url` con barra final se normaliza (ST la dejaría y pediría `//chat/completions`).
-- Los grupos (F5) aún no entran en el planificador: `isGroup` es siempre falso.
+- Los comandos STscript de módulos fuera de alcance (TTS, generación de imágenes, expresiones, extensiones de terceros) se ignoran limpiamente sin error.

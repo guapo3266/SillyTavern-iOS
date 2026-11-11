@@ -13,6 +13,7 @@ struct Handoff<Value>: @unchecked Sendable {
 @Observable
 public final class AppModel {
     public private(set) var characters: [TavernCharacter] = []
+    public private(set) var groups: [TavernGroup] = []
     public private(set) var isReady = false
     public var errorMessage: String?
     /// settings.json.
@@ -24,16 +25,23 @@ public final class AppModel {
     public private(set) var apiKeys: [Provider: String] = [:]
     public private(set) var personaAvatars: [String] = []
     public private(set) var isWritingPersona = false
+    public private(set) var activePreset: JSONObject?
+    public private(set) var reloadGeneration = 0
+    public private(set) var requestedCharacterAvatar: String?
 
     @ObservationIgnored public private(set) var store: DataStore?
     @ObservationIgnored let secrets = KeychainSecretStore()
     @ObservationIgnored let client: ChatHTTPClient
     @ObservationIgnored let tokenizers: TokenizerStore
+    @ObservationIgnored public let embeddings = EmbeddingClient()
     @ObservationIgnored let engine = MacroEngine.standard()
+    @ObservationIgnored private var didRunStartupQuickReplies = false
     @ObservationIgnored private var backupScheduler: ChatBackupScheduler?
     @ObservationIgnored private var settingsSave: Task<Void, Never>?
     @ObservationIgnored private var settingsWriter: SettingsWriter?
     @ObservationIgnored private var settingsRevision = 0
+    @ObservationIgnored private var activePresetNameLoaded: String?
+    @ObservationIgnored private var presetLoadTask: Task<Void, Never>?
 
     /// Throttled chat backups (`backups/chat_*.jsonl`), like SillyTavern's server.
     var backups: ChatBackupScheduler? {
@@ -64,7 +72,11 @@ public final class AppModel {
         self.apiKeys = apiKeys
         personaAvatars = store.personaAvatarNames()
         self.settings = Self.prepareSettings(settings, avatars: personaAvatars)
+        let presetName = PresetLibrary.activePresetName(in: ChatCompletionSettings(settings: self.settings).raw)
+        activePresetNameLoaded = presetName
+        activePreset = try? PresetLibrary.loadPreset(named: presetName, from: store)
         self.characters = characters
+        self.groups = store.loadGroups()
         settingsWriter = SettingsWriter(store: store)
         isReady = true
     }
@@ -78,15 +90,20 @@ public final class AppModel {
         return library.settings
     }
 
-    func load() async {
-        let result = await Task.detached(priority: .userInitiated) { () -> Result<Handoff<(DataStore, JSONObject, [TavernCharacter], [String])>, Error> in
+    public func load() async {
+        let existingStore = self.store
+        settingsSave?.cancel()
+        let result = await Task.detached(priority: .userInitiated) { () -> Result<Handoff<(DataStore, JSONObject, [TavernCharacter], [TavernGroup], [String], String, JSONObject?)>, Error> in
             do {
-                let store = try AppDataBootstrap.prepare()
+                let store = try existingStore ?? AppDataBootstrap.prepare()
                 let avatars = store.personaAvatarNames()
                 let settings = Self.prepareSettings(try store.loadSettings() ?? JSONObject(), avatars: avatars)
                 let characters = store.loadCharacters().characters
                     .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-                return .success(Handoff(value: (store, settings, characters, avatars)))
+                let groups = store.loadGroups()
+                let presetName = PresetLibrary.activePresetName(in: ChatCompletionSettings(settings: settings).raw)
+                let preset = try? PresetLibrary.loadPreset(named: presetName, from: store)
+                return .success(Handoff(value: (store, settings, characters, groups, avatars, presetName, preset)))
             } catch {
                 return .failure(error)
             }
@@ -96,7 +113,19 @@ public final class AppModel {
             store = handoff.value.0
             settings = handoff.value.1
             characters = handoff.value.2
-            personaAvatars = handoff.value.3
+            groups = handoff.value.3
+            personaAvatars = handoff.value.4
+            activePresetNameLoaded = handoff.value.5
+            activePreset = handoff.value.6
+            if existingStore != nil {
+                for character in characters {
+                    avatarRevisions[character.avatar, default: 0] += 1
+                }
+                for avatar in personaAvatars {
+                    avatarRevisions["persona/" + avatar, default: 0] += 1
+                }
+                reloadGeneration += 1
+            }
             settingsWriter = SettingsWriter(store: handoff.value.0)
             isReady = true
             scheduleSettingsSave()
@@ -108,15 +137,135 @@ public final class AppModel {
     // MARK: Settings
 
     public var chatSettings: ChatCompletionSettings { ChatCompletionSettings(settings: settings) }
+    public var worldInfoSettings: WorldInfoSettings { WorldInfoSettings(settings: settings) }
+    public var themeSettings: ThemeSettings { ThemeSettings(settings: settings) }
+    public var backgroundSettings: BackgroundSettings { BackgroundSettings(settings: settings) }
+    public var tagLibrary: TagLibrary { TagLibrary(settings: settings) }
+    public var connectionProfileLibrary: ConnectionProfileLibrary { ConnectionProfileLibrary(settings: settings) }
+    public var activePresetName: String { PresetLibrary.activePresetName(in: chatSettings.raw) }
+    public var activePresetForRegex: JSONObject? {
+        var result = activePreset ?? JSONObject()
+        if let extensions = chatSettings.raw["extensions"]?.objectValue {
+            result["extensions"] = .object(extensions)
+        }
+        return result.isEmpty ? nil : result
+    }
     public var userName: String {
         let name = settings["username"]?.stringValue ?? ""
         return name.isEmpty ? "User" : name
     }
     public var provider: Provider { Provider.current(in: chatSettings) }
 
+    public func backgroundURL(named name: String?) -> URL? {
+        guard let name, !name.isEmpty else { return nil }
+        return store?.backgroundURL(named: name)
+    }
+
+    public func effectiveBackgroundURL(chatMetadata: JSONObject? = nil) -> URL? {
+        backgroundURL(named: backgroundSettings.effectiveBackground(chatMetadata: chatMetadata))
+    }
+
+    public func globalRegexScripts() -> [RegexScript] {
+        RegexLibrary.globalScripts(in: settings)
+    }
+
+    public func activeRegexScripts(character: TavernCharacter? = nil) -> [RegexScript] {
+        RegexScriptRunner.collectScripts(
+            extensionSettings: settings["extension_settings"]?.objectValue ?? JSONObject(),
+            presetAPI: RegexLibrary.defaultPresetAPI,
+            presetName: activePresetName,
+            preset: activePresetForRegex,
+            character: character
+        )
+    }
+
     public func setProvider(_ provider: Provider) {
         updateChatCompletion { provider.apply(to: &$0) }
         models = []
+    }
+
+    public func applyConnectionProfile(_ profile: ConnectionProfile) async {
+        let previousProvider = provider
+        let presetName = profile.preset
+        let store = self.store
+        let loadedPreset: JSONObject? = await Task.detached(priority: .userInitiated) {
+            guard let store, !presetName.isEmpty else { return nil }
+            return try? PresetLibrary.loadPreset(named: presetName, from: store)
+        }.value
+        updateSettings { settings in
+            var library = ConnectionProfileLibrary(settings: settings)
+            library.apply(profile: profile) { _ in loadedPreset }
+            settings = library.settings
+        }
+        if provider != previousProvider {
+            models = []
+        }
+    }
+
+    public func applyBoundConnectionProfileIfNeeded(characterAvatar: String?, chatMetadata: JSONObject?) async {
+        let library = connectionProfileLibrary
+        guard let target = library.boundProfile(forCharacter: characterAvatar, chatMetadata: chatMetadata) else {
+            return
+        }
+        guard library.selectedProfileID != target.id else { return }
+        await applyConnectionProfile(target)
+    }
+
+    public var summarizeSettings: SummarizeSettings { SummarizeSettings(settings: settings) }
+    public var vectorSettings: VectorSettings { VectorSettings.load(from: settings) }
+    public var quickReplyLibrary: QuickReplyLibrary { QuickReplyLibrary(settings: settings) }
+
+    public func updateQuickReplyLibrary(_ change: (inout QuickReplyLibrary) -> Void) {
+        updateSettings { root in
+            var library = QuickReplyLibrary(settings: root)
+            change(&library)
+            root = library.settings
+        }
+    }
+
+    public func loadQuickReplySets() async -> [String: QuickReplySet] {
+        guard let store else { return [:] }
+        return await Task.detached(priority: .userInitiated) {
+            QuickReplyLibrary.loadSetsDictionary(from: store)
+        }.value
+    }
+
+    public func consumeStartupQuickRepliesFlag() -> Bool {
+        guard !didRunStartupQuickReplies else { return false }
+        didRunStartupQuickReplies = true
+        return true
+    }
+
+    public func requestSelectCharacter(avatar: String) {
+        requestedCharacterAvatar = avatar
+    }
+
+    public func clearRequestedCharacterSelection() {
+        requestedCharacterAvatar = nil
+    }
+
+    public func resolvedEmbeddingCredentials(for vectorSettings: VectorSettings) -> (baseURL: URL?, apiKey: String?) {
+        guard vectorSettings.isOpenAISource else { return (nil, nil) }
+        let trimmedOverride = vectorSettings.endpointURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        let customBase = URL(string: chatSettings.customURL.trimmingCharacters(in: .whitespacesAndNewlines))
+        let baseURL = URL(string: trimmedOverride)
+            ?? (provider == .custom ? provider.wire(settings: chatSettings, sessionID: "")?.baseURL : nil)
+            ?? customBase
+            ?? URL(string: "https://api.openai.com/v1")
+
+        let customKey = apiKey(for: .custom)
+        let key = customKey.isEmpty ? apiKey(for: provider) : customKey
+        return (baseURL, key)
+    }
+
+    /// Edits `settings.json` and schedules a save.
+    public func updateSettings(_ change: (inout JSONObject) -> Void) {
+        var copy = settings
+        change(&copy)
+        guard copy != settings else { return }
+        settings = copy
+        scheduleSettingsSave()
+        refreshActivePresetIfNeeded()
     }
 
     /// Edits `oai_settings` and saves settings.json shortly after.
@@ -125,6 +274,7 @@ public final class AppModel {
         change(&raw)
         settings["oai_settings"] = .object(raw)
         scheduleSettingsSave()
+        refreshActivePresetIfNeeded()
     }
 
     /// Edits `power_user`.
@@ -133,6 +283,42 @@ public final class AppModel {
         change(&raw)
         settings["power_user"] = .object(raw)
         scheduleSettingsSave()
+    }
+
+    /// Edits `world_info_settings`.
+    public func updateWorldInfoSettings(_ change: (inout JSONObject) -> Void) {
+        updateSettings { root in
+            var raw = root["world_info_settings"]?.objectValue ?? JSONObject()
+            change(&raw)
+            root["world_info_settings"] = .object(raw)
+        }
+    }
+
+    /// Edits `extension_settings`.
+    public func updateExtensionSettings(_ change: (inout JSONObject) -> Void) {
+        updateSettings { root in
+            var raw = root["extension_settings"]?.objectValue ?? JSONObject()
+            change(&raw)
+            root["extension_settings"] = .object(raw)
+        }
+    }
+
+    private func refreshActivePresetIfNeeded() {
+        let target = activePresetName
+        guard target != activePresetNameLoaded else { return }
+        activePresetNameLoaded = target
+        presetLoadTask?.cancel()
+        guard let store, !target.isEmpty else {
+            activePreset = nil
+            return
+        }
+        presetLoadTask = Task { [weak self] in
+            let loaded = await Task.detached(priority: .utility) {
+                try? PresetLibrary.loadPreset(named: target, from: store)
+            }.value
+            guard !Task.isCancelled, let self, self.activePresetName == target else { return }
+            self.activePreset = loaded
+        }
     }
 
     public func setUserName(_ name: String) {
@@ -253,6 +439,64 @@ public final class AppModel {
         try await persistSettings()
     }
 
+    public func duplicatePersona(_ avatar: String) async throws -> Persona {
+        guard let store, !isWritingPersona else { throw CharacterLibraryError.unavailable }
+        guard let source = personaLibrary.personas.first(where: { $0.avatar == avatar }) else {
+            throw DataStoreError.notFound(avatar)
+        }
+        isWritingPersona = true
+        defer { isWritingPersona = false }
+        let newAvatar = PersonaLibrary.uniqueAvatarName(for: source.name, existing: personaAvatars)
+        var library = personaLibrary
+        guard let duplicated = library.duplicate(avatar: avatar, newAvatar: newAvatar) else {
+            throw DataStoreError.invalidFile(avatar)
+        }
+        try await Task.detached(priority: .userInitiated) {
+            try store.duplicatePersonaAvatar(from: avatar, to: newAvatar)
+        }.value
+        personaAvatars.append(newAvatar)
+        personaAvatars.sort()
+        apply(library)
+        try await persistSettings()
+        return duplicated
+    }
+
+    public func exportPersonasData() -> Data {
+        personaLibrary.exportBundleData()
+    }
+
+    public func importPersonas(from url: URL) async throws -> PersonaImportResult {
+        guard let store, !isWritingPersona else { throw CharacterLibraryError.unavailable }
+        isWritingPersona = true
+        defer { isWritingPersona = false }
+        let data = try await Task.detached(priority: .userInitiated) { () -> Data in
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            return try Data(contentsOf: url)
+        }.value
+        var library = personaLibrary
+        let result = try library.importBundleData(data)
+        let existing = Set(personaAvatars)
+        let missing = result.importedAvatars.filter { !existing.contains($0) }
+        let writtenAvatars = try await Task.detached(priority: .userInitiated) { () -> [String] in
+            let onDisk = Set(store.personaAvatarNames())
+            let toCreate = missing.filter { !onDisk.contains($0) }
+            if !toCreate.isEmpty {
+                guard let defaultPNG = AppDataBootstrap.defaultPersonaPNG() else {
+                    throw CharacterLibraryError.missingAvatar
+                }
+                for avatar in toCreate {
+                    try store.savePersonaAvatar(defaultPNG, named: avatar, overwrite: false)
+                }
+            }
+            return store.personaAvatarNames()
+        }.value
+        personaAvatars = writtenAvatars
+        apply(library)
+        try await persistSettings()
+        return result
+    }
+
     // MARK: Keys and models
 
     public func apiKey(for provider: Provider) -> String {
@@ -283,10 +527,49 @@ public final class AppModel {
         }
     }
 
-    // MARK: Characters
+    // MARK: Characters & Groups
 
     public func avatarURL(for character: TavernCharacter) -> URL? {
         store?.directories.characters.appendingPathComponent(character.avatar)
+    }
+
+    public func avatarURL(forAvatar avatar: String) -> URL? {
+        guard !avatar.isEmpty, avatar == STFormat.sanitizeFileName(avatar) else { return nil }
+        return store?.directories.characters.appendingPathComponent(avatar)
+    }
+
+    public func reloadGroups() async {
+        guard let store else { return }
+        let loaded = await Task.detached(priority: .utility) {
+            store.loadGroups()
+        }.value
+        groups = loaded
+    }
+
+    public func upsertGroupInMemory(_ group: TavernGroup) {
+        if let index = groups.firstIndex(where: { $0.id == group.id }) {
+            groups[index] = group
+        } else {
+            groups.insert(group, at: 0)
+        }
+    }
+
+    public func saveGroup(_ group: TavernGroup) async throws -> TavernGroup {
+        guard let store else { throw CharacterLibraryError.unavailable }
+        let saved = try await Task.detached(priority: .userInitiated) {
+            try store.saveGroup(group)
+        }.value
+        upsertGroupInMemory(saved)
+        return saved
+    }
+
+    public func deleteGroup(_ group: TavernGroup, deleteChats: Bool) async throws {
+        guard let store else { throw CharacterLibraryError.unavailable }
+        let id = group.id
+        try await Task.detached(priority: .userInitiated) {
+            try store.deleteGroup(id: id, deleteChats: deleteChats)
+        }.value
+        groups.removeAll { $0.id == id }
     }
 
     /// The library serializes card writes; image conversion and disk access stay
@@ -307,6 +590,13 @@ public final class AppModel {
             avatarRevisions[saved.avatar, default: 0] += 1
         }
         upsert([saved])
+        if character == nil || form["tags"]?.stringValue != nil {
+            updateSettings { settings in
+                var tags = TagLibrary(settings: settings)
+                _ = tags.syncCardTags(for: saved, createMissing: true, replaceExisting: character != nil)
+                settings = tags.settings
+            }
+        }
         return saved
     }
 
@@ -333,7 +623,74 @@ public final class AppModel {
             return (imported, failures)
         }.value
         upsert(result.0)
+        if !result.0.isEmpty {
+            updateSettings { settings in
+                var tags = TagLibrary(settings: settings)
+                tags.syncAllCharacters(result.0, createMissing: true)
+                settings = tags.settings
+            }
+        }
         if !result.1.isEmpty { errorMessage = result.1.joined(separator: "\n") }
+    }
+
+    public func exportCharacterPNG(_ character: TavernCharacter) async throws -> Data {
+        guard let store else { throw CharacterLibraryError.unavailable }
+        let avatar = character.avatar
+        return try await Task.detached(priority: .userInitiated) {
+            try store.exportCharacterPNG(avatar: avatar)
+        }.value
+    }
+
+    public func exportCharacterJSON(_ character: TavernCharacter) async throws -> Data {
+        guard let store else { throw CharacterLibraryError.unavailable }
+        let avatar = character.avatar
+        return try await Task.detached(priority: .userInitiated) {
+            try store.exportCharacterJSON(avatar: avatar)
+        }.value
+    }
+
+    public func duplicateCharacter(_ character: TavernCharacter) async throws -> TavernCharacter {
+        guard let store, !isWritingCharacter else { throw CharacterLibraryError.unavailable }
+        isWritingCharacter = true
+        defer { isWritingCharacter = false }
+        let avatar = character.avatar
+        let duplicated = try await Task.detached(priority: .userInitiated) {
+            try store.duplicateCharacter(avatar: avatar)
+        }.value
+        upsert([duplicated])
+        updateSettings { settings in
+            var tags = TagLibrary(settings: settings)
+            tags.copyTags(from: avatar, to: duplicated.avatar)
+            settings = tags.settings
+        }
+        return duplicated
+    }
+
+    public func deleteCharacter(_ character: TavernCharacter, deleteChats: Bool) async throws {
+        guard let store, !isWritingCharacter else { throw CharacterLibraryError.unavailable }
+        isWritingCharacter = true
+        defer { isWritingCharacter = false }
+        let avatar = character.avatar
+        try await Task.detached(priority: .userInitiated) {
+            try store.deleteCharacter(avatar: avatar, deleteChats: deleteChats)
+        }.value
+        characters.removeAll { $0.avatar == avatar }
+        avatarRevisions.removeValue(forKey: avatar)
+        updateSettings { settings in
+            var tags = TagLibrary(settings: settings)
+            tags.removeAvatar(avatar)
+            settings = tags.settings
+            RegexLibrary.setCharacterScriptsAllowed(false, for: avatar, in: &settings)
+            var profiles = ConnectionProfileLibrary(settings: settings)
+            profiles.setProfileID(nil, forCharacter: avatar)
+            settings = profiles.settings
+            var quickReplies = QuickReplyLibrary(settings: settings)
+            var configs = quickReplies.characterConfigs
+            if configs.removeValue(forKey: avatar) != nil {
+                quickReplies.characterConfigs = configs
+                settings = quickReplies.settings
+            }
+        }
     }
 
     private func upsert(_ imported: [TavernCharacter]) {

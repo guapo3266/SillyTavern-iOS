@@ -8,21 +8,21 @@ Es un proyecto de uso personal. SillyTavern es AGPL-3.0 y este port es obra deri
 
 El estado detallado, el último build verificado y el siguiente paso están en [`HANDOFF.md`](HANDOFF.md). Las reglas para cualquier agente que trabaje aquí, en [`AGENTS.md`](../AGENTS.md).
 
-La lógica de las fases 1 a 3 está en `STCore` y testeada contra el código de SillyTavern. La interfaz real (`STUI`) sustituye al chat de prueba de la fase 0. La IPA #14 abrió chat y ajustes en iPhone; #15 pasó las pruebas de selector y envío en simulador. Falta repetir el envío en iPhone con #15.
+La lógica de las fases 1 a 3 está en `STCore` y probada en `#15`. La interfaz real (`STUI`) sustituye al chat de prueba de la fase 0. La IPA #14 abrió chat y ajustes en iPhone y #15 pasó las pruebas de selector y envío en simulador. Todo el código de F4 (presets, World Info, Regex, temas/fondos, tags, exportar/duplicar/borrar) y de F5–F8 quedó escrito e integrado sobre esa base, pendiente de compilación en Codemagic, ejecución de tests de `STCore` y pruebas en iPhone.
 
 En Codemagic, `xcode: latest` resuelve hoy a Xcode 26.6, así que la app se compila con el SDK de iOS 26. Las APIs nuevas de iOS 27 necesitarán fijar una imagen de Xcode más reciente cuando esté disponible allí.
 
 | Fase | Contenido | Estado |
 |---|---|---|
 | F0 | Estructura, CI, esqueleto con streaming | Compila y pasa tests; la app abre en iPhone |
-| F1 | Datos: tarjetas PNG, chats JSONL, `settings.json`, llavero, backup | Hecho (85 tests contra fixtures de ST); backup zip pendiente |
+| F1 | Datos: tarjetas PNG, chats JSONL, `settings.json`, llavero, backup | Hecho (85 tests contra fixtures de ST); backup/restauración ZIP añadidos en F5, sin compilar aún |
 | F2 | Motor de prompt: macros, regex, World Info, Prompt Manager, tokenizadores | Hecho: 116 tests en verde. Macros (275 casos de ST), regex (47), World Info (21 escenarios), ensamblado del prompt (21) y post-procesado (48), todos comparados con el código de ST; tokenizadores BPE (cl100k, Llama 3, formato de Hugging Face) y razonamiento |
 | F3 | Backends (DeepSeek, OpenCode Go, OpenAI compatible) y ciclo de generación | #15: 144 tests de núcleo y seis de interfaz en simulador; generación real pendiente en iPhone |
-| F4 | Interfaz completa | En curso: chat y ajustes abren en iPhone; personajes y personas compilan; cambio a OpenAI verificado en simulador. Siguiente bloque: Prompt Manager/presets |
-| F5 | Grupos, adjuntos, Connection Manager, gestión de chats | Pendiente |
-| F6 | STscript y Quick Replies | Pendiente |
-| F7 | Vectores, Data Bank y Summarize | Pendiente |
-| F8 | Rendimiento y pulido | Pendiente |
+| F4 | Interfaz completa | Escrito sin compilar aún en Codemagic (personajes, personas y OpenAI compilaron en #15; añadidos presets/Prompt Manager, World Info, Regex, temas/fondos, Markdown completo, tags y exportar/duplicar/borrar tarjetas y personas) |
+| F5 | Grupos, adjuntos, Connection Manager, gestión de chats | Escrito sin compilar aún en Codemagic (Connection Manager, grupos y turnos, adjuntos, ramas, búsqueda/exportación de chats y backup ZIP) |
+| F6 | STscript y Quick Replies | Escrito sin compilar aún en Codemagic (`STScriptEngine`, `QuickReplyLibrary`, `QuickRepliesScreen`, `QuickReplyBar`, comandos `/...` y eventos automáticos) |
+| F7 | Vectores, Data Bank y Summarize | Escrito sin compilar aún en Codemagic (`SummarizeLibrary`, `SummarizeSheet`, `VectorAndDataBankLibrary`, `EmbeddingClient`, `DataBankScreen` y RAG en generación) |
+| F8 | Rendimiento y pulido | Escrito sin compilar aún en Codemagic (`PromptInspector`, `PromptInspectorSheet` y caché de imágenes/fondos `ImageIO`) |
 
 ## Estructura
 

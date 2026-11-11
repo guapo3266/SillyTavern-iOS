@@ -1,5 +1,23 @@
 import STCore
 import SwiftUI
+import UniformTypeIdentifiers
+
+struct PersonasBundleDocument: FileDocument, Sendable {
+    static let readableContentTypes: [UTType] = [.json]
+    let data: Data
+
+    init(data: Data = Data()) {
+        self.data = data
+    }
+
+    init(configuration: ReadConfiguration) throws {
+        data = configuration.file.regularFileContents ?? Data()
+    }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: data)
+    }
+}
 
 struct PersonasScreen: View {
     let app: AppModel
@@ -8,6 +26,9 @@ struct PersonasScreen: View {
     @State private var search = ""
     @State private var editor: PersonaEditorTarget?
     @State private var deleting: Persona?
+    @State private var showsImporter = false
+    @State private var showsExporter = false
+    @State private var exportDocument: PersonasBundleDocument?
     @State private var errorMessage: String?
 
     private var personas: [Persona] {
@@ -53,6 +74,16 @@ struct PersonasScreen: View {
                 Menu {
                     Toggle("Fijar al elegir", isOn: powerFlag("persona_auto_lock"))
                     Toggle("Varias personas por personaje", isOn: powerFlag("persona_allow_multi_connections"))
+                    Divider()
+                    Button("Importar", systemImage: "square.and.arrow.down") {
+                        showsImporter = true
+                    }
+                    .disabled(app.isWritingPersona)
+                    Button("Exportar", systemImage: "square.and.arrow.up") {
+                        exportDocument = PersonasBundleDocument(data: app.exportPersonasData())
+                        showsExporter = true
+                    }
+                    .disabled(app.personas.isEmpty || app.isWritingPersona)
                 } label: { Image(systemName: "ellipsis.circle") }
                 .accessibilityLabel(Text("Opciones de personas"))
             }
@@ -91,6 +122,35 @@ struct PersonasScreen: View {
             }
             Button("Cancelar", role: .cancel) { deleting = nil }
         }
+        .fileImporter(isPresented: $showsImporter, allowedContentTypes: [.json], allowsMultipleSelection: false) { result in
+            switch result {
+            case .success(let urls):
+                guard let url = urls.first else { return }
+                Task {
+                    do {
+                        _ = try await app.importPersonas(from: url)
+                        chat?.refreshPersonaDisplay()
+                    } catch {
+                        errorMessage = error.localizedDescription
+                    }
+                }
+            case .failure(let error):
+                if (error as NSError).code != NSUserCancelledError {
+                    errorMessage = error.localizedDescription
+                }
+            }
+        }
+        .fileExporter(
+            isPresented: $showsExporter,
+            document: exportDocument,
+            contentType: .json,
+            defaultFilename: "personas"
+        ) { result in
+            if case .failure(let error) = result, (error as NSError).code != NSUserCancelledError {
+                errorMessage = error.localizedDescription
+            }
+            exportDocument = nil
+        }
         .alert("Error", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(errorMessage ?? "") }
@@ -119,6 +179,8 @@ struct PersonasScreen: View {
 
     @ViewBuilder private func actions(_ persona: Persona) -> some View {
         Button("Editar", systemImage: "pencil") { editor = PersonaEditorTarget(persona: persona) }
+        Button("Duplicar", systemImage: "plus.square.on.square") { duplicate(persona) }
+            .disabled(chat?.isGenerating == true || app.isWritingPersona)
         Button(app.personaLibrary.defaultAvatar == persona.avatar ? "Quitar predeterminada" : "Predeterminada", systemImage: "star") {
             app.toggleDefaultPersona(persona.avatar)
         }
@@ -134,6 +196,17 @@ struct PersonasScreen: View {
             }
         }
         Button("Borrar", systemImage: "trash", role: .destructive) { deleting = persona }
+    }
+
+    private func duplicate(_ persona: Persona) {
+        Task {
+            do {
+                _ = try await app.duplicatePersona(persona.avatar)
+                chat?.refreshPersonaDisplay()
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
     }
 
     private func powerFlag(_ key: String) -> Binding<Bool> {

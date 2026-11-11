@@ -6,9 +6,9 @@ Esta rama (`ios-native`) es el port nativo de SillyTavern a iOS. Todo el trabajo
 
 Actualiza estas líneas junto con `ios/HANDOFF.md` al terminar cada sesión.
 
-- **Fase:** F3 parte 2 y F4 personajes/personas compilan. La selección de OpenAI y el envío se verificaron en simulador con respuestas controladas; falta el reintento en iPhone.
-- **Último build verificado:** `8725785ed`, Codemagic #15 (`6af396f46f37641a001789fb`), con archive e IPA correctos. En ese build, antes de quitar los tests de Codemagic, pasaron 144 tests de STCore y seis de interfaz.
-- **Pendiente al retomar:** instalar `SillyTavern-envio-8725785ed.ipa` y repetir el envío en iPhone. Si se vuelve a cerrar, obtener el informe `.ips`. Siguiente bloque de F4: Prompt Manager y presets.
+- **Fase:** F4–F8 escritos e integrados (sin compilar todavía en Codemagic ni probar en dispositivo; auditoría estática en curso sin toolchain Swift local).
+- **Último build verificado:** `8725785ed`, Codemagic #15 (`6af396f46f37641a001789fb`), con archive e IPA correctos (anterior a los cambios F4–F8). En ese build, antes de quitar los tests de Codemagic, pasaron 144 tests de STCore y seis de interfaz.
+- **Pendiente al retomar:** lanzar el workflow «iOS (IPA sin firmar)» en Codemagic para verificar compilación y empaquetar IPA tras F4–F8, ejecutar `swift test` donde haya toolchain Swift y probar en iPhone la generación real y los nuevos flujos F4–F8.
 - **Actualizado:** 2026-11-10.
 
 ## Obligatorio en cada sesión

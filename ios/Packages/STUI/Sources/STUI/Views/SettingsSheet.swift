@@ -99,8 +99,38 @@ struct SettingsSheet: View {
 
                 Section {
                     NavigationLink {
+                        ConnectionProfilesScreen(app: app, chat: chat)
+                    } label: { Label("Perfiles de conexión", systemImage: "point.3.connected.trianglepath.dotted") }
+                    NavigationLink {
+                        PresetsScreen(app: app)
+                    } label: { Label("Presets y prompts", systemImage: "slider.horizontal.3") }
+                    NavigationLink {
+                        WorldInfoScreen(app: app, chat: chat)
+                    } label: { Label("World Info", systemImage: "book.closed") }
+                    NavigationLink {
+                        RegexScriptsScreen(app: app, chat: chat)
+                    } label: { Label("Regex", systemImage: "text.magnifyingglass") }
+                    NavigationLink {
+                        QuickRepliesScreen(app: app, chat: chat)
+                    } label: { Label("Respuestas rápidas", systemImage: "bolt") }
+                    NavigationLink {
+                        SummarizeSheet(app: app, chat: chat)
+                    } label: { Label("Resumen", systemImage: "text.quote") }
+                    NavigationLink {
+                        DataBankScreen(app: app, chat: chat)
+                    } label: { Label("Data Bank y vectores", systemImage: "books.vertical") }
+                    NavigationLink {
+                        ThemesAndBackgroundsSheet(app: app, chat: chat)
+                    } label: { Label("Apariencia", systemImage: "paintbrush") }
+                }
+
+                Section {
+                    NavigationLink {
                         PersonasScreen(app: app, chat: chat)
                     } label: { Label("Personas", systemImage: "person.crop.circle") }
+                    NavigationLink {
+                        BackupSheet(app: app, chat: chat)
+                    } label: { Label("Copias de seguridad", systemImage: "archivebox") }
                 }
             }
             .toolbar {
@@ -112,6 +142,7 @@ struct SettingsSheet: View {
                 }
             }
             .onAppear { key = app.apiKey(for: app.provider) }
+            .onChange(of: app.provider) { _, provider in key = app.apiKey(for: provider) }
             .onDisappear { app.setAPIKey(key, for: app.provider) }
         }
     }

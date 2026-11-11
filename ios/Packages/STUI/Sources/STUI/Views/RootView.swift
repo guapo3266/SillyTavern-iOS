@@ -1,68 +1,164 @@
 import Foundation
 import STCore
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
 
-/// The app: characters beside (or before) the open chat.
+private enum SidebarMode: Hashable {
+    case characters
+    case groups
+}
+
+/// The app: characters or groups beside (or before) the open chat.
 public struct RootView: View {
     @State private var app: AppModel
+    @State private var sidebarMode: SidebarMode = .characters
     @State private var selection: String?
     @State private var current: ChatModel?
     @State private var chats: [String: ChatModel] = [:]
+    @State private var groupChats: [String: ChatModel] = [:]
     @State private var compactColumn = NavigationSplitViewColumn.sidebar
     @State private var showsSettings = false
     @State private var showsPersonas = false
     @Environment(\.scenePhase) private var scenePhase
     @State private var editor: CharacterEditorTarget?
+    @State private var tagTarget: TagManagerTarget?
     @State private var showsImporter = false
+    @State private var showsExporter = false
+    @State private var exportTarget: CharacterExportTarget?
+    @State private var deletingCharacter: TavernCharacter?
+    @State private var selectedTagIDs: Set<String> = []
+    @State private var favoritesOnly = false
     @State private var search = ""
 
     public init() { _app = State(initialValue: AppModel()) }
     public init(app: AppModel) { _app = State(initialValue: app) }
 
     public var body: some View {
+        let filterTags = app.tagLibrary.filterTags(for: app.characters)
+
         NavigationSplitView(preferredCompactColumn: $compactColumn) {
-            CharacterGrid(app: app, selected: selection, search: search, isGenerating: { chats[$0]?.isGenerating == true }, onEdit: {
-                editor = CharacterEditorTarget(character: $0)
-            }) { avatar in
-                selection = avatar
-                open(avatar)
-            }
-                .searchable(text: $search)
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button { showsPersonas = true } label: { Image(systemName: "person.crop.circle") }
-                            .accessibilityLabel(Text("Personas"))
-                            .disabled(!app.isReady)
+            Group {
+                switch sidebarMode {
+                case .characters:
+                    CharacterGrid(
+                        app: app,
+                        selected: selection,
+                        search: search,
+                        selectedTagIDs: $selectedTagIDs,
+                        favoritesOnly: $favoritesOnly,
+                        isGenerating: { chats[$0]?.isGenerating == true },
+                        onEdit: { editor = CharacterEditorTarget(character: $0) },
+                        onTags: { tagTarget = TagManagerTarget(character: $0) },
+                        onDuplicate: { duplicateCharacter($0) },
+                        onExportPNG: { exportCharacter($0, as: .png) },
+                        onExportJSON: { exportCharacter($0, as: .json) },
+                        onDelete: { deletingCharacter = $0 }
+                    ) { avatar in
+                        selection = avatar
+                        open(avatar)
                     }
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Menu {
-                            Button("Nuevo personaje", systemImage: "person.crop.rectangle.badge.plus") {
-                                editor = CharacterEditorTarget(character: nil)
+                    .navigationTitle("Personajes")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .searchable(text: $search)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarLeading) {
+                            Menu {
+                                Toggle("Favoritos", systemImage: "star", isOn: $favoritesOnly)
+                                if !filterTags.isEmpty {
+                                    Section("Etiquetas") {
+                                        ForEach(filterTags) { tag in
+                                            Button {
+                                                if selectedTagIDs.contains(tag.id) {
+                                                    selectedTagIDs.remove(tag.id)
+                                                } else {
+                                                    selectedTagIDs.insert(tag.id)
+                                                }
+                                            } label: {
+                                                if selectedTagIDs.contains(tag.id) {
+                                                    Label(tag.name, systemImage: "checkmark")
+                                                } else {
+                                                    Text(tag.name)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                if favoritesOnly || !selectedTagIDs.isEmpty {
+                                    Button("Limpiar filtros", systemImage: "xmark.circle") {
+                                        favoritesOnly = false
+                                        selectedTagIDs.removeAll()
+                                    }
+                                }
+                                Divider()
+                                Button("Gestionar etiquetas", systemImage: "tag") {
+                                    tagTarget = TagManagerTarget(character: nil)
+                                }
+                            } label: {
+                                let active = favoritesOnly || !selectedTagIDs.isEmpty
+                                Image(systemName: active ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
                             }
-                            Button("Importar", systemImage: "square.and.arrow.down") { showsImporter = true }
-                        } label: {
-                            if app.isWritingCharacter { ProgressView() } else { Image(systemName: "plus") }
+                            .accessibilityLabel(Text("Filtrar"))
+                            .disabled(!app.isReady)
                         }
-                        .accessibilityLabel(Text("Añadir personaje"))
-                        .disabled(!app.isReady || app.isWritingCharacter)
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button { showsPersonas = true } label: { Image(systemName: "person.crop.circle") }
+                                .accessibilityLabel(Text("Personas"))
+                                .disabled(!app.isReady)
+                        }
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Menu {
+                                Button("Nuevo personaje", systemImage: "person.crop.rectangle.badge.plus") {
+                                    editor = CharacterEditorTarget(character: nil)
+                                }
+                                Button("Importar", systemImage: "square.and.arrow.down") { showsImporter = true }
+                            } label: {
+                                if app.isWritingCharacter { ProgressView() } else { Image(systemName: "plus") }
+                            }
+                            .accessibilityLabel(Text("Añadir personaje"))
+                            .disabled(!app.isReady || app.isWritingCharacter)
+                        }
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button { showsSettings = true } label: { Image(systemName: "gearshape") }
+                                .accessibilityLabel(Text("Ajustes"))
+                        }
                     }
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button { showsSettings = true } label: { Image(systemName: "gearshape") }
-                            .accessibilityLabel(Text("Ajustes"))
+
+                case .groups:
+                    GroupsScreen(app: app) { group in
+                        openGroup(group)
+                    }
+                    .id(app.reloadGeneration)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button { showsSettings = true } label: { Image(systemName: "gearshape") }
+                                .accessibilityLabel(Text("Ajustes"))
+                        }
                     }
                 }
-                .overlay {
-                    if !app.isReady {
-                        ProgressView()
-                    }
+            }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                Picker("", selection: $sidebarMode) {
+                    Text("Personajes").tag(SidebarMode.characters)
+                    Text("Grupos").tag(SidebarMode.groups)
                 }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .padding(.horizontal)
+                .padding(.vertical, 6)
+                .background(.bar)
+            }
+            .overlay {
+                if !app.isReady {
+                    ProgressView()
+                }
+            }
         } detail: {
             if let current {
                 NavigationStack {
                     ChatScreen(model: current)
                 }
-                .id(current.character.avatar)
+                .id(current.group.map { "group:\($0.id)" } ?? current.character.avatar)
             } else {
                 Image(systemName: "bubble.left.and.text.bubble.right")
                     .font(.system(size: 56))
@@ -75,6 +171,11 @@ public struct RootView: View {
         .sheet(isPresented: $showsPersonas) {
             NavigationStack {
                 PersonasScreen(app: app, chat: current) { showsPersonas = false }
+            }
+        }
+        .sheet(item: $tagTarget) { target in
+            NavigationStack {
+                TagManagerSheet(app: app, character: target.character)
             }
         }
         .onChange(of: scenePhase) { _, phase in
@@ -96,16 +197,150 @@ public struct RootView: View {
                 if (error as NSError).code != NSUserCancelledError { app.errorMessage = error.localizedDescription }
             }
         }
+        .fileExporter(
+            isPresented: $showsExporter,
+            document: exportTarget?.document,
+            contentType: exportTarget?.contentType ?? .json,
+            defaultFilename: exportTarget?.filename ?? "character"
+        ) { result in
+            if case .failure(let error) = result, (error as NSError).code != NSUserCancelledError {
+                app.errorMessage = error.localizedDescription
+            }
+            exportTarget = nil
+        }
+        .confirmationDialog(
+            "¿Borrar «\(deletingCharacter?.name ?? "")»?",
+            isPresented: Binding(get: { deletingCharacter != nil }, set: { if !$0 { deletingCharacter = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button("Borrar personaje y chats", role: .destructive) {
+                deleteTargetCharacter(deleteChats: true)
+            }
+            Button("Mantener chats", role: .destructive) {
+                deleteTargetCharacter(deleteChats: false)
+            }
+            Button("Cancelar", role: .cancel) { deletingCharacter = nil }
+        }
         .onChange(of: app.characters) { _, characters in
             let byAvatar = Dictionary(uniqueKeysWithValues: characters.map { ($0.avatar, $0) })
             for (avatar, model) in chats {
-                if let updated = byAvatar[avatar] { model.updateCharacter(updated) }
+                if let updated = byAvatar[avatar] {
+                    model.updateCharacter(updated)
+                } else {
+                    chats.removeValue(forKey: avatar)
+                }
             }
+            for model in groupChats.values {
+                model.invalidateDisplayCache()
+            }
+            if let active = current, !active.isGroup, byAvatar[active.character.avatar] == nil {
+                current = nil
+            }
+            if let selected = selection, !selected.hasPrefix("group:"), byAvatar[selected] == nil {
+                selection = nil
+            }
+        }
+        .onChange(of: app.groups) { _, groups in
+            let byID = Dictionary(uniqueKeysWithValues: groups.map { ($0.id, $0) })
+            for (id, model) in groupChats {
+                if let updated = byID[id] {
+                    model.updateGroup(updated)
+                } else {
+                    groupChats.removeValue(forKey: id)
+                }
+            }
+            if let activeGroupID = current?.group?.id, byID[activeGroupID] == nil {
+                current = nil
+            }
+            if let selected = selection, selected.hasPrefix("group:") {
+                let id = String(selected.dropFirst("group:".count))
+                if byID[id] == nil {
+                    selection = nil
+                }
+            }
+        }
+        .onChange(of: app.reloadGeneration) { _, _ in
+            let activeCharacterAvatar = current?.isGroup == false ? current?.character.avatar : nil
+            let activeGroupID = current?.group?.id
+            chats.removeAll()
+            groupChats.removeAll()
+            current = nil
+            if let avatar = activeCharacterAvatar, app.characters.contains(where: { $0.avatar == avatar }) {
+                selection = avatar
+                open(avatar)
+            } else if let groupID = activeGroupID, let group = app.groups.first(where: { $0.id == groupID }) {
+                openGroup(group)
+            } else {
+                selection = nil
+            }
+        }
+        .onChange(of: app.settings["tags"]) { _, _ in
+            let valid = Set(app.tagLibrary.tags.map(\.id))
+            selectedTagIDs.formIntersection(valid)
+        }
+        .onChange(of: app.requestedCharacterAvatar) { _, avatar in
+            guard let avatar, app.characters.contains(where: { $0.avatar == avatar }) else { return }
+            sidebarMode = .characters
+            selection = avatar
+            open(avatar)
+            app.clearRequestedCharacterSelection()
         }
         .alert(Text("Error"), isPresented: Binding(get: { app.errorMessage != nil }, set: { if !$0 { app.errorMessage = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(app.errorMessage ?? "")
+        }
+    }
+
+    private func duplicateCharacter(_ character: TavernCharacter) {
+        Task {
+            do {
+                _ = try await app.duplicateCharacter(character)
+            } catch {
+                app.errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func exportCharacter(_ character: TavernCharacter, as type: UTType) {
+        Task {
+            do {
+                let data = type == .png
+                    ? try await app.exportCharacterPNG(character)
+                    : try await app.exportCharacterJSON(character)
+                let stem = URL(fileURLWithPath: character.avatar).deletingPathExtension().lastPathComponent
+                let clean = STFormat.sanitizeFileName(character.name)
+                let filename = clean.isEmpty ? (stem.isEmpty ? "character" : stem) : clean
+                exportTarget = CharacterExportTarget(
+                    document: CharacterExportDocument(data: data),
+                    filename: filename,
+                    contentType: type
+                )
+                showsExporter = true
+            } catch {
+                app.errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func deleteTargetCharacter(deleteChats: Bool) {
+        guard let character = deletingCharacter else { return }
+        deletingCharacter = nil
+        let avatar = character.avatar
+        Task {
+            do {
+                try await app.deleteCharacter(character, deleteChats: deleteChats)
+                chats.removeValue(forKey: avatar)
+                if let active = current, !active.isGroup, active.character.avatar == avatar {
+                    current = nil
+                }
+                if selection == avatar {
+                    selection = nil
+                    compactColumn = .sidebar
+                }
+            } catch {
+                app.errorMessage = error.localizedDescription
+            }
         }
     }
 
@@ -124,6 +359,21 @@ public struct RootView: View {
         current?.activatePersona()
         compactColumn = .detail
     }
+
+    private func openGroup(_ group: TavernGroup) {
+        app.upsertGroupInMemory(group)
+        selection = "group:\(group.id)"
+        if let existing = groupChats[group.id] {
+            existing.updateGroup(group)
+            current = existing
+        } else {
+            let model = ChatModel(app: app, group: group)
+            groupChats[group.id] = model
+            current = model
+        }
+        current?.activatePersona()
+        compactColumn = .detail
+    }
 }
 
 private struct CharacterEditorTarget: Identifiable {
@@ -131,25 +381,71 @@ private struct CharacterEditorTarget: Identifiable {
     var id: String { character?.avatar ?? "new-character" }
 }
 
+private struct TagManagerTarget: Identifiable {
+    let character: TavernCharacter?
+    var id: String { character?.avatar ?? "all-tags" }
+}
+
+private struct CharacterExportTarget {
+    let document: CharacterExportDocument
+    let filename: String
+    let contentType: UTType
+}
+
+private struct CharacterExportDocument: FileDocument, Sendable {
+    static let readableContentTypes: [UTType] = [.png, .json]
+    let data: Data
+
+    init(data: Data = Data()) {
+        self.data = data
+    }
+
+    init(configuration: ReadConfiguration) throws {
+        data = configuration.file.regularFileContents ?? Data()
+    }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: data)
+    }
+}
+
 /// Characters as a grid of portraits.
 struct CharacterGrid: View {
     let app: AppModel
     let selected: String?
     let search: String
+    @Binding var selectedTagIDs: Set<String>
+    @Binding var favoritesOnly: Bool
     let isGenerating: (String) -> Bool
     let onEdit: (TavernCharacter) -> Void
+    let onTags: (TavernCharacter?) -> Void
+    let onDuplicate: (TavernCharacter) -> Void
+    let onExportPNG: (TavernCharacter) -> Void
+    let onExportJSON: (TavernCharacter) -> Void
+    let onDelete: (TavernCharacter) -> Void
     let onSelect: (String) -> Void
 
+    private var tagLibrary: TagLibrary { app.tagLibrary }
+    private var filterTags: [TavernTag] { tagLibrary.filterTags(for: app.characters) }
+
     private var characters: [TavernCharacter] {
+        let validIDs = Set(tagLibrary.tags.map(\.id))
+        let activeTags = selectedTagIDs.intersection(validIDs)
+        let tagged = tagLibrary.filterCharacters(app.characters, matchingTagIDs: activeTags, favoritesOnly: favoritesOnly)
         let query = search.trimmingCharacters(in: .whitespaces)
-        guard !query.isEmpty else { return app.characters }
-        return app.characters.filter { character in
-            character.name.localizedStandardContains(query) || character.tags.contains { $0.localizedStandardContains(query) }
+        guard !query.isEmpty else { return tagged }
+        return tagged.filter { character in
+            character.name.localizedStandardContains(query)
+                || character.tags.contains { $0.localizedStandardContains(query) }
+                || tagLibrary.tagNames(for: character.avatar).contains { $0.localizedStandardContains(query) }
         }
     }
 
     var body: some View {
         ScrollView {
+            if !filterTags.isEmpty || favoritesOnly || !selectedTagIDs.isEmpty {
+                filterBar
+            }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 16)], spacing: 18) {
                 ForEach(characters, id: \.avatar) { character in
                     Button {
@@ -180,15 +476,88 @@ struct CharacterGrid: View {
                     .contextMenu {
                         Button("Editar", systemImage: "pencil") { onEdit(character) }
                             .disabled(isGenerating(character.avatar) || app.isWritingCharacter)
+                        Button("Etiquetas", systemImage: "tag") { onTags(character) }
+                        Button("Duplicar", systemImage: "plus.square.on.square") { onDuplicate(character) }
+                            .disabled(app.isWritingCharacter)
+                        Divider()
+                        Button("Exportar PNG", systemImage: "photo") { onExportPNG(character) }
+                        Button("Exportar JSON", systemImage: "doc.text") { onExportJSON(character) }
+                        Divider()
+                        Button("Borrar", systemImage: "trash", role: .destructive) { onDelete(character) }
+                            .disabled(isGenerating(character.avatar) || app.isWritingCharacter)
                     }
                 }
             }
             .padding()
         }
         .overlay {
-            if app.isReady, characters.isEmpty, !search.isEmpty {
-                ContentUnavailableView.search(text: search)
+            if app.isReady, characters.isEmpty {
+                if !search.isEmpty {
+                    ContentUnavailableView.search(text: search)
+                } else if favoritesOnly || !selectedTagIDs.isEmpty {
+                    ContentUnavailableView("Sin personajes", systemImage: "tag")
+                }
             }
+        }
+    }
+
+    private var filterBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                Button {
+                    favoritesOnly.toggle()
+                } label: {
+                    Image(systemName: favoritesOnly ? "star.fill" : "star")
+                        .font(.caption.weight(.semibold))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .foregroundStyle(favoritesOnly ? Color.white : Color.primary)
+                        .background(favoritesOnly ? Color.accentColor : Color(uiColor: .secondarySystemFill), in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Favoritos"))
+
+                ForEach(filterTags) { tag in
+                    let isSelected = selectedTagIDs.contains(tag.id)
+                    Button {
+                        if isSelected {
+                            selectedTagIDs.remove(tag.id)
+                        } else {
+                            selectedTagIDs.insert(tag.id)
+                        }
+                    } label: {
+                        HStack(spacing: 5) {
+                            if let raw = tag.color, let color = ThemeColor(cssString: raw) {
+                                Circle()
+                                    .fill(Color(color))
+                                    .frame(width: 7, height: 7)
+                            }
+                            Text(tag.name)
+                                .font(.caption.weight(.medium))
+                                .lineLimit(1)
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .foregroundStyle(isSelected ? Color.white : Color.primary)
+                        .background(isSelected ? Color.accentColor : Color(uiColor: .secondarySystemFill), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                if favoritesOnly || !selectedTagIDs.isEmpty {
+                    Button {
+                        favoritesOnly = false
+                        selectedTagIDs.removeAll()
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Limpiar filtros"))
+                }
+            }
+            .padding(.horizontal)
+            .padding(.top, 8)
         }
     }
 }

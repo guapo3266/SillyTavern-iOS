@@ -40,6 +40,14 @@ public struct GenerationInput {
     public var chatCompletion: ChatCompletionSettings
     public var promptManager: PromptManagerState
     public var dryRun = false
+    public var isGroup = false
+    public var groupMembers: [(name: String, muted: Bool)]?
+    public var groupOverrides: [String: String] = [:]
+    public var groupMemberNames: [String] = []
+    public var groupDepthPrompts: [(prompt: String, depth: Int, role: String)] = []
+    public var groupCharacters: [TavernCharacter] = []
+    public var vectorChatPrompt: ExtensionPrompt?
+    public var vectorDataBankPrompt: ExtensionPrompt?
 
     public init(
         character: TavernCharacter,
@@ -122,10 +130,12 @@ public enum GenerationPlanner {
 
         macros.userName = userName
         macros.characterName = characterName
+        macros.groupMembers = input.isGroup ? input.groupMembers : nil
         macros.collapseNewlines = powerUser["collapse_newlines"].isTruthy
         var cardSource = CharacterCardSource(character: character, chatMetadata: metadata, personaDescription: persona.description)
         cardSource.preferCharacterPrompt = powerUser["prefer_character_prompt"].coalesce(true).isTruthy
         cardSource.preferCharacterJailbreak = powerUser["prefer_character_jailbreak"].coalesce(true).isTruthy
+        cardSource.groupOverrides = input.isGroup ? input.groupOverrides : [:]
         macros.cardSource = cardSource
         macros.state.chatMetadata = metadata
         let fields = macros.cardFields()
@@ -135,20 +145,33 @@ public enum GenerationPlanner {
         let bias = Self.promptBias(input: input, powerUser: powerUser, substitute: substitute)
 
         var extensions = ExtensionPrompts()
-        let depthPrompt = character.depthPrompt
-        extensions.set(
-            ExtensionPrompts.Key.depthPrompt,
-            value: fields["charDepthPrompt"],
-            position: .inChat,
-            depth: Double(depthPrompt.depth),
-            scan: noteSettings.allowWIScan,
-            role: ExtensionPromptRole(name: .string(depthPrompt.role)).rawValue
-        )
+        if input.isGroup, !input.groupDepthPrompts.isEmpty {
+            for (index, item) in input.groupDepthPrompts.enumerated() {
+                extensions.set(
+                    ExtensionPrompts.Key.depthPrompt(index: index),
+                    value: item.prompt,
+                    position: .inChat,
+                    depth: Double(item.depth),
+                    scan: noteSettings.allowWIScan,
+                    role: ExtensionPromptRole(name: .string(item.role)).rawValue
+                )
+            }
+        } else {
+            let depthPrompt = character.depthPrompt
+            extensions.set(
+                ExtensionPrompts.Key.depthPrompt,
+                value: fields["charDepthPrompt"],
+                position: .inChat,
+                depth: Double(depthPrompt.depth),
+                scan: noteSettings.allowWIScan,
+                role: ExtensionPromptRole(name: .string(depthPrompt.role)).rawValue
+            )
+        }
 
         // The greeting reacts to changes in names and settings.
         var chat = input.chat
         var firstMessageText: String?
-        if !chat.isEmpty {
+        if !input.isGroup, !chat.isEmpty {
             let substituted = macros.substitute(chat[0].text)
             if substituted != chat[0].text {
                 firstMessageText = substituted
@@ -163,7 +186,8 @@ public enum GenerationPlanner {
         for index in coreChat.indices {
             let message = coreChat[index]
             let depth = coreChat.count - index - (isContinue ? 2 : 1)
-            var text = services.regex.apply(message.text, placement: message.isUser ? .userInput : .aiOutput, isPrompt: true, depth: depth)
+            let overrideName = (input.isGroup && !message.isUser) ? message.name : nil
+            var text = services.regex.apply(message.text, placement: message.isUser ? .userInput : .aiOutput, characterOverride: overrideName, isPrompt: true, depth: depth)
             var titles: [String] = []
             let extra = message.extra
             if extra["append_title"].isTruthy, let title = extra["title"]?.stringValue, !title.isEmpty {
@@ -204,6 +228,22 @@ public enum GenerationPlanner {
         let note = AuthorsNote.floatingPrompt(metadata: metadata, chat: chat, characterFileName: characterFileName, settings: noteSettings)
         extensions.set(ExtensionPrompts.Key.authorsNote, note.prompt)
 
+        let summarizeSettings = SummarizeSettings(settings: input.settings)
+        let summaryPrompt = SummarizeLibrary.extensionPrompt(
+            metadata: metadata,
+            chat: chat,
+            settings: summarizeSettings,
+            substitute: substitute
+        )
+        extensions.set(ExtensionPrompts.Key.summary, summaryPrompt)
+
+        if let vectorChatPrompt = input.vectorChatPrompt, !vectorChatPrompt.value.isEmpty {
+            extensions.set(ExtensionPrompts.Key.vectors, vectorChatPrompt)
+        }
+        if let vectorDataBankPrompt = input.vectorDataBankPrompt, !vectorDataBankPrompt.value.isEmpty {
+            extensions.set(ExtensionPrompts.Key.vectorsDataBank, vectorDataBankPrompt)
+        }
+
         // World Info.
         let worldSettings = WorldInfoSettings(settings: input.settings)
         extensions.set(ExtensionPrompts.Key.quietPrompt, value: quietPrompt, position: .inPrompt, depth: 0, scan: true)
@@ -212,11 +252,16 @@ public enum GenerationPlanner {
         }
         let includeNames = worldSettings.includeNames
         let chatForWI = coreChat.reversed().map { includeNames ? "\($0.name): \($0.text)" : $0.text }
+        let loreCharacters = (input.isGroup && !input.groupCharacters.isEmpty) ? input.groupCharacters : [character]
         var characterWorlds: [String] = []
-        if let world = character.world, !world.isEmpty {
-            characterWorlds.append(world)
+        for member in loreCharacters {
+            if let world = member.world, !world.isEmpty, !characterWorlds.contains(world) {
+                characterWorlds.append(world)
+            }
+            for extra in worldSettings.characterLore[Self.fileName(of: member.avatar)] ?? [] where !characterWorlds.contains(extra) {
+                characterWorlds.append(extra)
+            }
         }
-        characterWorlds += worldSettings.characterLore[characterFileName] ?? []
         let chatWorld = metadata["world_info"]?.stringValue
         let entries = WorldInfoLibrary.sortedEntries(
             settings: worldSettings,
@@ -318,11 +363,17 @@ public enum GenerationPlanner {
         assemblyInput.messages = ChatHistoryFormatting.historyPrompts(
             from: coreChat,
             namesBehavior: settings.namesBehavior,
-            isGroup: false,
+            isGroup: input.isGroup,
             userName: userName,
             defaultMediaDisplay: powerUser["media_display"]?.stringValue ?? "list"
         )
-        assemblyInput.messageExamples = ChatHistoryFormatting.examplePrompts(from: examples, userName: userName, characterName: characterName)
+        assemblyInput.messageExamples = ChatHistoryFormatting.examplePrompts(
+            from: examples,
+            userName: userName,
+            characterName: characterName,
+            groupMemberNames: input.isGroup ? input.groupMemberNames : [],
+            isGroup: input.isGroup
+        )
         var cyclePrompt = isContinue ? (coreChat.last?.text ?? "") : ""
         var continueMessage = cyclePrompt
         // "Coping mechanism for OAI spacing": a continued message gets the postfix.
@@ -339,6 +390,7 @@ public enum GenerationPlanner {
         ) { text, original, dynamic in
             macros.substitute(text, original: original, dynamicMacros: dynamic)
         }
+        environment.isGroup = input.isGroup
         environment.personaDescription = persona.description
         environment.personaDescriptionPosition = persona.position
         environment.pinExamples = powerUser["pin_examples"].isTruthy

@@ -1,11 +1,58 @@
+import STCore
 import SwiftUI
+import UIKit
+
+public extension Color {
+    init(_ themeColor: ThemeColor) {
+        self.init(
+            .sRGB,
+            red: themeColor.red,
+            green: themeColor.green,
+            blue: themeColor.blue,
+            opacity: themeColor.alpha
+        )
+    }
+}
+
+public extension ThemeColor {
+    init(_ color: Color) {
+        let uiColor = UIColor(color)
+        var r: CGFloat = 0
+        var g: CGFloat = 0
+        var b: CGFloat = 0
+        var a: CGFloat = 1
+        if let srgb = CGColorSpace(name: CGColorSpace.sRGB),
+           let converted = uiColor.cgColor.converted(to: srgb, intent: .defaultIntent, options: nil),
+           let components = converted.components {
+            if components.count >= 4 {
+                r = components[0]
+                g = components[1]
+                b = components[2]
+                a = components[3]
+            } else if components.count >= 2 {
+                r = components[0]
+                g = components[0]
+                b = components[0]
+                a = components[1]
+            }
+        } else {
+            _ = uiColor.getRed(&r, green: &g, blue: &b, alpha: &a)
+        }
+        self.init(red: Double(r), green: Double(g), blue: Double(b), alpha: Double(a))
+    }
+}
 
 /// Message text as styled text: inline Markdown, muted *narration* and
 /// highlighted "dialogue", like SillyTavern's default theme.
-enum MessageStyle {
+public enum MessageStyle {
     private final class Entry {
         let value: AttributedString
         init(_ value: AttributedString) { self.value = value }
+    }
+
+    private final class BlocksEntry {
+        let blocks: [MarkdownBlock]
+        init(_ blocks: [MarkdownBlock]) { self.blocks = blocks }
     }
 
     nonisolated(unsafe) private static let cache: NSCache<NSString, Entry> = {
@@ -14,10 +61,20 @@ enum MessageStyle {
         return cache
     }()
 
-    static let quoteColor = Color(red: 0.88, green: 0.54, blue: 0.14)
+    nonisolated(unsafe) private static let blockCache: NSCache<NSString, BlocksEntry> = {
+        let cache = NSCache<NSString, BlocksEntry>()
+        cache.countLimit = 400
+        return cache
+    }()
 
-    static func attributed(_ text: String) -> AttributedString {
-        let key = text as NSString
+    public static let quoteColor = Color(red: 0.88, green: 0.54, blue: 0.14)
+
+    public static func attributed(
+        _ text: String,
+        quoteColor: Color = Self.quoteColor,
+        italicColor: Color = .secondary
+    ) -> AttributedString {
+        let key = "\(quoteColor.description)|\(italicColor.description)|\(text)" as NSString
         if let entry = cache.object(forKey: key) {
             return entry.value
         }
@@ -30,7 +87,7 @@ enum MessageStyle {
 
         for run in result.runs {
             if let intent = run.inlinePresentationIntent, intent.contains(.emphasized), !intent.contains(.stronglyEmphasized) {
-                result[run.range].foregroundColor = .secondary
+                result[run.range].foregroundColor = italicColor
             }
             if let intent = run.inlinePresentationIntent, intent.contains(.code) {
                 result[run.range].font = .body.monospaced()
@@ -42,7 +99,8 @@ enum MessageStyle {
         while index < result.endIndex {
             let character = result.characters[index]
             let next = result.characters.index(after: index)
-            if character == "\"" || character == "“" || character == "”" {
+            let isInlineCode = result[index..<next].inlinePresentationIntent?.contains(.code) == true
+            if !isInlineCode, character == "\"" || character == "“" || character == "”" {
                 if let open = start {
                     result[open..<next].foregroundColor = quoteColor
                     start = nil
@@ -55,5 +113,478 @@ enum MessageStyle {
 
         cache.setObject(Entry(result), forKey: key)
         return result
+    }
+
+    static func blocks(for text: String) -> [MarkdownBlock] {
+        let key = text as NSString
+        if let entry = blockCache.object(forKey: key) {
+            return entry.blocks
+        }
+        let parsed = MarkdownBlockParser.parse(text)
+        blockCache.setObject(BlocksEntry(parsed), forKey: key)
+        return parsed
+    }
+}
+
+/// Renders a chat message with full Markdown block support (fenced code blocks,
+/// blockquotes, headings, lists, horizontal dividers) and SillyTavern theme colors.
+public struct RichMessageView: View {
+    public let text: String
+    public var quoteColor: Color
+    public var italicColor: Color
+    public var mainColor: Color?
+    public var fontScale: Double
+
+    private let themeMainColor: ThemeColor?
+    private let hasBackground: Bool
+
+    @Environment(\.colorScheme) private var colorScheme
+    @ScaledMetric(relativeTo: .body) private var baseBodySize: CGFloat = 17
+
+    public init(
+        _ text: String,
+        quoteColor: Color = MessageStyle.quoteColor,
+        italicColor: Color = .secondary,
+        mainColor: Color? = nil,
+        fontScale: Double = 1.0
+    ) {
+        self.text = text
+        self.quoteColor = quoteColor
+        self.italicColor = italicColor
+        self.mainColor = mainColor
+        self.fontScale = fontScale
+        self.themeMainColor = nil
+        self.hasBackground = false
+    }
+
+    public init(
+        _ text: String,
+        theme: ThemeSettings,
+        hasBackground: Bool = false
+    ) {
+        self.text = text
+        self.quoteColor = Color(theme.quoteTextColor)
+        self.italicColor = Color(theme.italicsTextColor)
+        self.mainColor = nil
+        self.fontScale = theme.fontScale
+        self.themeMainColor = theme.mainTextColor
+        self.hasBackground = hasBackground
+    }
+
+    private var clampedScale: CGFloat {
+        let value = fontScale.isFinite && fontScale > 0 ? fontScale : 1.0
+        return CGFloat(min(max(value, 0.6), 2.0))
+    }
+
+    private var resolvedMainColor: Color? {
+        if let mainColor { return mainColor }
+        guard let themeMainColor else { return nil }
+        // SillyTavern's built-in themes assume a dark chat backdrop; keep text legible in Light Mode without a background.
+        if colorScheme == .light, !hasBackground, themeMainColor.relativeLuminance > 0.55 {
+            return nil
+        }
+        return Color(themeMainColor)
+    }
+
+    private var bodyFont: Font {
+        abs(clampedScale - 1.0) < 0.01 ? .body : .system(size: baseBodySize * clampedScale)
+    }
+
+    private var codeFont: Font {
+        .system(size: max(11, baseBodySize * clampedScale * 0.86), design: .monospaced)
+    }
+
+    private func headingFont(level: Int) -> Font {
+        let multiplier: CGFloat = switch level {
+        case 1: 1.45
+        case 2: 1.28
+        case 3: 1.15
+        default: 1.05
+        }
+        return .system(size: baseBodySize * clampedScale * multiplier, weight: level <= 2 ? .bold : .semibold)
+    }
+
+    public var body: some View {
+        let blocks = MessageStyle.blocks(for: text)
+        if blocks.isEmpty {
+            Text("")
+                .font(bodyFont)
+        } else {
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
+                    blockView(block)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func blockView(_ block: MarkdownBlock) -> some View {
+        switch block {
+        case .paragraph(let content):
+            styledText(content)
+                .font(bodyFont)
+                .foregroundStyle(resolvedMainColor ?? Color.primary)
+                .textSelection(.enabled)
+
+        case .heading(let level, let content):
+            styledText(content)
+                .font(headingFont(level: level))
+                .foregroundStyle(resolvedMainColor ?? Color.primary)
+                .textSelection(.enabled)
+                .padding(.top, level == 1 ? 4 : 2)
+
+        case .codeBlock(let language, let code):
+            CodeBlockView(language: language, code: code, font: codeFont)
+
+        case .blockquote(let inner):
+            HStack(alignment: .top, spacing: 10) {
+                RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                    .fill(Color.secondary.opacity(0.45))
+                    .frame(width: 3)
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(Array(inner.enumerated()), id: \.offset) { _, child in
+                        blockquoteChildView(child)
+                    }
+                }
+            }
+            .padding(.vertical, 2)
+
+        case .bulletList(let items):
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        if let checked = item.isChecked {
+                            Image(systemName: checked ? "checkmark.square.fill" : "square")
+                                .font(.footnote)
+                                .foregroundStyle(checked ? Color.accentColor : Color.secondary)
+                        } else {
+                            Text("•")
+                                .font(bodyFont)
+                                .foregroundStyle(.secondary)
+                        }
+                        styledText(item.text)
+                            .font(bodyFont)
+                            .foregroundStyle(resolvedMainColor ?? Color.primary)
+                            .textSelection(.enabled)
+                    }
+                    .padding(.leading, CGFloat(min(item.indent, 4)) * 14)
+                }
+            }
+
+        case .orderedList(let items):
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(item.marker)
+                            .font(bodyFont)
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                        styledText(item.text)
+                            .font(bodyFont)
+                            .foregroundStyle(resolvedMainColor ?? Color.primary)
+                            .textSelection(.enabled)
+                    }
+                    .padding(.leading, CGFloat(min(item.indent, 4)) * 14)
+                }
+            }
+
+        case .divider:
+            Divider()
+                .padding(.vertical, 2)
+        }
+    }
+
+    @ViewBuilder
+    private func blockquoteChildView(_ child: MarkdownBlock) -> some View {
+        switch child {
+        case .paragraph(let content):
+            styledText(content)
+                .font(bodyFont)
+                .foregroundStyle(resolvedMainColor?.opacity(0.85) ?? Color.secondary)
+                .textSelection(.enabled)
+        default:
+            blockView(child)
+        }
+    }
+
+    private func styledText(_ content: String) -> Text {
+        Text(MessageStyle.attributed(content, quoteColor: quoteColor, italicColor: italicColor))
+    }
+}
+
+private struct CodeBlockView: View {
+    let language: String?
+    let code: String
+    let font: Font
+
+    @State private var copied = false
+    @State private var resetTask: Task<Void, Never>?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                if let language, !language.isEmpty {
+                    Text(language)
+                        .font(.caption.monospaced())
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 8)
+                Button {
+                    UIPasteboard.general.string = code
+                    copied = true
+                    resetTask?.cancel()
+                    resetTask = Task {
+                        try? await Task.sleep(for: .seconds(1.5))
+                        guard !Task.isCancelled else { return }
+                        copied = false
+                    }
+                } label: {
+                    Image(systemName: copied ? "checkmark" : "doc.on.doc")
+                        .font(.caption)
+                        .foregroundStyle(copied ? Color.accentColor : Color.secondary)
+                        .frame(width: 24, height: 24)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Copiar código"))
+            }
+
+            ScrollView(.horizontal, showsIndicators: true) {
+                Text(code)
+                    .font(font)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .padding(10)
+        .background(Color(uiColor: .secondarySystemBackground).opacity(0.88), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(.quaternary, lineWidth: 1)
+        )
+        .onDisappear { resetTask?.cancel() }
+    }
+}
+
+// MARK: - Block Markdown Parser
+
+enum MarkdownBlock: Equatable {
+    case paragraph(String)
+    case heading(level: Int, text: String)
+    case codeBlock(language: String?, code: String)
+    case blockquote([MarkdownBlock])
+    case bulletList([ListItem])
+    case orderedList([ListItem])
+    case divider
+
+    struct ListItem: Equatable {
+        var indent: Int
+        var marker: String
+        var text: String
+        var isChecked: Bool?
+    }
+}
+
+enum MarkdownBlockParser {
+    static func parse(_ rawText: String, depth: Int = 0) -> [MarkdownBlock] {
+        let normalized = rawText
+            .replacingOccurrences(of: "\r\n", with: "\n")
+            .replacingOccurrences(of: "\r", with: "\n")
+        let lines = normalized.components(separatedBy: "\n")
+
+        var blocks: [MarkdownBlock] = []
+        var paragraphLines: [String] = []
+        var index = 0
+
+        func flushParagraph() {
+            guard !paragraphLines.isEmpty else { return }
+            blocks.append(.paragraph(paragraphLines.joined(separator: "\n")))
+            paragraphLines.removeAll(keepingCapacity: true)
+        }
+
+        while index < lines.count {
+            let line = lines[index]
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+
+            if trimmed.isEmpty {
+                flushParagraph()
+                index += 1
+                continue
+            }
+
+            if let fence = parseFenceOpen(line) {
+                flushParagraph()
+                var codeLines: [String] = []
+                index += 1
+                while index < lines.count {
+                    if isFenceClose(lines[index], character: fence.character, minCount: fence.count) {
+                        index += 1
+                        break
+                    }
+                    codeLines.append(lines[index])
+                    index += 1
+                }
+                blocks.append(.codeBlock(language: fence.language, code: codeLines.joined(separator: "\n")))
+                continue
+            }
+
+            if isDivider(trimmed) {
+                flushParagraph()
+                blocks.append(.divider)
+                index += 1
+                continue
+            }
+
+            if let heading = parseHeading(line) {
+                flushParagraph()
+                blocks.append(.heading(level: heading.level, text: heading.text))
+                index += 1
+                continue
+            }
+
+            if isBlockquoteLine(line) {
+                flushParagraph()
+                var quoteLines: [String] = []
+                while index < lines.count, isBlockquoteLine(lines[index]) {
+                    quoteLines.append(stripBlockquotePrefix(lines[index]))
+                    index += 1
+                }
+                let innerText = quoteLines.joined(separator: "\n")
+                let innerBlocks = depth < 4 ? parse(innerText, depth: depth + 1) : [.paragraph(innerText)]
+                blocks.append(.blockquote(innerBlocks))
+                continue
+            }
+
+            if let firstBullet = parseBulletItem(line) {
+                flushParagraph()
+                var items = [firstBullet]
+                index += 1
+                while index < lines.count, let nextBullet = parseBulletItem(lines[index]) {
+                    items.append(nextBullet)
+                    index += 1
+                }
+                blocks.append(.bulletList(items))
+                continue
+            }
+
+            if let firstOrdered = parseOrderedItem(line) {
+                flushParagraph()
+                var items = [firstOrdered]
+                index += 1
+                while index < lines.count, let nextOrdered = parseOrderedItem(lines[index]) {
+                    items.append(nextOrdered)
+                    index += 1
+                }
+                blocks.append(.orderedList(items))
+                continue
+            }
+
+            paragraphLines.append(line)
+            index += 1
+        }
+
+        flushParagraph()
+        return blocks
+    }
+
+    private static func leadingSpaceCount(_ line: String) -> (spaces: Int, rest: Substring) {
+        var idx = line.startIndex
+        var count = 0
+        while idx < line.endIndex, line[idx] == " " {
+            count += 1
+            idx = line.index(after: idx)
+        }
+        return (count, line[idx...])
+    }
+
+    private static func parseFenceOpen(_ line: String) -> (character: Character, count: Int, language: String?)? {
+        let (spaces, rest) = leadingSpaceCount(line)
+        guard spaces <= 3, let first = rest.first, first == "`" || first == "~" else { return nil }
+        let fencePrefix = rest.prefix(while: { $0 == first })
+        guard fencePrefix.count >= 3 else { return nil }
+        let info = rest.dropFirst(fencePrefix.count).trimmingCharacters(in: .whitespaces)
+        if first == "`", info.contains("`") {
+            return nil
+        }
+        let lang = info.split(whereSeparator: \.isWhitespace).first.map(String.init)
+        return (first, fencePrefix.count, lang)
+    }
+
+    private static func isFenceClose(_ line: String, character: Character, minCount: Int) -> Bool {
+        let (spaces, rest) = leadingSpaceCount(line)
+        guard spaces <= 3 else { return false }
+        let fencePrefix = rest.prefix(while: { $0 == character })
+        guard fencePrefix.count >= minCount else { return false }
+        return rest.dropFirst(fencePrefix.count).trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    private static func isDivider(_ trimmed: String) -> Bool {
+        let compact = trimmed.filter { $0 != " " && $0 != "\t" }
+        guard compact.count >= 3, let first = compact.first, first == "-" || first == "*" || first == "_" else {
+            return false
+        }
+        return compact.allSatisfy { $0 == first }
+    }
+
+    private static func parseHeading(_ line: String) -> (level: Int, text: String)? {
+        let (spaces, rest) = leadingSpaceCount(line)
+        guard spaces <= 3 else { return nil }
+        let hashes = rest.prefix(while: { $0 == "#" })
+        guard (1...6).contains(hashes.count) else { return nil }
+        let afterHashes = rest.dropFirst(hashes.count)
+        guard let separator = afterHashes.first, separator == " " || separator == "\t" else { return nil }
+        var title = afterHashes.dropFirst().trimmingCharacters(in: .whitespaces)
+        // Strip optional closing `###` sequence if preceded by whitespace.
+        if title.hasSuffix("#") {
+            let trimmedEnd = title.reversed().drop(while: { $0 == "#" })
+            if let lastBeforeHashes = trimmedEnd.first, lastBeforeHashes == " " || lastBeforeHashes == "\t" {
+                title = String(trimmedEnd.reversed()).trimmingCharacters(in: .whitespaces)
+            }
+        }
+        return (hashes.count, title)
+    }
+
+    private static func isBlockquoteLine(_ line: String) -> Bool {
+        let (spaces, rest) = leadingSpaceCount(line)
+        return spaces <= 3 && rest.first == ">"
+    }
+
+    private static func stripBlockquotePrefix(_ line: String) -> String {
+        let (_, rest) = leadingSpaceCount(line)
+        guard rest.first == ">" else { return line }
+        let after = rest.dropFirst()
+        if after.first == " " {
+            return String(after.dropFirst())
+        }
+        return String(after)
+    }
+
+    private static func parseBulletItem(_ line: String) -> MarkdownBlock.ListItem? {
+        let (spaces, rest) = leadingSpaceCount(line)
+        guard let marker = rest.first, marker == "-" || marker == "*" || marker == "+" else { return nil }
+        let afterMarker = rest.dropFirst()
+        guard let space = afterMarker.first, space == " " || space == "\t" else { return nil }
+        var body = String(afterMarker.dropFirst()).trimmingCharacters(in: .whitespaces)
+        var isChecked: Bool?
+        if body.hasPrefix("[ ] ") {
+            isChecked = false
+            body = String(body.dropFirst(4))
+        } else if body.hasPrefix("[x] ") || body.hasPrefix("[X] ") {
+            isChecked = true
+            body = String(body.dropFirst(4))
+        }
+        return MarkdownBlock.ListItem(indent: spaces / 2, marker: String(marker), text: body, isChecked: isChecked)
+    }
+
+    private static func parseOrderedItem(_ line: String) -> MarkdownBlock.ListItem? {
+        let (spaces, rest) = leadingSpaceCount(line)
+        let digits = rest.prefix(while: { $0 >= "0" && $0 <= "9" })
+        guard !digits.isEmpty, digits.count <= 9 else { return nil }
+        let afterDigits = rest.dropFirst(digits.count)
+        guard let punct = afterDigits.first, punct == "." || punct == ")" else { return nil }
+        let afterPunct = afterDigits.dropFirst()
+        guard let space = afterPunct.first, space == " " || space == "\t" else { return nil }
+        let body = String(afterPunct.dropFirst()).trimmingCharacters(in: .whitespaces)
+        return MarkdownBlock.ListItem(indent: spaces / 2, marker: "\(digits)\(punct)", text: body, isChecked: nil)
     }
 }
