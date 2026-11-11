@@ -199,13 +199,10 @@ public struct GroupsScreen: View {
     }
 
     private func toggleFavorite(_ group: TavernGroup) {
-        guard let store = app.store else { return }
-        var updated = group
-        updated.isFavorite.toggle()
-        let groupToSave = updated
+        let favorite = !group.isFavorite
         Task {
             do {
-                _ = try await Task.detached { try store.saveGroup(groupToSave) }.value
+                _ = try await app.updateGroup(group) { $0.isFavorite = favorite }
                 await reloadGroups()
             } catch {
                 app.errorMessage = error.localizedDescription
@@ -436,12 +433,30 @@ public struct GroupEditorSheet: View {
         group.generationModeJoinSuffix = joinSuffix
         group.isFavorite = isFavorite
         let groupToSave = group
+        let existing = existingGroup
 
         Task {
             do {
-                let saved = try await Task.detached {
-                    try store.saveGroup(groupToSave)
-                }.value
+                let saved: TavernGroup
+                if let existing {
+                    // The editor's fields only: chats created while it was open stay.
+                    saved = try await app.updateGroup(existing) { current in
+                        current.name = groupToSave.name
+                        current.members = groupToSave.members
+                        current.disabledMembers = groupToSave.disabledMembers
+                        current.activationStrategy = groupToSave.activationStrategy
+                        current.generationMode = groupToSave.generationMode
+                        current.allowSelfResponses = groupToSave.allowSelfResponses
+                        current.autoModeDelay = groupToSave.autoModeDelay
+                        current.generationModeJoinPrefix = groupToSave.generationModeJoinPrefix
+                        current.generationModeJoinSuffix = groupToSave.generationModeJoinSuffix
+                        current.isFavorite = groupToSave.isFavorite
+                    }
+                } else {
+                    saved = try await Task.detached {
+                        try store.saveGroup(groupToSave)
+                    }.value
+                }
                 isSaving = false
                 onSave?(saved)
                 dismiss()

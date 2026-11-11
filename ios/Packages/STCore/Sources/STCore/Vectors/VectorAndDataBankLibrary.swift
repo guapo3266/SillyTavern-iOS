@@ -427,9 +427,12 @@ public struct VectorSettings: Equatable, Sendable {
         let model = obj["model"]?.stringValue
             ?? obj["openai_model"]?.stringValue
             ?? defaultModel
-        let endpointURL = obj["endpointURL"]?.stringValue
+        // SillyTavern keeps the alternate URL while it is switched off: only
+        // `use_alt_endpoint` says whether chats and documents may go there.
+        let typedEndpoint = obj["endpointURL"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 }
             ?? obj["alt_endpoint_url"]?.stringValue
             ?? ""
+        let endpointURL = obj["use_alt_endpoint"]?.boolValue == true ? typedEndpoint : ""
 
         let chunkSize = max(64, obj["chunkSize"]?.intValue ?? obj["chunk_size_db"]?.intValue ?? 1200)
         let overlap: Int
@@ -483,7 +486,10 @@ public struct VectorSettings: Equatable, Sendable {
         object["model"] = .string(model)
         object["openai_model"] = .string(model)
         object["endpointURL"] = .string(trimmedEndpoint)
-        object["alt_endpoint_url"] = .string(trimmedEndpoint)
+        // Without an endpoint the switch goes off; the URL SillyTavern kept stays.
+        if !trimmedEndpoint.isEmpty {
+            object["alt_endpoint_url"] = .string(trimmedEndpoint)
+        }
         object["use_alt_endpoint"] = .bool(!trimmedEndpoint.isEmpty)
         object["chunkSize"] = .number(Double(clampedSize))
         object["chunk_size_db"] = .number(Double(clampedSize))

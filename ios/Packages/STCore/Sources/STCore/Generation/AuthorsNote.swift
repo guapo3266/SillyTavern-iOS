@@ -39,7 +39,7 @@ public struct AuthorsNoteSettings: Sendable, Equatable {
                 name: object["name"].jsString,
                 prompt: object["prompt"].map { $0.isNull ? "" : $0.jsString } ?? "",
                 useChara: object["useChara"].isTruthy,
-                position: Int(object["position"].coalesce(0).jsNumber.finiteOr(0))
+                position: object["position"].coalesce(0).jsNumber.finiteOr(0).boundedInt ?? 0
             )
         }
     }

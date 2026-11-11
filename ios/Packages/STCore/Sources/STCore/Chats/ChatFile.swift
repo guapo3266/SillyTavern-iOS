@@ -58,8 +58,14 @@ public struct ChatMessage: Sendable, Equatable {
         set { raw["swipes"] = newValue.map { .array($0.map(JSONValue.string)) } }
     }
 
+    /// The swipe shown. Imported chats can hold anything here: a negative id
+    /// reads as none, and one past the swipe being generated (`swipes.count`)
+    /// is held there, so indexing or padding the swipes with it stays in range.
     public var swipeID: Int? {
-        get { raw["swipe_id"]?.intValue }
+        get {
+            guard let id = raw["swipe_id"]?.intValue, id >= 0 else { return nil }
+            return min(id, raw["swipes"]?.arrayValue?.count ?? 0)
+        }
         set { raw["swipe_id"] = newValue.map { .number(Double($0)) } }
     }
 

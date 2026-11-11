@@ -147,6 +147,27 @@ struct ZipBackupTests {
         #expect(try String(contentsOf: targetStore.directories.files.appendingPathComponent("note.txt"), encoding: .utf8) == "hello")
     }
 
+    @Test func replaceRefusesArchivesThatAreNotFullBackups() throws {
+        let (store, root) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: root) }
+        try store.saveSettings(["username": "LocalUser"])
+        try store.saveWorld(["entries": [:]], named: "LocalOnly")
+
+        let empty = try ZipArchive.encode([], compress: true)
+        let foreign = try ZipArchive.encode([ZipEntry(path: "photos/cat.jpg", data: Data([1, 2, 3]), modified: Date())], compress: true)
+        let noSettings = try ZipArchive.encode([ZipEntry(path: "worlds/Other.json", data: Data("{}".utf8), modified: Date())], compress: true)
+
+        #expect(throws: ZipError.notABackup) { try store.importBackupZip(empty, replaceExisting: true) }
+        #expect(throws: ZipError.notABackup) { try store.importBackupZip(foreign, replaceExisting: true) }
+        #expect(throws: ZipError.incompleteBackup) { try store.importBackupZip(noSettings, replaceExisting: true) }
+
+        // Nothing was touched.
+        #expect(try store.loadSettings()?["username"] == "LocalUser")
+        #expect(store.worldNames() == ["LocalOnly"])
+        let leftovers = try FileManager.default.contentsOfDirectory(atPath: root.path).filter { $0.hasPrefix(".re") }
+        #expect(leftovers.isEmpty)
+    }
+
     @Test func chatBackupsListLoadAndDelete() throws {
         let root = try TestSupport.temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: root) }

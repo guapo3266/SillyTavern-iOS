@@ -327,4 +327,22 @@ struct VectorAndDataBankTests {
         #expect(prompt?.role == ExtensionPromptRole.assistant.rawValue)
         #expect(prompt?.scan == true)
     }
+
+    @Test func disabledAlternateEndpointIsNotUsed() {
+        let imported: JSONObject = ["extension_settings": ["vectors": [
+            "source": "openai",
+            "alt_endpoint_url": "https://other.example/v1",
+            "use_alt_endpoint": false,
+        ]]]
+        let off = VectorSettings.load(from: imported)
+        #expect(off.endpointURL.isEmpty)
+        // Saving keeps SillyTavern's URL but leaves it switched off.
+        let saved = off.toJSON()
+        #expect(saved["alt_endpoint_url"]?.stringValue == "https://other.example/v1")
+        #expect(saved["use_alt_endpoint"]?.boolValue == false)
+
+        var on = imported
+        on.setValue(true, atPath: "extension_settings.vectors.use_alt_endpoint")
+        #expect(VectorSettings.load(from: on).endpointURL == "https://other.example/v1")
+    }
 }

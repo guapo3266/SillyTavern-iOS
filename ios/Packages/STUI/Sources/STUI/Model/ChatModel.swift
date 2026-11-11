@@ -92,6 +92,14 @@ public final class ChatModel {
     /// The message as it was before a swipe started generating, to put back if
     /// the swipe ends without text (stopped early, failed, or empty reply).
     @ObservationIgnored var pendingSwipeRestore: (index: Int, original: ChatMessage)?
+    /// The reply a regeneration removed, put back if no new one arrives.
+    @ObservationIgnored var pendingRegenerateRestore: (index: Int, original: ChatMessage)?
+    /// `preventAutoExecute` of each auto-run Quick Reply in progress (SillyTavern's
+    /// `preventAutoExecuteStack`): while the top is true, no other runs.
+    @ObservationIgnored var preventAutoExecuteStack: [Bool] = []
+    /// The running generation was started by such a Quick Reply: its own user
+    /// and reply events run none either, even after the Quick Reply returned.
+    @ObservationIgnored var generationPreventsAutoExecute = false
     @ObservationIgnored var chatWriter: ChatWriter?
     @ObservationIgnored var groupChatWriter: GroupChatWriter?
     @ObservationIgnored var saveRevision = 0
@@ -196,7 +204,7 @@ public final class ChatModel {
             let groupToPersist = resolvedGroup
             Task { [weak self] in
                 guard let self else { return }
-                _ = try? await self.app.saveGroup(groupToPersist)
+                _ = try? await self.app.updateGroup(groupToPersist) { $0.select(chat: newID) }
             }
         }
         displayMacros.state.chatMetadata = file.metadata

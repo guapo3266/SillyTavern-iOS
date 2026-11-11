@@ -19,14 +19,20 @@ public enum SillyTavernImportCategory: String, CaseIterable, Sendable, Identifia
 /// One file to import, with its path inside the data folder (`characters/Ana.png`).
 public struct SillyTavernImportItem: Sendable {
     public let path: String
-    public let data: Data
+    /// Where the file sits in the archive; it is read from there on import.
+    public let archivePath: String
     public let modified: Date
+    /// Uncompressed size in bytes.
+    public let size: Int
     public let category: SillyTavernImportCategory
 }
 
 /// What an archive holds that the app can import, found before anything is written.
 public struct SillyTavernImportPlan: Sendable {
     public var items: [SillyTavernImportItem] = []
+    /// The zip itself (mapped from disk when possible). Files stay compressed
+    /// in it until the import writes them, one at a time.
+    public var archive = Data()
     /// Entries left out on purpose: API keys, automatic backups, thumbnails,
     /// `.bak` copies, extensions and anything outside the data folder.
     public var ignored = 0
@@ -142,29 +148,28 @@ public enum SillyTavernImport {
         return accepted ? (parts.joined(separator: "/"), category) : nil
     }
 
-    /// Reads a zip and keeps what the app can import, decompressing nothing else.
+    /// Lists what the app can import from a zip. Nothing is decompressed here:
+    /// a large backup would not fit in memory, so the import reads each file
+    /// from the archive as it writes it.
     public static func plan(zip data: Data) throws -> SillyTavernImportPlan {
-        var paths: [String] = []
-        _ = try ZipArchive.decode(data) { path in
-            paths.append(path)
-            return false
-        }
+        let entries = try ZipArchive.list(data)
         var plan = SillyTavernImportPlan()
-        guard let root = dataRoot(of: paths) else {
-            plan.ignored = paths.count
+        guard let root = dataRoot(of: entries.map(\.path)) else {
+            plan.ignored = entries.count
             return plan
         }
-        let entries = try ZipArchive.decode(data) { classify($0, root: root) != nil }
+        plan.archive = data
         for entry in entries {
             guard let target = classify(entry.path, root: root) else { continue }
             plan.items.append(SillyTavernImportItem(
                 path: target.path,
-                data: entry.data,
+                archivePath: entry.path,
                 modified: entry.modified,
+                size: entry.size,
                 category: target.category
             ))
         }
-        plan.ignored = paths.count - plan.items.count
+        plan.ignored = entries.count - plan.items.count
         return plan
     }
 
@@ -213,29 +218,39 @@ extension DataStore {
     ) throws -> SillyTavernImportSummary {
         try directories.createMissing()
         var summary = SillyTavernImportSummary()
+        // Decided from the listing first: older copies are never decompressed.
+        var wanted: [String: SillyTavernImportItem] = [:]
         for item in plan.items where categories.contains(item.category) {
+            if item.category != .settings {
+                let target = directories.root.appendingPathComponent(item.path, isDirectory: false)
+                if fileExists(target) {
+                    let current = attributes(of: target).modified ?? .distantPast
+                    // Zip times have a two-second resolution.
+                    guard item.modified.timeIntervalSince(current) > 2 else {
+                        summary.unchanged += 1
+                        continue
+                    }
+                }
+            }
+            wanted[item.archivePath] = item
+        }
+        guard !wanted.isEmpty else { return summary }
+
+        try ZipArchive.forEachEntry(plan.archive, include: { wanted[$0] != nil }) { entry in
+            guard let item = wanted[entry.path] else { return }
             if item.category == .settings {
-                guard let imported = JSON.tryParse(item.data)?.objectValue else { continue }
+                guard let imported = JSON.tryParse(entry.data)?.objectValue else { return }
                 let existed = fileExists(directories.settingsFile)
                 let current = existed
                     ? (try? Data(contentsOf: directories.settingsFile)).flatMap { JSON.tryParse($0)?.objectValue }
                     : nil
                 try writePrettyJSON(SillyTavernImport.mergeSettings(imported: imported, current: current), to: directories.settingsFile)
                 if existed { summary.updated += 1 } else { summary.added += 1 }
-                continue
+                return
             }
-
             let target = directories.root.appendingPathComponent(item.path, isDirectory: false)
             let existed = fileExists(target)
-            if existed {
-                let current = attributes(of: target).modified ?? .distantPast
-                // Zip times have a two-second resolution.
-                guard item.modified.timeIntervalSince(current) > 2 else {
-                    summary.unchanged += 1
-                    continue
-                }
-            }
-            try write(item.data, to: target)
+            try write(entry.data, to: target)
             try? FileManager.default.setAttributes([.modificationDate: item.modified], ofItemAtPath: target.path)
             if existed { summary.updated += 1 } else { summary.added += 1 }
             if item.category == .characters {

@@ -56,7 +56,8 @@ struct RuntimeEnvironment {
 
         var isFirst = true
         for command in closure.commands {
-            if isAborted || isBreakSignaled {
+            // A cancelled task (the chat it ran in was closed) runs nothing more.
+            if isAborted || isBreakSignaled || Task.isCancelled {
                 break
             }
             if command.isBreak {

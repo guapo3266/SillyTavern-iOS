@@ -184,6 +184,23 @@ El usuario pegó tres hallazgos de una revisión; los tres se confirmaron en el 
 - **P2, borrador perdido:** `keepRecentChats` liberaba el chat inactivo más antiguo aunque tuviera texto escrito o adjuntos sin enviar, que solo viven en memoria. Ahora tampoco libera chats con borrador, adjuntos, un script en curso o un resumen en curso; puede haber más de cuatro abiertos mientras existan.
 - Verificado solo con el comprobador de llaves y cadenas; pendiente de compilar.
 
+## Revisión de 13 problemas (escrito, sin build)
+
+El usuario pegó 13 hallazgos de una revisión por lectura del código; se confirmaron todos.
+
+- **1. Clave enviada a otro servidor:** la clave de «OpenAI» era una sola, aunque cubre cualquier servidor compatible. Ahora cada clave tiene un hueco (`AppModel.keySlot`): el proveedor, o para la URL personalizada el servidor mismo (`api_key_custom@esquema://host:puerto`), guardado así en el llavero. Al apuntar a otro servidor no hay clave y hay que escribirla. La clave antigua (`api_key_custom`) se migra al servidor al que se estaba enviando, o a `api.openai.com` si era Go o no había URL. Ajustes guarda y carga la clave al cambiar de hueco (`onChange(of: app.keySlot)`). Los vectores remotos usan la clave del hueco de su propio servidor.
+- **2. Historial enviado a otro perfil:** el arreglo anterior volvía a leer la conexión en cada turno y un chat en espera podía tomar el perfil que había aplicado otro. Ahora cada generación usa de principio a fin la conexión (URL, modelo, clave y ajustes) con la que empezó.
+- **3. URL alternativa desactivada:** `VectorSettings.load` usaba `alt_endpoint_url` aunque `use_alt_endpoint` fuera `false`. Ahora solo la usa si está activada; al guardar se conserva la URL de SillyTavern. Test nuevo en `VectorAndDataBankTests`.
+- **4. «Reemplazar todo»:** primero comprueba todas las rutas y exige datos de la app (`ZipError.notABackup`) y `settings.json` (`ZipError.incompleteBackup`). Después escribe la copia en una carpeta aparte y solo entonces intercambia las carpetas; si algo falla, devuelve los datos anteriores. Test nuevo en `ZipBackupTests`.
+- **5. Cascada de respuestas rápidas:** se sigue la pila `preventAutoExecuteStack` de SillyTavern. Como aquí el envío no espera a la respuesta, la generación que inicia una respuesta rápida con «Evitar cascada» marca `generationPreventsAutoExecute` y sus eventos de usuario y de IA no ejecutan otras.
+- **6. «Regenerar»:** recuerda la respuesta que quita (`pendingRegenerateRestore`) y la vuelve a poner si la nueva falla o sale vacía; también si no llega a empezar ninguna. Si se detiene con texto, se queda ese texto, como en SillyTavern.
+- **7 y 8. Otro chat del mismo personaje:** el resumen solo se guarda si sigue abierto el chat donde empezó. Las acciones de STscript que cambian el chat o generan comprueban que sigue abierto el chat del script; si no, cancelan la tarea, y el ejecutor se detiene al ver la tarea cancelada.
+- **9. Grupos:** `AppModel.updateGroup` aplica cada cambio sobre el grupo tal como está en disco. Favorito, editor, silenciar, chat nuevo, abrir chat y rama cambian solo sus campos (`TavernGroup.select(chat:)`).
+- **10 y 11. Números importados:** `Double.boundedInt` (±1 000 000 000) para contexto, tokens, comportamiento de nombres, posición y profundidad de la persona y nota del autor. `swipeID` trata un valor negativo como ausente y limita el máximo a `swipes.count`. Tests nuevos en `ImportedNumberTests`.
+- **12. RAM al importar:** `ZipArchive.list` lee solo el directorio central; `forEachEntry` descomprime una entrada cada vez y lee el ZIP sin copiarlo (`withUnsafeBytes` sobre el archivo mapeado). El plan de importación ya no guarda datos, solo rutas, fechas y tamaños, y la importación descomprime cada archivo al escribirlo, saltándose los que no son más nuevos. «Restaurar copia» funciona igual.
+- **13. `/models` tardío:** solo responde la petición más reciente y si el servidor sigue siendo el mismo. Cambiar de servidor vacía la lista de modelos y el estado de conexión.
+- Verificado solo con el comprobador de llaves y cadenas y con simulaciones en Python. Pendiente de compilar. Puntos a vigilar: el `walk` con `withUnsafeBytes`, los cierres `@Sendable` de `updateGroup` y la lectura de `keysRevision` dentro de `apiKey(inSlot:)`.
+
 ## Siguiente paso
 
 1. **Compilar en Codemagic:** lanzar a mano el workflow «iOS (IPA sin firmar)» sobre `ios-native` para comprobar el glosario, la importación y el pulido visual (incluido el catálogo de assets: icono y acento). Si falla, el usuario pega el log.

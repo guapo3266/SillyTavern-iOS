@@ -26,6 +26,9 @@ extension ChatModel {
         guard !isSummarizing else { return nil }
         isSummarizing = true
         defer { isSummarizing = false }
+        // Opening another chat of this character while the summary is out
+        // swaps `file`: the result belongs to this one only.
+        let summaryChat = chatName
 
         let chatSettings = app.chatSettings
         let provider = app.provider
@@ -84,7 +87,7 @@ extension ChatModel {
             let result = try await app.client.complete(spec, source: chatSettings.source)
             let cleaned = SummarizeLibrary.cleanSummarizedResponse(result.text)
             guard !cleaned.isEmpty else { return nil }
-            if !quiet {
+            if !quiet, chatName == summaryChat {
                 var metadata = file.metadata
                 if customText == nil {
                     var messages = file.messages

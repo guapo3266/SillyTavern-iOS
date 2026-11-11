@@ -15,9 +15,9 @@ public struct PersonaSettings: Sendable, Equatable {
     public init(settings: JSONObject) {
         let source = settings["power_user"]?.objectValue ?? JSONObject()
         description = source["persona_description"].map { $0.isNull ? "" : $0.jsString } ?? ""
-        position = Int(source["persona_description_position"].coalesce(0).jsNumber.finiteOr(0))
-        depth = Int(source["persona_description_depth"].coalesce(2).jsNumber.finiteOr(2))
-        role = Int(source["persona_description_role"].coalesce(0).jsNumber.finiteOr(0))
+        position = source["persona_description_position"].coalesce(0).jsNumber.finiteOr(0).boundedInt ?? 0
+        depth = source["persona_description_depth"].coalesce(2).jsNumber.finiteOr(2).boundedInt ?? 2
+        role = source["persona_description_role"].coalesce(0).jsNumber.finiteOr(0).boundedInt ?? 0
         lorebook = source["persona_description_lorebook"].map { $0.isNull ? "" : $0.jsString } ?? ""
     }
 }

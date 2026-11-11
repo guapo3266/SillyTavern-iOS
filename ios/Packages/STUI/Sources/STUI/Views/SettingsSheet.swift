@@ -92,7 +92,12 @@ struct SettingsSheet: View {
                 SillyTavernImportSheet(app: app)
             }
             .onAppear { key = app.apiKey(for: app.provider) }
-            .onChange(of: app.provider) { _, provider in key = app.apiKey(for: provider) }
+            // A new provider or a URL on another server: the field holds the
+            // previous slot's key, which stays there; the new slot's shows.
+            .onChange(of: app.keySlot) { oldSlot, newSlot in
+                app.setAPIKey(key, inSlot: oldSlot)
+                key = app.apiKey(inSlot: newSlot)
+            }
             .onDisappear { app.setAPIKey(key, for: app.provider) }
         }
     }
@@ -102,11 +107,7 @@ struct SettingsSheet: View {
     /// Provider, key and model on one card, with the connection's state.
     private var connectionSection: some View {
         Section {
-            Picker(selection: Binding(get: { app.provider }, set: { provider in
-                app.setAPIKey(key, for: app.provider)
-                app.setProvider(provider)
-                key = app.apiKey(for: provider)
-            })) {
+            Picker(selection: Binding(get: { app.provider }, set: { app.setProvider($0) })) {
                 ForEach(Provider.allCases) { Text($0.title).tag($0) }
             } label: {
                 EmptyView()
@@ -194,12 +195,7 @@ struct SettingsSheet: View {
                 return value.isNull ? "" : value.jsString
             },
             set: { newValue in
-                let previous = app.provider
                 app.updateChatCompletion { $0[key] = .string(newValue) }
-                if previous != app.provider {
-                    app.setAPIKey(self.key, for: previous)
-                    self.key = app.apiKey(for: app.provider)
-                }
             }
         )
     }

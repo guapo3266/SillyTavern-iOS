@@ -57,7 +57,8 @@ public final class AppModel {
     public private(set) var chatSavedDates: [String: Date] = [:]
     public private(set) var isWritingCharacter = false
     public private(set) var avatarRevisions: [String: Int] = [:]
-    public private(set) var apiKeys: [Provider: String] = [:]
+    /// Bumped when a key changes; key reads observe it.
+    private var keysRevision = 0
     public private(set) var personaAvatars: [String] = []
     public private(set) var isWritingPersona = false
     public private(set) var activePreset: JSONObject?
@@ -66,6 +67,12 @@ public final class AppModel {
 
     @ObservationIgnored public private(set) var store: DataStore?
     @ObservationIgnored let secrets = KeychainSecretStore()
+    /// Keys by slot (`keySlot`), read from the Keychain once.
+    @ObservationIgnored private var keyCache: [String: String] = [:]
+    /// Counts model-list requests, so only the newest one answers.
+    @ObservationIgnored private var modelsRequest = 0
+    /// False for the test fixture, whose keys are injected.
+    @ObservationIgnored private var readsKeychain = true
     @ObservationIgnored let client: ChatHTTPClient
     @ObservationIgnored let tokenizers: TokenizerStore
     @ObservationIgnored public let embeddings = EmbeddingClient()
@@ -92,9 +99,6 @@ public final class AppModel {
     public init() {
         client = ChatHTTPClient()
         tokenizers = .shared
-        for provider in Provider.allCases {
-            apiKeys[provider] = (try? secrets.read(provider.secretKey)) ?? ""
-        }
         Task { await load() }
     }
 
@@ -104,7 +108,7 @@ public final class AppModel {
         self.store = store
         self.client = client
         self.tokenizers = tokenizers
-        self.apiKeys = apiKeys
+        readsKeychain = false
         personaAvatars = store.personaAvatarNames()
         self.settings = Self.prepareSettings(settings, avatars: personaAvatars)
         let presetName = PresetLibrary.activePresetName(in: ChatCompletionSettings(settings: self.settings).raw)
@@ -114,6 +118,9 @@ public final class AppModel {
         self.groups = store.loadGroups()
         settingsWriter = SettingsWriter(store: store)
         isReady = true
+        for (provider, key) in apiKeys {
+            if let slot = Self.keySlot(for: provider, customURL: chatSettings.customURL) { keyCache[slot] = key }
+        }
     }
 
     nonisolated private static func prepareSettings(_ stored: JSONObject, avatars: [String]) -> JSONObject {
@@ -163,6 +170,7 @@ public final class AppModel {
             }
             settingsWriter = SettingsWriter(store: handoff.value.0)
             chatSavedDates = [:]
+            migrateLegacyCustomKey()
             isReady = true
             applyRecentSortOnce()
             scheduleSettingsSave()
@@ -370,11 +378,13 @@ public final class AppModel {
             ?? URL(string: "https://api.openai.com/v1")
 
         // A key goes only to its own address: the active provider's key when
-        // the vectors use that provider's URL, the custom key everywhere else.
-        // Falling back to the provider's key sent, say, the DeepSeek key to
-        // api.openai.com or to a typed endpoint.
+        // the vectors use that provider's URL, otherwise the key kept for the
+        // vectors' server. Falling back to the provider's key sent, say, the
+        // DeepSeek key to api.openai.com or to a typed endpoint.
         let providerBase = provider.wire(settings: chatSettings, sessionID: "")?.baseURL
-        let key = baseURL != nil && baseURL == providerBase ? apiKey(for: provider) : apiKey(for: .custom)
+        let key = baseURL != nil && baseURL == providerBase
+            ? apiKey(for: provider)
+            : apiKey(inSlot: baseURL.flatMap { Self.customKeySlot(for: $0.absoluteString) })
         return (baseURL, key)
     }
 
@@ -390,11 +400,22 @@ public final class AppModel {
 
     /// Edits `oai_settings` and saves settings.json shortly after.
     public func updateChatCompletion(_ change: (inout JSONObject) -> Void) {
+        let server = connectionServer
         var raw = settings["oai_settings"]?.objectValue ?? JSONObject()
         change(&raw)
         settings["oai_settings"] = .object(raw)
+        // Another server (a new custom URL, a profile): its models and state are unknown.
+        if connectionServer != server {
+            models = []
+            connectionCheck = .unknown
+        }
         scheduleSettingsSave()
         refreshActivePresetIfNeeded()
+    }
+
+    /// The server the active connection talks to, nil while its URL is invalid.
+    var connectionServer: URL? {
+        provider.wire(settings: chatSettings, sessionID: "")?.baseURL
     }
 
     /// Edits `power_user`.
@@ -619,20 +640,71 @@ public final class AppModel {
 
     // MARK: Keys and models
 
+    /// Where the key in use is kept, and the only place it is sent: the
+    /// provider, or for an OpenAI-compatible endpoint the server itself
+    /// (scheme, host and port). Pointing the URL at another server finds no
+    /// key there, so the previous server's key never travels to the new one.
+    public var keySlot: String? {
+        Self.keySlot(for: provider, customURL: chatSettings.customURL)
+    }
+
+    nonisolated static func keySlot(for provider: Provider, customURL: String) -> String? {
+        provider == .custom ? customKeySlot(for: customURL) : provider.secretKey
+    }
+
+    nonisolated static func customKeySlot(for urlString: String) -> String? {
+        guard let url = URL(string: jsTrim(urlString)),
+              let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
+              let host = url.host?.lowercased(), !host.isEmpty else { return nil }
+        let port = url.port.map { ":\($0)" } ?? ""
+        return "\(Provider.custom.secretKey)@\(scheme)://\(host)\(port)"
+    }
+
     public func apiKey(for provider: Provider) -> String {
-        apiKeys[provider] ?? ""
+        apiKey(inSlot: Self.keySlot(for: provider, customURL: chatSettings.customURL))
+    }
+
+    public func apiKey(inSlot slot: String?) -> String {
+        _ = keysRevision
+        guard let slot else { return "" }
+        if let cached = keyCache[slot] { return cached }
+        let value = readsKeychain ? ((try? secrets.read(slot)) ?? "") : ""
+        keyCache[slot] = value
+        return value
     }
 
     public func setAPIKey(_ key: String, for provider: Provider) {
+        setAPIKey(key, inSlot: Self.keySlot(for: provider, customURL: chatSettings.customURL))
+    }
+
+    public func setAPIKey(_ key: String, inSlot slot: String?) {
+        guard let slot else { return }
         let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard trimmed != apiKey(for: provider) else { return }
-        apiKeys[provider] = trimmed
+        guard trimmed != apiKey(inSlot: slot) else { return }
+        keyCache[slot] = trimmed
+        keysRevision += 1
         connectionCheck = .unknown
+        guard readsKeychain else { return }
         do {
-            try secrets.write(trimmed, for: provider.secretKey)
+            try secrets.write(trimmed, for: slot)
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    /// The custom key from before keys were tied to their server goes to the
+    /// server it was being sent to (OpenAI's when that was Go or nothing).
+    private func migrateLegacyCustomKey() {
+        let legacySlot = Provider.custom.secretKey
+        guard readsKeychain, let legacy = try? secrets.read(legacySlot), !legacy.isEmpty else { return }
+        let url = chatSettings.customURL
+        let servedByGo = URL(string: url).map(OpenCodeGo.serves) == true
+        let target = (servedByGo ? nil : Self.customKeySlot(for: url))
+            ?? Self.customKeySlot(for: Provider.openAIBaseURL.absoluteString)
+        if apiKey(inSlot: target).isEmpty {
+            setAPIKey(legacy, inSlot: target)
+        }
+        try? secrets.delete(legacySlot)
     }
 
     /// Lists the provider's models, which also checks the connection.
@@ -643,18 +715,25 @@ public final class AppModel {
             connectionCheck = .failed
             return
         }
+        modelsRequest += 1
+        let request = modelsRequest
+        let server = wire.baseURL
         isLoadingModels = true
-        defer { isLoadingModels = false }
+        defer { if request == modelsRequest { isLoadingModels = false } }
+        // Only the newest request, for the server still selected, may answer:
+        // a late reply for another URL (same provider) said nothing about this one.
+        func isCurrent() -> Bool {
+            request == modelsRequest && provider == self.provider && connectionServer == server
+        }
         do {
             let loaded = try await client.models(wire: wire, apiKey: apiKey(for: provider))
-            // The provider may have changed while the request was out.
-            guard provider == self.provider else { return }
+            guard isCurrent() else { return }
             // Pickers key rows by name: a repeated id would confuse them.
             var seen = Set<String>()
             models = loaded.filter { seen.insert($0).inserted }
             connectionCheck = .ok
         } catch {
-            guard provider == self.provider else { return }
+            guard isCurrent() else { return }
             models = []
             connectionCheck = .failed
             if !quiet { errorMessage = error.localizedDescription }
@@ -686,6 +765,25 @@ public final class AppModel {
         } else {
             groups.insert(group, at: 0)
         }
+    }
+
+    /// Saves a change to a group as it is on disk now, not to a copy held
+    /// since: the group list, its editor and an open chat each keep one, and
+    /// saving a whole stale copy dropped chats created meanwhile (or a
+    /// favorite set elsewhere). `group` stands in when it is not on disk yet.
+    public func updateGroup(
+        _ group: TavernGroup,
+        _ change: @escaping @Sendable (inout TavernGroup) -> Void
+    ) async throws -> TavernGroup {
+        guard let store else { throw CharacterLibraryError.unavailable }
+        let fallback = group
+        let saved = try await Task.detached(priority: .userInitiated) {
+            var current = store.loadGroups().first { $0.id == fallback.id } ?? fallback
+            change(&current)
+            return try store.saveGroup(current)
+        }.value
+        upsertGroupInMemory(saved)
+        return saved
     }
 
     public func saveGroup(_ group: TavernGroup) async throws -> TavernGroup {
@@ -849,6 +947,16 @@ private enum CharacterLibraryError: LocalizedError {
         switch self {
         case .unavailable: "La biblioteca está ocupada."
         case .missingAvatar: "No se encontró la imagen predeterminada."
+        }
+    }
+}
+
+extension TavernGroup {
+    /// Makes `chat` the group's current chat, adding it to its list if new.
+    mutating func select(chat id: String) {
+        chatID = id
+        if !chats.contains(id) {
+            chats.append(id)
         }
     }
 }

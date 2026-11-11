@@ -46,10 +46,11 @@ public struct ChatCompletionSettings: Sendable {
     }
 
     public var source: String { string("chat_completion_source") }
-    public var maxContext: Int { Int(number("openai_max_context").finiteOr(4095)) }
-    public var maxTokens: Int { Int(number("openai_max_tokens").finiteOr(300)) }
+    // Imported presets can hold any number (`1e30`), where `Int(_:)` stops the app.
+    public var maxContext: Int { number("openai_max_context").finiteOr(4095).boundedInt ?? 4095 }
+    public var maxTokens: Int { number("openai_max_tokens").finiteOr(300).boundedInt ?? 300 }
     public var namesBehavior: CharacterNamesBehavior {
-        CharacterNamesBehavior(rawValue: Int(number("names_behavior").finiteOr(0))) ?? .default
+        CharacterNamesBehavior(rawValue: number("names_behavior").finiteOr(0).boundedInt ?? 0) ?? .default
     }
     public var sendIfEmpty: String { string("send_if_empty") }
     public var impersonationPrompt: String { string("impersonation_prompt") }

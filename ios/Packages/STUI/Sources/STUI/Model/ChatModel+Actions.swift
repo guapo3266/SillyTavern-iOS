@@ -204,6 +204,7 @@ extension ChatModel {
                 save()
                 if hasConfiguredQuickReplySets {
                     isGenerating = true
+                    generationPreventsAutoExecute = preventAutoExecuteStack.last == true
                     generatingPersonaAvatar = personaAvatar
                     errorMessage = nil
                     reasoningPhase = .none
@@ -239,6 +240,7 @@ extension ChatModel {
         }
 
         isGenerating = true
+        generationPreventsAutoExecute = preventAutoExecuteStack.last == true
         generatingPersonaAvatar = personaAvatar
         errorMessage = nil
         let folder = isGroup ? "group_\(group?.id ?? "group")" : character.chatFolderName
@@ -334,13 +336,15 @@ extension ChatModel {
 
     public func toggleGroupMemberMute(_ speaker: TavernCharacter) {
         guard !isGenerating, var currentGroup = group else { return }
-        currentGroup.setMemberDisabled(speaker.avatar, disabled: !currentGroup.isMemberDisabled(speaker.avatar))
+        let avatar = speaker.avatar
+        let disabled = !currentGroup.isMemberDisabled(avatar)
+        currentGroup.setMemberDisabled(avatar, disabled: disabled)
         updateGroup(currentGroup)
         let groupToSave = currentGroup
         Task { [weak self] in
             guard let self else { return }
             do {
-                let saved = try await self.app.saveGroup(groupToSave)
+                let saved = try await self.app.updateGroup(groupToSave) { $0.setMemberDisabled(avatar, disabled: disabled) }
                 self.updateGroup(saved)
             } catch {
                 self.errorMessage = error.localizedDescription
@@ -354,6 +358,7 @@ extension ChatModel {
             let last = file.messages.last
             let targetSpeaker = last.flatMap { $0.isUser ? nil : resolvedSpeaker(for: $0) }
             if let last, !last.isUser, file.messages.count > 1 || last.swipes == nil {
+                pendingRegenerateRestore = (file.messages.count - 1, last)
                 file.messages.removeLast()
             }
             if let speaker = targetSpeaker {
@@ -361,12 +366,21 @@ extension ChatModel {
             } else {
                 triggerGroupAutoTurn()
             }
+            restoreIfRegenerationDidNotStart()
             return
         }
         if let last = file.messages.last, !last.isUser, file.messages.count > 1 || last.swipes == nil {
+            pendingRegenerateRestore = (file.messages.count - 1, last)
             file.messages.removeLast()
         }
         generate(type: "regenerate", connection: connection)
+    }
+
+    /// Nothing started (no speaker left to answer): the removed reply goes back at once.
+    func restoreIfRegenerationDidNotStart() {
+        guard !isGenerating, let pending = pendingRegenerateRestore else { return }
+        pendingRegenerateRestore = nil
+        restoreRegeneratedReply(index: pending.index, original: pending.original, failed: true)
     }
 
     public func continueLast() {
@@ -501,7 +515,7 @@ extension ChatModel {
             let groupToSave = currentGroup
             Task { [weak self] in
                 guard let self else { return }
-                _ = try? await self.app.saveGroup(groupToSave)
+                _ = try? await self.app.updateGroup(groupToSave) { $0.select(chat: resolvedID) }
             }
             return
         }
@@ -554,7 +568,7 @@ extension ChatModel {
             let groupToSave = currentGroup
             Task { [weak self] in
                 guard let self else { return }
-                _ = try? await self.app.saveGroup(groupToSave)
+                _ = try? await self.app.updateGroup(groupToSave) { $0.select(chat: chatID) }
             }
             return
         }
@@ -590,7 +604,8 @@ extension ChatModel {
                     currentGroup.chats.append(result.0)
                 }
                 currentGroup.chatID = result.0
-                let savedGroup = try await app.saveGroup(currentGroup)
+                let branchID = result.0
+                let savedGroup = try await app.updateGroup(currentGroup) { $0.select(chat: branchID) }
                 group = savedGroup
                 chatName = result.0
                 file = result.1

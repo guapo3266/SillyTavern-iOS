@@ -44,6 +44,7 @@ extension ChatModel {
 
     func generate(type: String, connection: GenerationConnection, userInput: String = "") {
         isGenerating = true
+        generationPreventsAutoExecute = preventAutoExecuteStack.last == true
         generatingPersonaAvatar = personaAvatar
         errorMessage = nil
         reasoningPhase = .none
@@ -62,6 +63,7 @@ extension ChatModel {
     ) {
         guard !speakers.isEmpty else { return }
         isGenerating = true
+        generationPreventsAutoExecute = preventAutoExecuteStack.last == true
         generatingPersonaAvatar = personaAvatar
         errorMessage = nil
         reasoningPhase = .none
@@ -88,22 +90,19 @@ extension ChatModel {
         }
     }
 
-    /// - Parameter connection: checked before the generation started. Each
-    ///   turn reads the connection again, whole, when it builds its request.
+    /// - Parameter connection: read when the generation started. Every turn
+    ///   uses it whole (URL, model, key and the rest of the settings): reading
+    ///   the app's settings again could pair the old key with a new URL, or
+    ///   send this chat to the profile another chat applied meanwhile.
     func executeSingleGeneration(
         type: String,
-        connection _: GenerationConnection,
+        connection: GenerationConnection,
         userInput: String,
         groupSpeaker: TavernCharacter?
     ) async {
         await runAutoQuickRepliesIfNeeded(for: .beforeGeneration)
         guard !Task.isCancelled else { return }
 
-        // URL, model and key from one reading of the settings, taken now: a
-        // profile switched since the start (by a Quick Reply that just ran, or
-        // between a group's speakers) applies whole. Mixing readings could send
-        // the old key to the new URL.
-        guard let connection = generationConnection() else { return }
         let settings = connection.settings
         let wire = connection.wire
         let apiKey = connection.apiKey
@@ -361,12 +360,34 @@ extension ChatModel {
         save()
     }
 
+    /// A regeneration that failed or produced nothing puts back the reply it
+    /// replaced; a stopped one with text keeps that text, as SillyTavern does.
+    func restoreRegeneratedReply(index: Int, original: ChatMessage, failed: Bool) {
+        if file.messages.indices.contains(index), !file.messages[index].isUser {
+            let message = file.messages[index]
+            let isEmpty = message.text.isEmpty || message.text == "..."
+            guard failed || isEmpty else { return }
+            file.messages[index] = original
+        } else {
+            guard index <= file.messages.count else { return }
+            file.messages.insert(original, at: index)
+        }
+        displayCache.removeAll()
+        save()
+    }
+
     func finishGeneration(type: String = "normal", succeeded: Bool = false) {
         if let pending = pendingSwipeRestore {
             pendingSwipeRestore = nil
             restoreEmptySwipe(index: pending.index, original: pending.original)
         }
+        if let pending = pendingRegenerateRestore {
+            pendingRegenerateRestore = nil
+            restoreRegeneratedReply(index: pending.index, original: pending.original, failed: errorMessage != nil)
+        }
         let shouldRunPostHooks = succeeded && !Task.isCancelled && errorMessage == nil && type != "impersonate"
+        let runsQuickReplies = !generationPreventsAutoExecute
+        generationPreventsAutoExecute = false
         isGenerating = false
         generatingPersonaAvatar = nil
         activeSpeakerAvatar = nil
@@ -376,7 +397,9 @@ extension ChatModel {
             let summaryAnchor = max(0, file.messages.count - 1)
             Task { [weak self] in
                 guard let self else { return }
-                await self.runAutoQuickRepliesIfNeeded(for: .aiMessage)
+                if runsQuickReplies {
+                    await self.runAutoQuickRepliesIfNeeded(for: .aiMessage)
+                }
                 await self.maybeAutoSummarize(atMessageIndex: summaryAnchor)
             }
         }

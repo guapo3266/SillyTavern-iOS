@@ -417,6 +417,14 @@ extension Double {
         if self <= -9.2e18 { return Int.min }
         return Int(self)
     }
+
+    /// For counts, limits and depths read from settings: the value as an
+    /// `Int` within ±1 000 000 000, so the arithmetic done with it (a context
+    /// minus the reply, a chat length minus a depth) cannot overflow either.
+    public var boundedInt: Int? {
+        guard !isNaN else { return nil }
+        return Int(Swift.min(Swift.max(self, -1e9), 1e9))
+    }
 }
 
 /// How far past an array's end a script or macro may write (`/setvar index=`,

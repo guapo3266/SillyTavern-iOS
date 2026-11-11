@@ -71,7 +71,10 @@ extension ChatModel {
     }
 
     func runAutoQuickRepliesIfNeeded(for event: QuickReplyAutoEvent) async {
-        guard hasConfiguredQuickReplySets, !activeAutoEvents.contains(event) else { return }
+        // SillyTavern's `checkExecute`: not while a Quick Reply that prevents
+        // auto-execution runs, nor during the generation one of them started.
+        guard hasConfiguredQuickReplySets, !activeAutoEvents.contains(event),
+              preventAutoExecuteStack.last != true, !generationPreventsAutoExecute else { return }
         activeAutoEvents.insert(event)
         defer { activeAutoEvents.remove(event) }
 
@@ -86,6 +89,8 @@ extension ChatModel {
         )
         for entry in items {
             guard !Task.isCancelled else { break }
+            preventAutoExecuteStack.append(entry.item.preventAutoExecute)
+            defer { preventAutoExecuteStack.removeLast() }
             let action = QuickReplyLibrary.resolveAction(
                 for: entry.item,
                 in: entry.set,
@@ -149,10 +154,13 @@ extension ChatModel {
         )
         context.initialPipe = initialPipe
 
+        let scriptChat = chatName
         let actions = makeScriptActions(cachedSets: cachedSets, depth: depth)
         do {
             let result = try await STScriptEngine.execute(script, context: &context, actions: actions)
-            applyNoteMetadataDelta(from: context.chatMetadata)
+            if chatName == scriptChat {
+                applyNoteMetadataDelta(from: context.chatMetadata)
+            }
             if let lastEcho = result.echoMessages.last {
                 scriptBanner = lastEcho
             }
@@ -178,16 +186,31 @@ extension ChatModel {
         }
     }
 
+    /// Scripts only touch the chat they started in. Opening another chat of
+    /// the same character (same model) stops the script: `/wait 10000 | /del 1`
+    /// would otherwise delete from the chat opened meanwhile.
+    func scriptMayTouchChat(_ scriptChat: String) -> Bool {
+        guard chatName == scriptChat else {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return false
+        }
+        return true
+    }
+
     func makeScriptActions(cachedSets: [String: QuickReplySet]?, depth: Int) -> STScriptActions {
-        STScriptActions(
+        let scriptChat = chatName
+        return STScriptActions(
             send: { [weak self] text, name, at, compact in
-                await self?.handleScriptSend(text: text, name: name, at: at, compact: compact) ?? text
+                guard let self, await self.scriptMayTouchChat(scriptChat) else { return text }
+                return await self.handleScriptSend(text: text, name: name, at: at, compact: compact)
             },
             sendAs: { [weak self] text, name, avatar, at, compact in
-                await self?.handleScriptSendAs(text: text, name: name, avatar: avatar, at: at, compact: compact) ?? text
+                guard let self, await self.scriptMayTouchChat(scriptChat) else { return text }
+                return await self.handleScriptSendAs(text: text, name: name, avatar: avatar, at: at, compact: compact)
             },
             sendSystem: { [weak self] text, name, at, compact in
-                await self?.handleScriptSendSystem(text: text, name: name, at: at, compact: compact) ?? text
+                guard let self, await self.scriptMayTouchChat(scriptChat) else { return text }
+                return await self.handleScriptSendSystem(text: text, name: name, at: at, compact: compact)
             },
             echo: { [weak self] text, severity, title in
                 await self?.handleScriptEcho(text: text, severity: severity, title: title)
@@ -196,43 +219,56 @@ extension ChatModel {
                 await self?.requestScriptInput(prompt: prompt, defaultValue: defaultValue) ?? defaultValue
             },
             trigger: { [weak self] member, awaitCompletion in
-                await self?.handleScriptTrigger(member: member, awaitCompletion: awaitCompletion)
+                guard let self, await self.scriptMayTouchChat(scriptChat) else { return }
+                await self.handleScriptTrigger(member: member, awaitCompletion: awaitCompletion)
             },
             continueGeneration: { [weak self] _, awaitCompletion in
-                await self?.handleScriptContinue(awaitCompletion: awaitCompletion)
+                guard let self, await self.scriptMayTouchChat(scriptChat) else { return }
+                await self.handleScriptContinue(awaitCompletion: awaitCompletion)
             },
             swipe: { [weak self] direction, awaitCompletion in
-                await self?.handleScriptSwipe(direction: direction, awaitCompletion: awaitCompletion)
+                guard let self, await self.scriptMayTouchChat(scriptChat) else { return }
+                await self.handleScriptSwipe(direction: direction, awaitCompletion: awaitCompletion)
             },
             regenerate: { [weak self] awaitCompletion in
-                await self?.handleScriptRegenerate(awaitCompletion: awaitCompletion)
+                guard let self, await self.scriptMayTouchChat(scriptChat) else { return }
+                await self.handleScriptRegenerate(awaitCompletion: awaitCompletion)
             },
             impersonate: { [weak self] _, awaitCompletion in
-                await self?.handleScriptImpersonate(awaitCompletion: awaitCompletion)
+                guard let self, await self.scriptMayTouchChat(scriptChat) else { return }
+                await self.handleScriptImpersonate(awaitCompletion: awaitCompletion)
             },
             cutMessages: { [weak self] rangeText in
-                await self?.handleScriptCut(rangeText: rangeText) ?? ""
+                guard let self, await self.scriptMayTouchChat(scriptChat) else { return "" }
+                return await self.handleScriptCut(rangeText: rangeText)
             },
             deleteMessages: { [weak self] count in
-                await self?.handleScriptDelete(count: count) ?? ""
+                guard let self, await self.scriptMayTouchChat(scriptChat) else { return "" }
+                return await self.handleScriptDelete(count: count)
             },
             editMessage: { [weak self] index, newText in
-                await self?.handleScriptEdit(index: index, text: newText) ?? newText
+                guard let self, await self.scriptMayTouchChat(scriptChat) else { return newText }
+                return await self.handleScriptEdit(index: index, text: newText)
             },
             getOrSetNote: { [weak self] text in
-                await self?.handleScriptNote(text) ?? ""
+                guard let self, await self.scriptMayTouchChat(scriptChat) else { return "" }
+                return await self.handleScriptNote(text)
             },
             getOrSetNoteDepth: { [weak self] depth in
-                await self?.handleScriptNoteDepth(depth) ?? ""
+                guard let self, await self.scriptMayTouchChat(scriptChat) else { return "" }
+                return await self.handleScriptNoteDepth(depth)
             },
             getOrSetNoteRole: { [weak self] role in
-                await self?.handleScriptNoteRole(role) ?? ""
+                guard let self, await self.scriptMayTouchChat(scriptChat) else { return "" }
+                return await self.handleScriptNoteRole(role)
             },
             getOrSetMessageRole: { [weak self] index, role in
-                await self?.handleScriptMessageRole(index: index, role: role) ?? ""
+                guard let self, await self.scriptMayTouchChat(scriptChat) else { return "" }
+                return await self.handleScriptMessageRole(index: index, role: role)
             },
             getOrSetNoteFrequency: { [weak self] frequency in
-                await self?.handleScriptNoteFrequency(frequency) ?? ""
+                guard let self, await self.scriptMayTouchChat(scriptChat) else { return "" }
+                return await self.handleScriptNoteFrequency(frequency)
             },
             selectPersona: { [weak self] name, mode in
                 await self?.handleScriptSelectPersona(name: name, mode: mode) ?? ""
@@ -241,22 +277,26 @@ extension ChatModel {
                 await self?.handleScriptSelectCharacter(target: target) ?? ""
             },
             runQuickReply: { [weak self] setName, target, arguments in
-                await self?.handleScriptRunQuickReply(
+                guard let self, await self.scriptMayTouchChat(scriptChat) else { return "" }
+                return await self.handleScriptRunQuickReply(
                     setName: setName,
                     target: target,
                     arguments: arguments,
                     cachedSets: cachedSets,
                     depth: depth + 1
-                ) ?? ""
+                )
             },
             toggleQuickReplySet: { [weak self] name, scope, visible, enable in
-                await self?.handleScriptToggleQuickReplySet(name: name, scope: scope, visible: visible, enable: enable)
+                guard let self, await self.scriptMayTouchChat(scriptChat) else { return }
+                await self.handleScriptToggleQuickReplySet(name: name, scope: scope, visible: visible, enable: enable)
             },
             summarize: { [weak self] text, quiet, _, prompt in
-                await self?.runSummarize(customText: text, quiet: quiet, promptOverride: prompt) ?? ""
+                guard let self, await self.scriptMayTouchChat(scriptChat) else { return "" }
+                return await self.runSummarize(customText: text, quiet: quiet, promptOverride: prompt) ?? ""
             },
             onLocalVariablesChanged: { [weak self] variables in
-                await self?.handleScriptLocalVariables(variables)
+                guard let self, await self.scriptMayTouchChat(scriptChat) else { return }
+                await self.handleScriptLocalVariables(variables)
             },
             onGlobalVariablesChanged: { [weak self] variables in
                 await self?.handleScriptGlobalVariables(variables)
