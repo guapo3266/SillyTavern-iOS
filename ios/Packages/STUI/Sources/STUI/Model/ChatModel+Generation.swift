@@ -1,0 +1,378 @@
+import Foundation
+import Observation
+import STCore
+import STPlatform
+
+// ChatModel: building the prompt and streaming the reply.
+
+@MainActor
+extension ChatModel {
+    // MARK: Generation
+
+    func regexRunner(macros: MacroContext, character: TavernCharacter? = nil) -> RegexScriptRunner {
+        let extensionSettings = app.settings["extension_settings"]?.objectValue ?? JSONObject()
+        let scripts = RegexScriptRunner.collectScripts(
+            extensionSettings: extensionSettings,
+            presetAPI: RegexLibrary.defaultPresetAPI,
+            presetName: app.activePresetName,
+            preset: app.activePresetForRegex,
+            character: character ?? (isGroup ? nil : self.character)
+        )
+        return RegexScriptRunner(scripts: scripts) { text, characterOverride, postProcess in
+            macros.substitute(text, name2Override: characterOverride, postProcess: postProcess)
+        }
+    }
+
+    struct GenerationConnection {
+        let settings: ChatCompletionSettings
+        let wire: OpenAIChatWire
+        let apiKey: String
+        let model: String
+    }
+
+    func generationConnection() -> GenerationConnection? {
+        let provider = app.provider
+        let settings = app.chatSettings
+        let apiKey = app.apiKey(for: provider)
+        if let message = provider.validationError(settings: settings, apiKey: apiKey) {
+            errorMessage = message
+            return nil
+        }
+        guard let wire = provider.wire(settings: settings, sessionID: chatName) else { return nil }
+        return GenerationConnection(settings: settings, wire: wire, apiKey: apiKey, model: provider.model(in: settings))
+    }
+
+    func generate(type: String, connection: GenerationConnection, userInput: String = "") {
+        isGenerating = true
+        generatingPersonaAvatar = personaAvatar
+        errorMessage = nil
+        reasoningPhase = .none
+        generation = Task { [weak self] in
+            guard let self else { return }
+            await self.executeSingleGeneration(type: type, connection: connection, userInput: userInput, groupSpeaker: nil)
+            self.finishGeneration(type: type, succeeded: true)
+        }
+    }
+
+    func startGroupGeneration(
+        speakers: [TavernCharacter],
+        type: String,
+        connection: GenerationConnection,
+        userInput: String = ""
+    ) {
+        guard !speakers.isEmpty else { return }
+        isGenerating = true
+        generatingPersonaAvatar = personaAvatar
+        errorMessage = nil
+        reasoningPhase = .none
+        generation = Task { [weak self] in
+            guard let self else { return }
+            await self.runGroupTurns(speakers: speakers, type: type, connection: connection, userInput: userInput)
+            self.finishGeneration(type: type, succeeded: !Task.isCancelled && self.errorMessage == nil)
+        }
+    }
+
+    func runGroupTurns(
+        speakers: [TavernCharacter],
+        type: String,
+        connection: GenerationConnection,
+        userInput: String
+    ) async {
+        for speaker in speakers {
+            guard !Task.isCancelled else { break }
+            activeSpeakerAvatar = speaker.avatar
+            await executeSingleGeneration(type: type, connection: connection, userInput: userInput, groupSpeaker: speaker)
+            if errorMessage != nil {
+                break
+            }
+        }
+    }
+
+    func executeSingleGeneration(
+        type: String,
+        connection: GenerationConnection,
+        userInput: String,
+        groupSpeaker: TavernCharacter?
+    ) async {
+        await runAutoQuickRepliesIfNeeded(for: .beforeGeneration)
+        guard !Task.isCancelled else { return }
+
+        let settings = app.chatSettings
+        let wire = connection.wire
+        let apiKey = connection.apiKey
+        let resolvedCharacter: TavernCharacter
+        let isGroupGeneration: Bool
+        let groupMembersList: [(name: String, muted: Bool)]?
+        let groupOverrides: [String: String]
+        let groupMemberNames: [String]
+        let groupDepthPrompts: [(prompt: String, depth: Int, role: String)]
+        let groupCharacters: [TavernCharacter]
+
+        if let speaker = groupSpeaker, let group {
+            let members = group.memberCharacters(from: app.characters)
+            resolvedCharacter = GroupLibrary.makeGenerationCharacter(
+                for: speaker,
+                group: group,
+                members: members,
+                userName: app.userName,
+                groupNudgePrompt: nil
+            )
+            isGroupGeneration = true
+            groupMembersList = members.map { ($0.name, group.isMemberDisabled($0.avatar)) }
+            groupOverrides = GroupLibrary.groupFieldOverrides(for: speaker, group: group, members: members, userName: app.userName)
+            groupMemberNames = members.map(\.name)
+            groupCharacters = members
+            if group.generationMode == .swap {
+                groupDepthPrompts = []
+            } else {
+                let included = group.generationMode == .appendIncludeDisabled
+                    ? members
+                    : group.enabledMembers(from: members)
+                groupDepthPrompts = GroupLibrary.joinedDepthPrompts(for: speaker, members: included)
+            }
+        } else {
+            resolvedCharacter = character
+            isGroupGeneration = false
+            groupMembersList = nil
+            groupOverrides = [:]
+            groupMemberNames = []
+            groupDepthPrompts = []
+            groupCharacters = []
+        }
+
+        let currentVectorSettings = app.vectorSettings
+        let vectorPrompts = await buildVectorPrompts(
+            for: file.messages,
+            character: resolvedCharacter,
+            metadata: file.metadata,
+            vectorSettings: currentVectorSettings
+        )
+        guard !Task.isCancelled else { return }
+
+        var input = GenerationInput(
+            character: resolvedCharacter,
+            chat: file.messages,
+            chatMetadata: file.metadata,
+            userName: app.userName,
+            settings: app.settings,
+            chatCompletion: settings,
+            promptManager: PromptManagerState(settings: settings.raw)
+        )
+        input.type = type
+        input.userInputText = userInput
+        input.isGroup = isGroupGeneration
+        input.groupMembers = groupMembersList
+        input.groupOverrides = groupOverrides
+        input.groupMemberNames = groupMemberNames
+        input.groupDepthPrompts = groupDepthPrompts
+        input.groupCharacters = groupCharacters
+        input.vectorChatPrompt = vectorPrompts.chatPrompt
+        input.vectorDataBankPrompt = vectorPrompts.dataBankPrompt
+
+        let source = settings.source
+        let model = connection.model
+        let outputSettings = OutputSettings(settings: app.settings)
+        let reasoningSettings = ReasoningSettings(settings: app.settings)
+        let extensionSettings = app.settings["extension_settings"]?.objectValue ?? JSONObject()
+        let presetName = app.activePresetName
+        let presetObject = app.activePresetForRegex
+        let store = app.store
+        let showThoughts = settings.showThoughts
+        let tokenizers = app.tokenizers
+        let activeChatID = chatName
+        let job = Handoff(value: (input, extensionSettings, presetName, presetObject, store, activeChatID))
+
+        let counter = await tokenizers.counter(source: source, model: model)
+        let prepared = await Task.detached(priority: .userInitiated) { () -> Handoff<(PreparedGeneration, MacroContext, RegexScriptRunner)> in
+            let (input, extensionSettings, presetName, presetObject, store, activeChatID) = job.value
+            // A fresh engine per generation: the display one stays on the main actor.
+            let state = MacroState(
+                localVariables: VariableScope(values: STScriptEngine.localVariables(in: input.chatMetadata)),
+                globalVariables: VariableScope(values: STScriptEngine.globalVariables(in: input.settings))
+            )
+            state.chat = input.chat
+            state.chatID = activeChatID
+            state.maxContext = input.chatCompletion.maxContext
+            state.maxResponse = input.chatCompletion.maxTokens
+            state.powerUser = input.settings["power_user"]?.objectValue ?? JSONObject()
+            let macros = MacroContext(engine: MacroEngine.standard(), state: state, userName: input.userName, characterName: input.character.name, cardSource: CharacterCardSource(character: input.character))
+            macros.model = model
+            let resolvedPreset = presetObject ?? store.flatMap { try? PresetLibrary.loadPreset(named: presetName, from: $0) }
+            let scripts = RegexScriptRunner.collectScripts(
+                extensionSettings: extensionSettings,
+                presetAPI: RegexLibrary.defaultPresetAPI,
+                presetName: presetName,
+                preset: resolvedPreset,
+                character: input.character
+            )
+            let regex = RegexScriptRunner(scripts: scripts) { text, characterOverride, postProcess in
+                macros.substitute(text, name2Override: characterOverride, postProcess: postProcess)
+            }
+            var services = GenerationServices(macros: macros, counter: counter, regex: regex) { name in
+                try? store?.loadWorld(named: name)
+            }
+            services.loadImage = { path in
+                store?.loadInlineImage(path: path)
+            }
+            return Handoff(value: (GenerationPlanner.prepare(input, services: services), macros, regex))
+        }.value
+        guard !Task.isCancelled else { return }
+        let (plan, macros, regex) = prepared.value
+        await run(
+            plan,
+            type: type,
+            macros: macros,
+            regex: regex,
+            wire: wire,
+            apiKey: apiKey,
+            source: source,
+            output: outputSettings,
+            reasoning: reasoningSettings,
+            character: resolvedCharacter,
+            showThoughts: showThoughts,
+            groupSpeaker: groupSpeaker
+        )
+    }
+
+    func run(
+        _ prepared: PreparedGeneration,
+        type: String,
+        macros: MacroContext,
+        regex: RegexScriptRunner,
+        wire: OpenAIChatWire,
+        apiKey: String,
+        source: String,
+        output: OutputSettings,
+        reasoning: ReasoningSettings,
+        character: TavernCharacter,
+        showThoughts: Bool,
+        groupSpeaker: TavernCharacter?
+    ) async {
+        var chat = file.messages
+        if !isGroup, let first = prepared.firstMessageText, !chat.isEmpty {
+            chat[0].text = first
+        }
+        var updatedMetadata = prepared.chatMetadata
+        let promptLocalVars = macros.state.localVariables.values
+        if promptLocalVars != STScriptEngine.localVariables(in: updatedMetadata) {
+            STScriptEngine.setLocalVariables(promptLocalVars, in: &updatedMetadata)
+        }
+        file.metadata = updatedMetadata
+        let cleanup = MessageCleanup(
+            settings: output,
+            userName: macros.userName,
+            characterName: character.name,
+            substitute: { macros.substitute($0) },
+            applyRegex: { text, placement in regex.apply(text, placement: placement) }
+        )
+        let session = ReplySession(
+            prepared: prepared,
+            type: type,
+            chat: chat,
+            cleanup: cleanup,
+            reasoningSettings: reasoning,
+            api: source,
+            trimSpaces: output.trimSpaces,
+            applyReasoningRegex: { regex.apply($0, placement: .reasoning) }
+        )
+        let spec = wire.makeRequest(prepared.request, apiKey: apiKey)
+        var text = ""
+        var thoughts = ""
+        do {
+            if prepared.request.stream {
+                session.begin()
+                publish(session, speaker: groupSpeaker)
+                var lastFlush = ContinuousClock.now
+                for try await delta in app.client.stream(spec, wire: wire) {
+                    text += delta.content
+                    if showThoughts {
+                        thoughts += delta.reasoning
+                    }
+                    let now = ContinuousClock.now
+                    if lastFlush.duration(to: now) >= .milliseconds(33) {
+                        session.update(text: text, reasoning: thoughts)
+                        publish(session, speaker: groupSpeaker)
+                        lastFlush = now
+                    }
+                }
+                session.finish(text: text, reasoning: thoughts)
+            } else {
+                let reply = try await app.client.complete(spec, source: source)
+                session.finish(text: reply.text, reasoning: showThoughts ? reply.reasoning : "")
+            }
+        } catch {
+            if !Task.isCancelled {
+                errorMessage = error.localizedDescription
+            }
+            if session.messageIndex != nil {
+                session.finish(text: text, reasoning: thoughts)
+            }
+        }
+
+        if type == "impersonate" {
+            draft = session.impersonation
+        } else {
+            publish(session, speaker: groupSpeaker)
+            dropEmptyReply()
+            save()
+        }
+    }
+
+    func publish(_ session: ReplySession, speaker: TavernCharacter?) {
+        file.messages = session.chat
+        if let speaker, let index = session.messageIndex, file.messages.indices.contains(index), !file.messages[index].isUser {
+            file.messages[index].raw["original_avatar"] = .string(speaker.avatar)
+            file.messages[index].raw["force_avatar"] = .string("/thumbnail?type=avatar&file=\(speaker.avatar)")
+        }
+        streamingIndex = session.messageIndex
+        reasoningPhase = session.reasoningPhase
+        // No need to drop the display cache entry here: `displayText` already
+        // recomputes when the message text differs from the cached source, and
+        // emptying the cache on every frame would also discard the regex runners.
+    }
+
+    /// A stopped generation that produced nothing leaves no empty message behind.
+    func dropEmptyReply() {
+        guard let index = streamingIndex, file.messages.indices.contains(index) else { return }
+        let message = file.messages[index]
+        let empty = message.text.isEmpty || message.text == "..."
+        if empty, (message.extra["reasoning"]?.stringValue ?? "").isEmpty, (message.swipes?.count ?? 1) <= 1 {
+            file.messages.remove(at: index)
+        }
+    }
+
+    /// A swipe that produced nothing goes back to the swipe that was showing,
+    /// instead of leaving an empty message with `swipe_id` past the last swipe.
+    func restoreEmptySwipe(index: Int, original: ChatMessage) {
+        guard file.messages.indices.contains(index) else { return }
+        let message = file.messages[index]
+        let isEmpty = message.text.isEmpty || message.text == "..."
+        let hasReasoning = !(message.extra["reasoning"]?.stringValue ?? "").isEmpty
+        guard isEmpty, !hasReasoning else { return }
+        file.messages[index] = original
+        displayCache[index] = nil
+        save()
+    }
+
+    func finishGeneration(type: String = "normal", succeeded: Bool = false) {
+        if let pending = pendingSwipeRestore {
+            pendingSwipeRestore = nil
+            restoreEmptySwipe(index: pending.index, original: pending.original)
+        }
+        let shouldRunPostHooks = succeeded && !Task.isCancelled && errorMessage == nil && type != "impersonate"
+        isGenerating = false
+        generatingPersonaAvatar = nil
+        activeSpeakerAvatar = nil
+        streamingIndex = nil
+        generation = nil
+        if shouldRunPostHooks {
+            let summaryAnchor = max(0, file.messages.count - 1)
+            Task { [weak self] in
+                guard let self else { return }
+                await self.runAutoQuickRepliesIfNeeded(for: .aiMessage)
+                await self.maybeAutoSummarize(atMessageIndex: summaryAnchor)
+            }
+        }
+    }
+
+}

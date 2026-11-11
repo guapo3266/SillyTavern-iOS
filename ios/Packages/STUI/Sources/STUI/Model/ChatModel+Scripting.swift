@@ -1,0 +1,652 @@
+import Foundation
+import Observation
+import STCore
+import STPlatform
+
+// ChatModel: STscript and Quick Replies.
+
+@MainActor
+extension ChatModel {
+    // MARK: - STscript & Quick Replies
+
+    public func dismissScriptBanner() {
+        scriptBanner = nil
+    }
+
+    public func resolveScriptInput(_ text: String?) {
+        guard let request = scriptInputRequest, let continuation = scriptInputContinuation else { return }
+        scriptInputRequest = nil
+        scriptInputContinuation = nil
+        continuation.resume(returning: text ?? request.defaultValue)
+    }
+
+    public func triggerQuickReply(_ entry: QuickReplyLibrary.ActiveQuickReply) {
+        let action = QuickReplyLibrary.resolveAction(
+            for: entry.item,
+            in: entry.set,
+            currentDraft: draft
+        )
+        Task { [weak self] in
+            await self?.executeQuickReplyAction(action, depth: 0)
+        }
+    }
+
+    @discardableResult
+    public func executeScript(
+        _ script: String,
+        initialPipe: String = "",
+        arguments: [String: String] = [:]
+    ) async -> STScriptResult? {
+        guard !isExecutingScript else { return nil }
+        isExecutingScript = true
+        defer { isExecutingScript = false }
+        return await executeScriptCore(script, initialPipe: initialPipe, arguments: arguments, depth: 0)
+    }
+
+    var hasConfiguredQuickReplySets: Bool {
+        let library = app.quickReplyLibrary
+        guard library.isEnabled else { return false }
+        if !library.globalConfig.setList.isEmpty { return true }
+        if !QuickReplyLibrary.chatConfig(in: file.metadata).setList.isEmpty { return true }
+        if !isGroup, !library.characterConfig(for: character.avatar).setList.isEmpty { return true }
+        return false
+    }
+
+    func runInitialSessionQuickReplies() async {
+        if app.consumeStartupQuickRepliesFlag() {
+            await runAutoQuickRepliesIfNeeded(for: .startup)
+        }
+        await runAutoQuickRepliesIfNeeded(for: .chatChange)
+    }
+
+    func schedulePostSwitchQuickReplies(isNewChat: Bool) {
+        guard hasConfiguredQuickReplySets else { return }
+        Task { [weak self] in
+            guard let self else { return }
+            if isNewChat {
+                await self.runAutoQuickRepliesIfNeeded(for: .newChat)
+            }
+            await self.runAutoQuickRepliesIfNeeded(for: .chatChange)
+        }
+    }
+
+    func runAutoQuickRepliesIfNeeded(for event: QuickReplyAutoEvent) async {
+        guard hasConfiguredQuickReplySets, !activeAutoEvents.contains(event) else { return }
+        activeAutoEvents.insert(event)
+        defer { activeAutoEvents.remove(event) }
+
+        let setsByName = await app.loadQuickReplySets()
+        guard !setsByName.isEmpty else { return }
+        let targetAvatar = isGroup ? nil : character.avatar
+        let items = app.quickReplyLibrary.autoExecuteItems(
+            for: event,
+            setsByName: setsByName,
+            chatMetadata: file.metadata,
+            characterAvatar: targetAvatar
+        )
+        for entry in items {
+            guard !Task.isCancelled else { break }
+            let action = QuickReplyLibrary.resolveAction(
+                for: entry.item,
+                in: entry.set,
+                currentDraft: draft,
+                isAutoExecute: true
+            )
+            await executeQuickReplyAction(action, setsByName: setsByName, depth: 0)
+        }
+    }
+
+    @discardableResult
+    func executeQuickReplyAction(
+        _ action: QuickReplyTapAction,
+        setsByName: [String: QuickReplySet]? = nil,
+        arguments: [String: String] = [:],
+        depth: Int
+    ) async -> String {
+        switch action {
+        case .fillDraft(let text, let shouldSend):
+            let substituted = substituteMacros(text)
+            draft = substituted
+            if shouldSend && !isGenerating {
+                send()
+            }
+            return substituted
+        case .executeScript(let script):
+            let result = await executeScriptCore(script, arguments: arguments, cachedSets: setsByName, depth: depth)
+            return result?.pipe ?? ""
+        }
+    }
+
+    @discardableResult
+    func executeScriptCore(
+        _ script: String,
+        initialPipe: String = "",
+        arguments: [String: String] = [:],
+        cachedSets: [String: QuickReplySet]? = nil,
+        depth: Int
+    ) async -> STScriptResult? {
+        guard depth < 16 else {
+            errorMessage = "Límite de recursión en comandos de STscript."
+            return nil
+        }
+
+        let groupMembersList: [STScriptContext.GroupMember]? = group.map { currentGroup in
+            let members = currentGroup.memberCharacters(from: app.characters)
+            return members.map { STScriptContext.GroupMember(name: $0.name, muted: currentGroup.isMemberDisabled($0.avatar)) }
+        }
+        var context = STScriptContext(
+            settings: app.settings,
+            chatMetadata: file.metadata,
+            character: character,
+            chat: file.messages,
+            chatID: chatName,
+            userName: app.userName,
+            characterName: displayTitle,
+            inputText: draft,
+            groupMembers: groupMembersList,
+            model: app.provider.model(in: app.chatSettings),
+            arguments: arguments
+        )
+        context.initialPipe = initialPipe
+
+        let actions = makeScriptActions(cachedSets: cachedSets, depth: depth)
+        do {
+            let result = try await STScriptEngine.execute(script, context: &context, actions: actions)
+            applyNoteMetadataDelta(from: context.chatMetadata)
+            if let lastEcho = result.echoMessages.last {
+                scriptBanner = lastEcho
+            }
+            return result
+        } catch {
+            errorMessage = error.localizedDescription
+            return nil
+        }
+    }
+
+    func applyNoteMetadataDelta(from updated: JSONObject) {
+        var changed = false
+        var metadata = file.metadata
+        for key in [AuthorsNote.Key.prompt, AuthorsNote.Key.depth, AuthorsNote.Key.role, AuthorsNote.Key.interval] {
+            if updated[key] != metadata[key] {
+                metadata[key] = updated[key]
+                changed = true
+            }
+        }
+        if changed {
+            file.metadata = metadata
+            save()
+        }
+    }
+
+    func makeScriptActions(cachedSets: [String: QuickReplySet]?, depth: Int) -> STScriptActions {
+        STScriptActions(
+            send: { [weak self] text, name, at, compact in
+                await self?.handleScriptSend(text: text, name: name, at: at, compact: compact) ?? text
+            },
+            sendAs: { [weak self] text, name, avatar, at, compact in
+                await self?.handleScriptSendAs(text: text, name: name, avatar: avatar, at: at, compact: compact) ?? text
+            },
+            sendSystem: { [weak self] text, name, at, compact in
+                await self?.handleScriptSendSystem(text: text, name: name, at: at, compact: compact) ?? text
+            },
+            echo: { [weak self] text, severity, title in
+                await self?.handleScriptEcho(text: text, severity: severity, title: title)
+            },
+            input: { [weak self] prompt, defaultValue in
+                await self?.requestScriptInput(prompt: prompt, defaultValue: defaultValue) ?? defaultValue
+            },
+            trigger: { [weak self] member, awaitCompletion in
+                await self?.handleScriptTrigger(member: member, awaitCompletion: awaitCompletion)
+            },
+            continueGeneration: { [weak self] _, awaitCompletion in
+                await self?.handleScriptContinue(awaitCompletion: awaitCompletion)
+            },
+            swipe: { [weak self] direction, awaitCompletion in
+                await self?.handleScriptSwipe(direction: direction, awaitCompletion: awaitCompletion)
+            },
+            regenerate: { [weak self] awaitCompletion in
+                await self?.handleScriptRegenerate(awaitCompletion: awaitCompletion)
+            },
+            impersonate: { [weak self] _, awaitCompletion in
+                await self?.handleScriptImpersonate(awaitCompletion: awaitCompletion)
+            },
+            cutMessages: { [weak self] rangeText in
+                await self?.handleScriptCut(rangeText: rangeText) ?? ""
+            },
+            deleteMessages: { [weak self] count in
+                await self?.handleScriptDelete(count: count) ?? ""
+            },
+            editMessage: { [weak self] index, newText in
+                await self?.handleScriptEdit(index: index, text: newText) ?? newText
+            },
+            getOrSetNote: { [weak self] text in
+                await self?.handleScriptNote(text) ?? ""
+            },
+            getOrSetNoteDepth: { [weak self] depth in
+                await self?.handleScriptNoteDepth(depth) ?? ""
+            },
+            getOrSetNoteRole: { [weak self] role in
+                await self?.handleScriptNoteRole(role) ?? ""
+            },
+            getOrSetMessageRole: { [weak self] index, role in
+                await self?.handleScriptMessageRole(index: index, role: role) ?? ""
+            },
+            getOrSetNoteFrequency: { [weak self] frequency in
+                await self?.handleScriptNoteFrequency(frequency) ?? ""
+            },
+            selectPersona: { [weak self] name, mode in
+                await self?.handleScriptSelectPersona(name: name, mode: mode) ?? ""
+            },
+            selectCharacter: { [weak self] target in
+                await self?.handleScriptSelectCharacter(target: target) ?? ""
+            },
+            runQuickReply: { [weak self] setName, target, arguments in
+                await self?.handleScriptRunQuickReply(
+                    setName: setName,
+                    target: target,
+                    arguments: arguments,
+                    cachedSets: cachedSets,
+                    depth: depth + 1
+                ) ?? ""
+            },
+            toggleQuickReplySet: { [weak self] name, scope, visible, enable in
+                await self?.handleScriptToggleQuickReplySet(name: name, scope: scope, visible: visible, enable: enable)
+            },
+            summarize: { [weak self] text, quiet, _, prompt in
+                await self?.runSummarize(customText: text, quiet: quiet, promptOverride: prompt) ?? ""
+            },
+            onLocalVariablesChanged: { [weak self] variables in
+                await self?.handleScriptLocalVariables(variables)
+            },
+            onGlobalVariablesChanged: { [weak self] variables in
+                await self?.handleScriptGlobalVariables(variables)
+            }
+        )
+    }
+
+    func handleScriptSend(text: String, name: String?, at: Int?, compact: Bool) -> String {
+        let trimmedName = name.map(jsTrim) ?? ""
+        let resolvedName = trimmedName.isEmpty ? app.userName : trimmedName
+        var message = ChatMessage(name: resolvedName, isUser: true, text: text)
+        if trimmedName.isEmpty || resolvedName == app.userName,
+           app.settings["power_user"]?["personas"]?[personaAvatar] != nil {
+            message.raw["force_avatar"] = .string(PersonaLibrary.avatarReference(personaAvatar))
+        }
+        if compact {
+            var extra = message.extra
+            extra["compact"] = .bool(true)
+            message.extra = extra
+        }
+        insertScriptMessage(message, at: at)
+        return text
+    }
+
+    func handleScriptSendAs(text: String, name: String, avatar: String?, at: Int?, compact: Bool) -> String {
+        let speakerName = jsTrim(name).isEmpty ? character.name : jsTrim(name)
+        var message = ChatMessage(name: speakerName, isUser: false, text: text)
+        let matchedAvatar = resolvedAvatar(explicit: avatar, speakerName: speakerName)
+        if let matchedAvatar, !matchedAvatar.isEmpty {
+            message.raw["original_avatar"] = .string(matchedAvatar)
+            message.raw["force_avatar"] = .string("/thumbnail?type=avatar&file=\(matchedAvatar)")
+        }
+        if compact {
+            var extra = message.extra
+            extra["compact"] = .bool(true)
+            message.extra = extra
+        }
+        insertScriptMessage(message, at: at)
+        return text
+    }
+
+    func handleScriptSendSystem(text: String, name: String?, at: Int?, compact: Bool) -> String {
+        let trimmedName = name.map(jsTrim) ?? ""
+        let resolvedName = trimmedName.isEmpty ? "System" : trimmedName
+        // `is_system` stays false, as in ST's `sendNarratorMessage`; the initializer sets it.
+        var message = ChatMessage(name: resolvedName, isUser: false, text: text)
+        var extra = message.extra
+        extra["type"] = .string("narrator")
+        if compact {
+            extra["compact"] = .bool(true)
+        }
+        message.extra = extra
+        insertScriptMessage(message, at: at)
+        return text
+    }
+
+    func resolvedAvatar(explicit: String?, speakerName: String) -> String? {
+        if let explicit, !explicit.isEmpty { return explicit }
+        if let member = groupMembers.first(where: { $0.name.localizedCaseInsensitiveCompare(speakerName) == .orderedSame }) {
+            return member.avatar
+        }
+        if let char = app.characters.first(where: { $0.name.localizedCaseInsensitiveCompare(speakerName) == .orderedSame }) {
+            return char.avatar
+        }
+        return isGroup ? nil : character.avatar
+    }
+
+    func insertScriptMessage(_ message: ChatMessage, at index: Int?) {
+        if let index {
+            let resolved = index < 0 ? file.messages.count + index : index
+            let clamped = min(max(0, resolved), file.messages.count)
+            file.messages.insert(message, at: clamped)
+            displayCache.removeAll()
+        } else {
+            file.messages.append(message)
+        }
+        save()
+    }
+
+    func handleScriptEcho(text: String, severity: String, title: String?) {
+        scriptBanner = STScriptEcho(text: text, severity: severity, title: title)
+    }
+
+    func requestScriptInput(prompt: String, defaultValue: String) async -> String {
+        if let existing = scriptInputContinuation {
+            let fallback = scriptInputRequest?.defaultValue ?? ""
+            scriptInputRequest = nil
+            scriptInputContinuation = nil
+            existing.resume(returning: fallback)
+        }
+        return await withCheckedContinuation { continuation in
+            self.scriptInputContinuation = continuation
+            self.scriptInputRequest = ScriptInputRequest(prompt: prompt, defaultValue: defaultValue)
+        }
+    }
+
+    func handleScriptTrigger(member: String?, awaitCompletion: Bool) async {
+        guard !isGenerating else { return }
+        if isGroup {
+            if let member, !member.isEmpty, let matched = groupMembers.first(where: {
+                $0.name.localizedCaseInsensitiveCompare(member) == .orderedSame || $0.avatar == member
+            }) {
+                triggerGroupSpeaker(matched)
+            } else {
+                triggerGroupAutoTurn()
+            }
+        } else if let connection = generationConnection() {
+            generate(type: "normal", connection: connection)
+        }
+        if awaitCompletion, let task = generation {
+            await task.value
+        }
+    }
+
+    func handleScriptContinue(awaitCompletion: Bool) async {
+        guard !isGenerating else { return }
+        continueLast()
+        if awaitCompletion, let task = generation {
+            await task.value
+        }
+    }
+
+    func handleScriptSwipe(direction: String, awaitCompletion: Bool) async {
+        guard !isGenerating else { return }
+        swipe(forward: direction != "left")
+        if awaitCompletion, let task = generation {
+            await task.value
+        }
+    }
+
+    func handleScriptRegenerate(awaitCompletion: Bool) async {
+        guard !isGenerating else { return }
+        regenerate()
+        if awaitCompletion, let task = generation {
+            await task.value
+        }
+    }
+
+    func handleScriptImpersonate(awaitCompletion: Bool) async {
+        guard !isGenerating else { return }
+        impersonate()
+        if awaitCompletion, let task = generation {
+            await task.value
+        }
+    }
+
+    func handleScriptCut(rangeText: String) -> String {
+        let indices = parseMessageRange(rangeText, count: file.messages.count)
+        guard !indices.isEmpty else { return "0" }
+        for index in indices.sorted(by: >) where file.messages.indices.contains(index) {
+            file.messages.remove(at: index)
+        }
+        displayCache.removeAll()
+        save()
+        return String(indices.count)
+    }
+
+    func handleScriptDelete(count: Int?) -> String {
+        guard !isGenerating, !file.messages.isEmpty else { return "0" }
+        let removeCount = min(max(0, count ?? 1), file.messages.count)
+        guard removeCount > 0 else { return "0" }
+        file.messages.removeLast(removeCount)
+        displayCache.removeAll()
+        save()
+        return String(removeCount)
+    }
+
+    func handleScriptEdit(index: Int?, text: String) -> String {
+        guard !file.messages.isEmpty else { return text }
+        let target: Int
+        if let index {
+            target = index < 0 ? file.messages.count + index : index
+        } else {
+            target = file.messages.count - 1
+        }
+        guard file.messages.indices.contains(target) else { return text }
+        edit(at: target, text: text)
+        displayCache[target] = nil
+        return text
+    }
+
+    func handleScriptNote(_ value: String?) -> String {
+        if let value {
+            setMetadata(AuthorsNote.Key.prompt, .string(value))
+            return value
+        }
+        return file.metadata[AuthorsNote.Key.prompt]?.stringValue ?? ""
+    }
+
+    func handleScriptNoteDepth(_ depth: Int?) -> String {
+        if let depth {
+            let clamped = max(0, depth)
+            setMetadata(AuthorsNote.Key.depth, .number(Double(clamped)))
+            return String(clamped)
+        }
+        let current = file.metadata[AuthorsNote.Key.depth]?.intValue ?? Int(AuthorsNoteSettings(settings: app.settings).defaultDepth)
+        return String(current)
+    }
+
+    func handleScriptNoteFrequency(_ frequency: Int?) -> String {
+        if let frequency {
+            let clamped = max(0, frequency)
+            setMetadata(AuthorsNote.Key.interval, .number(Double(clamped)))
+            return String(clamped)
+        }
+        let current = file.metadata[AuthorsNote.Key.interval]?.intValue ?? Int(AuthorsNoteSettings(settings: app.settings).defaultInterval)
+        return String(current)
+    }
+
+    func handleScriptNoteRole(_ role: String?) -> String {
+        if let role {
+            let numeric: Double = switch role.lowercased() {
+            case "user": 1
+            case "assistant": 2
+            default: 0
+            }
+            setMetadata(AuthorsNote.Key.role, .number(numeric))
+            return role.lowercased()
+        }
+        let raw = file.metadata[AuthorsNote.Key.role]?.intValue ?? 0
+        return (ExtensionPromptRole(rawValue: raw) ?? .system).chatRole
+    }
+
+    func handleScriptMessageRole(index: Int?, role: String?) -> String {
+        guard !file.messages.isEmpty else { return "" }
+        let target: Int
+        if let index {
+            target = index < 0 ? file.messages.count + index : index
+        } else {
+            target = file.messages.count - 1
+        }
+        guard file.messages.indices.contains(target) else { return "" }
+        if let role {
+            var message = file.messages[target]
+            switch role.lowercased() {
+            case "user":
+                message.isUser = true
+                message.isSystem = false
+            case "system":
+                message.isUser = false
+                message.isSystem = true
+            default:
+                message.isUser = false
+                message.isSystem = false
+            }
+            file.messages[target] = message
+            displayCache[target] = nil
+            save()
+        }
+        let updated = file.messages[target]
+        if updated.isSystem { return "system" }
+        return updated.isUser ? "user" : "assistant"
+    }
+
+    func handleScriptSelectPersona(name: String, mode: String) -> String {
+        guard let match = app.personas.first(where: {
+            $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame || $0.avatar == name
+        }) else {
+            return ""
+        }
+        selectPersona(match.avatar)
+        if mode == "lock" {
+            setPersonaLock(true)
+        }
+        return match.name
+    }
+
+    func handleScriptSelectCharacter(target: String) -> String {
+        let trimmed = jsTrim(target)
+        guard !trimmed.isEmpty else { return "" }
+        guard let match = app.characters.first(where: {
+            $0.name.localizedCaseInsensitiveCompare(trimmed) == .orderedSame || $0.avatar == trimmed
+        }) else {
+            return ""
+        }
+        app.requestSelectCharacter(avatar: match.avatar)
+        return match.name
+    }
+
+    func handleScriptRunQuickReply(
+        setName: String?,
+        target: String,
+        arguments: [String: String],
+        cachedSets: [String: QuickReplySet]?,
+        depth: Int
+    ) async -> String {
+        let loadedSets: [String: QuickReplySet]
+        if let cachedSets {
+            loadedSets = cachedSets
+        } else {
+            loadedSets = await app.loadQuickReplySets()
+        }
+
+        let candidates: [QuickReplyLibrary.ActiveQuickReply]
+        if let setName, !setName.isEmpty, let set = loadedSets[setName] {
+            candidates = set.qrList.map { QuickReplyLibrary.ActiveQuickReply(set: set, item: $0) }
+        } else {
+            let targetAvatar = isGroup ? nil : character.avatar
+            candidates = app.quickReplyLibrary.allActiveItems(
+                setsByName: loadedSets,
+                chatMetadata: file.metadata,
+                characterAvatar: targetAvatar
+            )
+        }
+
+        let trimmedTarget = jsTrim(target)
+        let match: QuickReplyLibrary.ActiveQuickReply?
+        if let named = candidates.first(where: { $0.item.label.localizedCaseInsensitiveCompare(trimmedTarget) == .orderedSame }) {
+            match = named
+        } else if let idx = Int(trimmedTarget), candidates.indices.contains(idx) {
+            match = candidates[idx]
+        } else {
+            match = nil
+        }
+
+        guard let entry = match else { return "" }
+        let action = QuickReplyLibrary.resolveAction(for: entry.item, in: entry.set, currentDraft: draft)
+        return await executeQuickReplyAction(action, setsByName: loadedSets, arguments: arguments, depth: depth)
+    }
+
+    func handleScriptToggleQuickReplySet(name: String, scope: STScriptQRScope, visible: Bool?, enable: Bool?) {
+        switch scope {
+        case .global:
+            app.updateQuickReplyLibrary { library in
+                library.applyGlobalSet(name, visible: visible, enable: enable)
+            }
+        case .chat:
+            var metadata = file.metadata
+            QuickReplyLibrary.applyChatSet(name, visible: visible, enable: enable, in: &metadata)
+            if let value = metadata["quickReply"] {
+                setMetadata("quickReply", value)
+            }
+        }
+    }
+
+    func handleScriptLocalVariables(_ variables: JSONObject) {
+        var metadata = file.metadata
+        STScriptEngine.setLocalVariables(variables, in: &metadata)
+        file.metadata = metadata
+        save()
+    }
+
+    func handleScriptGlobalVariables(_ variables: JSONObject) {
+        app.updateSettings { settings in
+            STScriptEngine.setGlobalVariables(variables, in: &settings)
+        }
+    }
+
+    func parseMessageRange(_ rangeText: String, count: Int) -> [Int] {
+        guard count > 0 else { return [] }
+        let trimmed = jsTrim(rangeText)
+        guard !trimmed.isEmpty else { return [] }
+
+        func resolveIndex(_ raw: Substring) -> Int? {
+            guard let parsed = Int(raw.trimmingCharacters(in: .whitespaces)) else { return nil }
+            let resolved = parsed < 0 ? count + parsed : parsed
+            return min(max(0, resolved), count - 1)
+        }
+
+        if let dashIndex = trimmed.dropFirst().firstIndex(of: "-") {
+            let left = trimmed[..<dashIndex]
+            let right = trimmed[trimmed.index(after: dashIndex)...]
+            guard let start = resolveIndex(left), let end = resolveIndex(right), start <= end else { return [] }
+            return Array(start...end)
+        }
+        guard let single = resolveIndex(Substring(trimmed)) else { return [] }
+        return [single]
+    }
+
+    func substituteMacros(_ text: String, inputOverride: String? = nil) -> String {
+        let state = MacroState(
+            localVariables: VariableScope(values: STScriptEngine.localVariables(in: file.metadata)),
+            globalVariables: VariableScope(values: STScriptEngine.globalVariables(in: app.settings))
+        )
+        state.chat = file.messages
+        state.chatMetadata = file.metadata
+        state.chatID = chatName
+        state.inputText = inputOverride ?? draft
+        state.powerUser = app.settings["power_user"]?.objectValue ?? JSONObject()
+        var cardSource = CharacterCardSource(character: character, chatMetadata: file.metadata)
+        cardSource.personaDescription = PersonaSettings(settings: app.settings).description
+        let macros = MacroContext(
+            engine: app.engine,
+            state: state,
+            userName: app.userName,
+            characterName: displayTitle,
+            cardSource: cardSource
+        )
+        macros.model = app.provider.model(in: app.chatSettings)
+        return macros.substitute(text)
+    }
+
+}

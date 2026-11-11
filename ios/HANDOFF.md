@@ -140,6 +140,15 @@ Petición del usuario, decidida pregunta a pregunta con él:
 - **Del pulido visual:** `ReadingScheme` reconstruía la lista de mensajes al poner o quitar un fondo (ahora una sola rama); el selector de modelo quedaba en blanco si el modelo actual no estaba en la lista (`modelChoices`) y se deduplican los modelos; el punto de conexión se vuelve a comprobar tras cambiar clave o proveedor; Ajustes tiene botón para cerrar el teclado numérico; la biblioteca filtra y ordena una vez por render.
 - Test nuevo de `chatToOpen` en `DataStoreTests` (sin ejecutar). Verificado solo con el comprobador de llaves y cadenas.
 
+## Archivos grandes partidos (escrito, sin build)
+
+Sin cambios de lógica: el código se movió tal cual y solo se abrió a `internal` lo que pasa a compartirse entre archivos (dentro del paquete; la API pública no cambia).
+
+- `ChatModel` (2 249 líneas): `ChatModel.swift` (estado, init, visualización, guardado) + `ChatModel+Actions` (enviar, swipes, ediciones, chats, personas), `+Generation` (prompt y streaming), `+Scripting` (STscript y Quick Replies) y `+Memory` (Summarize y Data Bank/vectores). Todos sus miembros `private` pasaron a `internal`; las extensiones llevan `@MainActor`.
+- `STScriptEngine` (2 268): `STScriptEngine.swift` (tipos públicos y punto de entrada) + `STScriptParser`, `STScriptScopes` (ámbitos y ayudantes de variables), `STScriptRuntime` (estado del ejecutor) y sus extensiones `+Commands`, `+Variables` y `+ControlFlow`.
+- `WorldInfoScreen` (1 686): `WorldInfoScreen.swift` + `WorldBookEditorScreen`, `WorldInfoEntrySheet` (con `TriggersPicker` y `CharacterFilterEditor`) y `WorldInfoScanSettingsSheet`.
+- Comprobado con un script: ninguna línea perdida ni duplicada respecto al commit anterior (comparando sin modificadores de acceso), llaves y cadenas cuadradas, sin colisiones de nombres en el módulo ni en los tests, y ningún `private` usado desde otro archivo. Ningún archivo pasa ya de 652 líneas.
+
 ## Siguiente paso
 
 1. **Compilar en Codemagic:** lanzar a mano el workflow «iOS (IPA sin firmar)» sobre `ios-native` para comprobar el glosario, la importación y el pulido visual (incluido el catálogo de assets: icono y acento). Si falla, el usuario pega el log.
