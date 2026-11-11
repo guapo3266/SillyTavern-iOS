@@ -224,17 +224,13 @@ public struct GroupsScreen: View {
     }
 
     private func deleteGroup(_ group: TavernGroup, deleteChats: Bool) {
-        guard let store = app.store else { return }
-        let groupID = group.id
         Task {
             do {
-                try await Task.detached {
-                    try store.deleteGroup(id: groupID, deleteChats: deleteChats)
-                }.value
-                await reloadGroups()
+                try await app.deleteGroup(group, deleteChats: deleteChats)
             } catch {
                 app.errorMessage = error.localizedDescription
             }
+            await reloadGroups()
         }
     }
 }

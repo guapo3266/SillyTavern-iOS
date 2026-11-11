@@ -46,6 +46,25 @@ public struct DataStore: Sendable {
         FileManager.default.fileExists(atPath: url.path)
     }
 
+    /// Whether `url` stays inside the data folder once links are followed.
+    /// Only the part of the path that exists can be a link, so only that part
+    /// is resolved: `resolvingSymlinksInPath` keeps `/private` on a path that
+    /// does not exist yet, and iOS's `/var` is a link to `/private/var`.
+    func staysInsideRoot(_ url: URL) -> Bool {
+        let manager = FileManager.default
+        var existing = url.standardizedFileURL
+        // `attributesOfItem` does not follow links, so a dangling one counts as there.
+        while (try? manager.attributesOfItem(atPath: existing.path)) == nil {
+            let parent = existing.deletingLastPathComponent()
+            guard parent.path != existing.path else { return false }
+            existing = parent
+        }
+        let root = directories.root.resolvingSymlinksInPath().standardizedFileURL.path
+        let resolved = existing.resolvingSymlinksInPath().standardizedFileURL.path
+        let rootPrefix = root.hasSuffix("/") ? root : root + "/"
+        return resolved == root || resolved.hasPrefix(rootPrefix)
+    }
+
     func write(_ data: Data, to url: URL) throws {
         let folder = url.deletingLastPathComponent()
         if !fileExists(folder) {

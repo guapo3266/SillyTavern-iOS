@@ -206,7 +206,10 @@ extension RuntimeEnvironment {
 
         case "del", "delete", "delmode":
             let trimmed = jsTrim(singleText)
-            let count = trimmed.isEmpty ? nil : JSNumberFormat.parse(trimmed).clampedInt
+            if trimmed.isEmpty {
+                return await actions.deleteMessages?(nil) ?? ""
+            }
+            guard let count = Int(exactly: JSNumberFormat.parse(trimmed)) else { return "" }
             return await actions.deleteMessages?(count) ?? ""
 
         case "edit", "message-edit", "mes-edit":

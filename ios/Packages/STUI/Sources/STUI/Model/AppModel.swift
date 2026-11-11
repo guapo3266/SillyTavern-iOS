@@ -71,6 +71,10 @@ public final class AppModel {
     @ObservationIgnored private var keyCache: [String: String] = [:]
     /// Counts model-list requests, so only the newest one answers.
     @ObservationIgnored private var modelsRequest = 0
+    /// A profile loading a preset can be superseded by navigation or an edit.
+    @ObservationIgnored private var connectionProfileRequest = 0
+    /// The profile an opened chat is still applying while its preset loads.
+    @ObservationIgnored private var pendingBoundProfile: (request: Int, id: String)?
     /// False for the test fixture, whose keys are injected.
     @ObservationIgnored private var readsKeychain = true
     @ObservationIgnored let client: ChatHTTPClient
@@ -79,6 +83,9 @@ public final class AppModel {
     @ObservationIgnored let engine = MacroEngine.standard()
     @ObservationIgnored private var didRunStartupQuickReplies = false
     @ObservationIgnored private var backupScheduler: ChatBackupScheduler?
+    @ObservationIgnored private(set) var groupWriter: GroupWriter?
+    @ObservationIgnored private(set) var removedGroupIDs: Set<String> = []
+    @ObservationIgnored var groupChatRevision = 0
     @ObservationIgnored private var settingsSave: Task<Void, Never>?
     @ObservationIgnored private var settingsWriter: SettingsWriter?
     @ObservationIgnored private var settingsRevision = 0
@@ -116,6 +123,7 @@ public final class AppModel {
         activePreset = try? PresetLibrary.loadPreset(named: presetName, from: store)
         self.characters = characters
         self.groups = store.loadGroups()
+        groupWriter = GroupWriter(store: store)
         settingsWriter = SettingsWriter(store: store)
         isReady = true
         for (provider, key) in apiKeys {
@@ -169,8 +177,9 @@ public final class AppModel {
                 reloadGeneration += 1
             }
             settingsWriter = SettingsWriter(store: handoff.value.0)
+            groupWriter = GroupWriter(store: handoff.value.0)
+            removedGroupIDs.removeAll()
             chatSavedDates = [:]
-            migrateLegacyCustomKey()
             isReady = true
             applyRecentSortOnce()
             scheduleSettingsSave()
@@ -308,31 +317,60 @@ public final class AppModel {
     }
 
     public func applyConnectionProfile(_ profile: ConnectionProfile) async {
-        let previousProvider = provider
+        let request = beginConnectionProfileRequest()
+        await applyConnectionProfile(profile, request: request)
+    }
+
+    func beginConnectionProfileRequest() -> Int {
+        connectionProfileRequest += 1
+        return connectionProfileRequest
+    }
+
+    private func applyConnectionProfile(_ profile: ConnectionProfile, request: Int) async {
+        let reload = reloadGeneration
         let presetName = profile.preset
-        let store = self.store
-        let loadedPreset: JSONObject? = await Task.detached(priority: .userInitiated) {
-            guard let store, !presetName.isEmpty else { return nil }
-            return try? PresetLibrary.loadPreset(named: presetName, from: store)
-        }.value
-        updateSettings { settings in
-            var library = ConnectionProfileLibrary(settings: settings)
-            library.apply(profile: profile) { _ in loadedPreset }
-            settings = library.settings
+        let loadedPreset: JSONObject?
+        if let store, !presetName.isEmpty {
+            loadedPreset = await Task.detached(priority: .userInitiated) {
+                try? PresetLibrary.loadPreset(named: presetName, from: store)
+            }.value
+        } else {
+            loadedPreset = nil
         }
-        if provider != previousProvider {
-            models = []
-            connectionCheck = .unknown
+        guard !Task.isCancelled, connectionProfileRequest == request, reloadGeneration == reload else { return }
+        updateSettings { settings in
+            ConnectionProfileLibrary.apply(profile: profile, to: &settings) { _ in loadedPreset }
         }
     }
 
     public func applyBoundConnectionProfileIfNeeded(characterAvatar: String?, chatMetadata: JSONObject?) async {
+        let request = beginConnectionProfileRequest()
+        await applyBoundConnectionProfileIfNeeded(characterAvatar: characterAvatar, chatMetadata: chatMetadata, request: request)
+    }
+
+    func applyBoundConnectionProfileIfNeeded(characterAvatar: String?, chatMetadata: JSONObject?, request: Int) async {
+        guard connectionProfileRequest == request else { return }
         let library = connectionProfileLibrary
         guard let target = library.boundProfile(forCharacter: characterAvatar, chatMetadata: chatMetadata) else {
             return
         }
-        guard library.selectedProfileID != target.id else { return }
-        await applyConnectionProfile(target)
+        // The selected ID survives manual adjustments. Compare what the profile
+        // actually sets before deciding that there is nothing to reapply.
+        var resolved = settings
+        ConnectionProfileLibrary.apply(profile: target, to: &resolved)
+        guard resolved != settings else { return }
+        pendingBoundProfile = (request, target.id)
+        defer {
+            if pendingBoundProfile?.request == request { pendingBoundProfile = nil }
+        }
+        await applyConnectionProfile(target, request: request)
+    }
+
+    /// The bound profile an opened chat is still applying, nil once it is
+    /// applied or something else (another chat, an edit) superseded it.
+    var pendingConnectionProfileID: String? {
+        guard let pendingBoundProfile, pendingBoundProfile.request == connectionProfileRequest else { return nil }
+        return pendingBoundProfile.id
     }
 
     public var summarizeSettings: SummarizeSettings { SummarizeSettings(settings: settings) }
@@ -393,24 +431,29 @@ public final class AppModel {
         var copy = settings
         change(&copy)
         guard copy != settings else { return }
+        let chatCompletionChanged = copy["oai_settings"] != settings["oai_settings"]
+        let previousProvider = chatCompletionChanged ? provider : nil
+        let previousServer = chatCompletionChanged ? connectionServer : nil
+        if chatCompletionChanged ||
+            ConnectionProfileLibrary(settings: copy).extensionObject != connectionProfileLibrary.extensionObject {
+            connectionProfileRequest += 1
+        }
         settings = copy
+        if let previousProvider, provider != previousProvider || connectionServer != previousServer {
+            models = []
+            connectionCheck = .unknown
+        }
         scheduleSettingsSave()
         refreshActivePresetIfNeeded()
     }
 
     /// Edits `oai_settings` and saves settings.json shortly after.
     public func updateChatCompletion(_ change: (inout JSONObject) -> Void) {
-        let server = connectionServer
-        var raw = settings["oai_settings"]?.objectValue ?? JSONObject()
-        change(&raw)
-        settings["oai_settings"] = .object(raw)
-        // Another server (a new custom URL, a profile): its models and state are unknown.
-        if connectionServer != server {
-            models = []
-            connectionCheck = .unknown
+        updateSettings { settings in
+            var raw = settings["oai_settings"]?.objectValue ?? JSONObject()
+            change(&raw)
+            settings["oai_settings"] = .object(raw)
         }
-        scheduleSettingsSave()
-        refreshActivePresetIfNeeded()
     }
 
     /// The server the active connection talks to, nil while its URL is invalid.
@@ -657,7 +700,9 @@ public final class AppModel {
               let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
               let host = url.host?.lowercased(), !host.isEmpty else { return nil }
         let port = url.port.map { ":\($0)" } ?? ""
-        return "\(Provider.custom.secretKey)@\(scheme)://\(host)\(port)"
+        // Earlier slots may contain keys assigned from the URL active at upgrade.
+        // Only use keys explicitly saved for a server in this namespace.
+        return "\(Provider.custom.secretKey).v2@\(scheme)://\(host)\(port)"
     }
 
     public func apiKey(for provider: Provider) -> String {
@@ -690,21 +735,6 @@ public final class AppModel {
         } catch {
             errorMessage = error.localizedDescription
         }
-    }
-
-    /// The custom key from before keys were tied to their server goes to the
-    /// server it was being sent to (OpenAI's when that was Go or nothing).
-    private func migrateLegacyCustomKey() {
-        let legacySlot = Provider.custom.secretKey
-        guard readsKeychain, let legacy = try? secrets.read(legacySlot), !legacy.isEmpty else { return }
-        let url = chatSettings.customURL
-        let servedByGo = URL(string: url).map(OpenCodeGo.serves) == true
-        let target = (servedByGo ? nil : Self.customKeySlot(for: url))
-            ?? Self.customKeySlot(for: Provider.openAIBaseURL.absoluteString)
-        if apiKey(inSlot: target).isEmpty {
-            setAPIKey(legacy, inSlot: target)
-        }
-        try? secrets.delete(legacySlot)
     }
 
     /// Lists the provider's models, which also checks the connection.
@@ -760,6 +790,7 @@ public final class AppModel {
     }
 
     public func upsertGroupInMemory(_ group: TavernGroup) {
+        guard !removedGroupIDs.contains(group.id) else { return }
         if let index = groups.firstIndex(where: { $0.id == group.id }) {
             groups[index] = group
         } else {
@@ -775,33 +806,39 @@ public final class AppModel {
         _ group: TavernGroup,
         _ change: @escaping @Sendable (inout TavernGroup) -> Void
     ) async throws -> TavernGroup {
-        guard let store else { throw CharacterLibraryError.unavailable }
-        let fallback = group
-        let saved = try await Task.detached(priority: .userInitiated) {
-            var current = store.loadGroups().first { $0.id == fallback.id } ?? fallback
-            change(&current)
-            return try store.saveGroup(current)
-        }.value
-        upsertGroupInMemory(saved)
+        guard let groupWriter else { throw CharacterLibraryError.unavailable }
+        guard !removedGroupIDs.contains(group.id) else { throw DataStoreError.notFound(group.id) }
+        let saved = try await groupWriter.update(group, change: change)
+        if groupWriter === self.groupWriter { upsertGroupInMemory(saved) }
         return saved
     }
 
     public func saveGroup(_ group: TavernGroup) async throws -> TavernGroup {
-        guard let store else { throw CharacterLibraryError.unavailable }
-        let saved = try await Task.detached(priority: .userInitiated) {
-            try store.saveGroup(group)
-        }.value
-        upsertGroupInMemory(saved)
+        guard let groupWriter else { throw CharacterLibraryError.unavailable }
+        guard !removedGroupIDs.contains(group.id) else { throw DataStoreError.notFound(group.id) }
+        let saved = try await groupWriter.save(group)
+        if groupWriter === self.groupWriter { upsertGroupInMemory(saved) }
         return saved
     }
 
     public func deleteGroup(_ group: TavernGroup, deleteChats: Bool) async throws {
-        guard let store else { throw CharacterLibraryError.unavailable }
+        guard let groupWriter else { throw CharacterLibraryError.unavailable }
         let id = group.id
-        try await Task.detached(priority: .userInitiated) {
-            try store.deleteGroup(id: id, deleteChats: deleteChats)
-        }.value
-        groups.removeAll { $0.id == id }
+        guard removedGroupIDs.insert(id).inserted else { return }
+        do {
+            try await groupWriter.delete(id: id, deleteChats: deleteChats)
+        } catch {
+            let deleted = await groupWriter.deletedGroupIDs.contains(id)
+            if groupWriter === self.groupWriter {
+                if deleted {
+                    groups.removeAll { $0.id == id }
+                } else {
+                    removedGroupIDs.remove(id)
+                }
+            }
+            throw error
+        }
+        if groupWriter === self.groupWriter { groups.removeAll { $0.id == id } }
     }
 
     /// The library serializes card writes; image conversion and disk access stay

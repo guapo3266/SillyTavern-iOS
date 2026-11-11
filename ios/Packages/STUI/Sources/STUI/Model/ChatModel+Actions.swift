@@ -12,6 +12,7 @@ extension ChatModel {
     public var personaAvatar: String { app.personaLibrary.selectedAvatar }
 
     public func activatePersona() {
+        let profileRequest = app.beginConnectionProfileRequest()
         if isGenerating {
             if let generatingPersonaAvatar { app.selectPersona(generatingPersonaAvatar) }
             return
@@ -24,17 +25,20 @@ extension ChatModel {
 
         let boundAvatar = isGroup ? nil : character.avatar
         let boundMetadata = file.metadata
+        let boundChatID = chatName
         let shouldActivateSession = !hasActivatedSession
         if shouldActivateSession {
             hasActivatedSession = true
         }
         Task { [weak self] in
             guard let self else { return }
-            if !self.isGenerating {
-                await self.app.applyBoundConnectionProfileIfNeeded(characterAvatar: boundAvatar, chatMetadata: boundMetadata)
+            if !self.isGenerating, self.chatName == boundChatID {
+                await self.app.applyBoundConnectionProfileIfNeeded(
+                    characterAvatar: boundAvatar, chatMetadata: boundMetadata, request: profileRequest
+                )
             }
             if shouldActivateSession {
-                await self.runInitialSessionQuickReplies()
+                await self.runInitialSessionQuickReplies(in: boundChatID)
             }
         }
     }
@@ -212,7 +216,7 @@ extension ChatModel {
                         guard let self else { return }
                         await self.runAutoQuickRepliesIfNeeded(for: .userMessage)
                         guard !Task.isCancelled else {
-                            self.finishGeneration(type: "normal", succeeded: false)
+                            self.finishGeneration()
                             return
                         }
                         if let group = self.group {
@@ -226,10 +230,10 @@ extension ChatModel {
                             if !speakers.isEmpty {
                                 await self.runGroupTurns(speakers: speakers, type: "normal", connection: connection, userInput: text)
                             }
-                            self.finishGeneration(type: "normal", succeeded: !speakers.isEmpty)
+                            self.finishGeneration(completedOn: speakers.isEmpty ? nil : connection)
                         } else {
                             await self.executeSingleGeneration(type: "normal", connection: connection, userInput: text, groupSpeaker: nil)
-                            self.finishGeneration(type: "normal", succeeded: true)
+                            self.finishGeneration(completedOn: connection)
                         }
                     }
                     return
@@ -278,10 +282,10 @@ extension ChatModel {
                     return
                 }
                 await self.runGroupTurns(speakers: speakers, type: "normal", connection: connection, userInput: text)
-                self.finishGeneration(type: "normal", succeeded: true)
+                self.finishGeneration(completedOn: connection)
             } else {
                 await self.executeSingleGeneration(type: "normal", connection: connection, userInput: text, groupSpeaker: nil)
-                self.finishGeneration(type: "normal", succeeded: true)
+                self.finishGeneration(completedOn: connection)
             }
         }
     }

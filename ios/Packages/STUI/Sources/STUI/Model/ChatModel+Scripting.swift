@@ -21,13 +21,14 @@ extension ChatModel {
     }
 
     public func triggerQuickReply(_ entry: QuickReplyLibrary.ActiveQuickReply) {
+        let chatID = chatName
         let action = QuickReplyLibrary.resolveAction(
             for: entry.item,
             in: entry.set,
             currentDraft: draft
         )
         Task { [weak self] in
-            await self?.executeQuickReplyAction(action, depth: 0)
+            await self?.executeQuickReplyAction(action, in: chatID, depth: 0)
         }
     }
 
@@ -52,34 +53,37 @@ extension ChatModel {
         return false
     }
 
-    func runInitialSessionQuickReplies() async {
+    func runInitialSessionQuickReplies(in chatID: String) async {
+        guard canContinueScript(in: chatID) else { return }
         if app.consumeStartupQuickRepliesFlag() {
-            await runAutoQuickRepliesIfNeeded(for: .startup)
+            await runAutoQuickRepliesIfNeeded(for: .startup, in: chatID)
         }
-        await runAutoQuickRepliesIfNeeded(for: .chatChange)
+        await runAutoQuickRepliesIfNeeded(for: .chatChange, in: chatID)
     }
 
     func schedulePostSwitchQuickReplies(isNewChat: Bool) {
         guard hasConfiguredQuickReplySets else { return }
+        let chatID = chatName
         Task { [weak self] in
             guard let self else { return }
             if isNewChat {
-                await self.runAutoQuickRepliesIfNeeded(for: .newChat)
+                await self.runAutoQuickRepliesIfNeeded(for: .newChat, in: chatID)
             }
-            await self.runAutoQuickRepliesIfNeeded(for: .chatChange)
+            await self.runAutoQuickRepliesIfNeeded(for: .chatChange, in: chatID)
         }
     }
 
-    func runAutoQuickRepliesIfNeeded(for event: QuickReplyAutoEvent) async {
+    func runAutoQuickRepliesIfNeeded(for event: QuickReplyAutoEvent, in originatingChatID: String? = nil) async {
+        let chatID = originatingChatID ?? chatName
         // SillyTavern's `checkExecute`: not while a Quick Reply that prevents
         // auto-execution runs, nor during the generation one of them started.
-        guard hasConfiguredQuickReplySets, !activeAutoEvents.contains(event),
+        guard canContinueScript(in: chatID), hasConfiguredQuickReplySets, !activeAutoEvents.contains(event),
               preventAutoExecuteStack.last != true, !generationPreventsAutoExecute else { return }
         activeAutoEvents.insert(event)
         defer { activeAutoEvents.remove(event) }
 
         let setsByName = await app.loadQuickReplySets()
-        guard !setsByName.isEmpty else { return }
+        guard canContinueScript(in: chatID), !setsByName.isEmpty else { return }
         let targetAvatar = isGroup ? nil : character.avatar
         let items = app.quickReplyLibrary.autoExecuteItems(
             for: event,
@@ -88,7 +92,7 @@ extension ChatModel {
             characterAvatar: targetAvatar
         )
         for entry in items {
-            guard !Task.isCancelled else { break }
+            guard canContinueScript(in: chatID) else { break }
             preventAutoExecuteStack.append(entry.item.preventAutoExecute)
             defer { preventAutoExecuteStack.removeLast() }
             let action = QuickReplyLibrary.resolveAction(
@@ -97,17 +101,19 @@ extension ChatModel {
                 currentDraft: draft,
                 isAutoExecute: true
             )
-            await executeQuickReplyAction(action, setsByName: setsByName, depth: 0)
+            await executeQuickReplyAction(action, in: chatID, setsByName: setsByName, depth: 0)
         }
     }
 
     @discardableResult
     func executeQuickReplyAction(
         _ action: QuickReplyTapAction,
+        in chatID: String,
         setsByName: [String: QuickReplySet]? = nil,
         arguments: [String: String] = [:],
         depth: Int
     ) async -> String {
+        guard canContinueScript(in: chatID) else { return "" }
         switch action {
         case .fillDraft(let text, let shouldSend):
             let substituted = substituteMacros(text)
@@ -190,11 +196,15 @@ extension ChatModel {
     /// the same character (same model) stops the script: `/wait 10000 | /del 1`
     /// would otherwise delete from the chat opened meanwhile.
     func scriptMayTouchChat(_ scriptChat: String) -> Bool {
-        guard chatName == scriptChat else {
+        guard canContinueScript(in: scriptChat) else {
             withUnsafeCurrentTask { $0?.cancel() }
             return false
         }
         return true
+    }
+
+    private func canContinueScript(in chatID: String) -> Bool {
+        !Task.isCancelled && chatName == chatID && app.reloadGeneration == openedAtReload
     }
 
     func makeScriptActions(cachedSets: [String: QuickReplySet]?, depth: Int) -> STScriptActions {
@@ -239,12 +249,10 @@ extension ChatModel {
                 await self.handleScriptImpersonate(awaitCompletion: awaitCompletion)
             },
             cutMessages: { [weak self] rangeText in
-                guard let self, await self.scriptMayTouchChat(scriptChat) else { return "" }
-                return await self.handleScriptCut(rangeText: rangeText)
+                await self?.handleScriptCut(rangeText: rangeText, in: scriptChat) ?? ""
             },
             deleteMessages: { [weak self] count in
-                guard let self, await self.scriptMayTouchChat(scriptChat) else { return "" }
-                return await self.handleScriptDelete(count: count)
+                await self?.handleScriptDelete(count: count, in: scriptChat) ?? ""
             },
             editMessage: { [weak self] index, newText in
                 guard let self, await self.scriptMayTouchChat(scriptChat) else { return newText }
@@ -271,20 +279,20 @@ extension ChatModel {
                 return await self.handleScriptNoteFrequency(frequency)
             },
             selectPersona: { [weak self] name, mode in
-                await self?.handleScriptSelectPersona(name: name, mode: mode) ?? ""
+                await self?.handleScriptSelectPersona(name: name, mode: mode, in: scriptChat) ?? ""
             },
             selectCharacter: { [weak self] target in
                 await self?.handleScriptSelectCharacter(target: target) ?? ""
             },
             runQuickReply: { [weak self] setName, target, arguments in
-                guard let self, await self.scriptMayTouchChat(scriptChat) else { return "" }
-                return await self.handleScriptRunQuickReply(
+                await self?.handleScriptRunQuickReply(
                     setName: setName,
                     target: target,
                     arguments: arguments,
                     cachedSets: cachedSets,
-                    depth: depth + 1
-                )
+                    depth: depth + 1,
+                    in: scriptChat
+                ) ?? ""
             },
             toggleQuickReplySet: { [weak self] name, scope, visible, enable in
                 guard let self, await self.scriptMayTouchChat(scriptChat) else { return }
@@ -443,21 +451,19 @@ extension ChatModel {
         }
     }
 
-    func handleScriptCut(rangeText: String) -> String {
-        let indices = parseMessageRange(rangeText, count: file.messages.count)
-        guard !indices.isEmpty else { return "0" }
-        for index in indices.sorted(by: >) where file.messages.indices.contains(index) {
-            file.messages.remove(at: index)
-        }
+    func handleScriptCut(rangeText: String, in chatID: String) -> String {
+        guard scriptMayTouchChat(chatID) else { return "" }
+        guard let indices = parseMessageRange(rangeText, count: file.messages.count) else { return "0" }
+        file.messages.removeSubrange(indices)
         displayCache.removeAll()
         save()
         return String(indices.count)
     }
 
-    func handleScriptDelete(count: Int?) -> String {
-        guard !isGenerating, !file.messages.isEmpty else { return "0" }
-        let removeCount = min(max(0, count ?? 1), file.messages.count)
-        guard removeCount > 0 else { return "0" }
+    func handleScriptDelete(count: Int?, in chatID: String) -> String {
+        guard scriptMayTouchChat(chatID) else { return "" }
+        let removeCount = count ?? 1
+        guard !isGenerating, removeCount > 0, removeCount <= file.messages.count else { return "0" }
         file.messages.removeLast(removeCount)
         displayCache.removeAll()
         save()
@@ -551,7 +557,8 @@ extension ChatModel {
         return updated.isUser ? "user" : "assistant"
     }
 
-    func handleScriptSelectPersona(name: String, mode: String) -> String {
+    func handleScriptSelectPersona(name: String, mode: String, in chatID: String) -> String {
+        guard scriptMayTouchChat(chatID) else { return "" }
         guard let match = app.personas.first(where: {
             $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame || $0.avatar == name
         }) else {
@@ -581,14 +588,17 @@ extension ChatModel {
         target: String,
         arguments: [String: String],
         cachedSets: [String: QuickReplySet]?,
-        depth: Int
+        depth: Int,
+        in chatID: String
     ) async -> String {
+        guard scriptMayTouchChat(chatID) else { return "" }
         let loadedSets: [String: QuickReplySet]
         if let cachedSets {
             loadedSets = cachedSets
         } else {
             loadedSets = await app.loadQuickReplySets()
         }
+        guard scriptMayTouchChat(chatID) else { return "" }
 
         let candidates: [QuickReplyLibrary.ActiveQuickReply]
         if let setName, !setName.isEmpty, let set = loadedSets[setName] {
@@ -614,7 +624,7 @@ extension ChatModel {
 
         guard let entry = match else { return "" }
         let action = QuickReplyLibrary.resolveAction(for: entry.item, in: entry.set, currentDraft: draft)
-        return await executeQuickReplyAction(action, setsByName: loadedSets, arguments: arguments, depth: depth)
+        return await executeQuickReplyAction(action, in: chatID, setsByName: loadedSets, arguments: arguments, depth: depth)
     }
 
     func handleScriptToggleQuickReplySet(name: String, scope: STScriptQRScope, visible: Bool?, enable: Bool?) {
@@ -645,25 +655,25 @@ extension ChatModel {
         }
     }
 
-    func parseMessageRange(_ rangeText: String, count: Int) -> [Int] {
-        guard count > 0 else { return [] }
+    func parseMessageRange(_ rangeText: String, count: Int) -> ClosedRange<Int>? {
+        guard count > 0 else { return nil }
         let trimmed = jsTrim(rangeText)
-        guard !trimmed.isEmpty else { return [] }
+        guard !trimmed.isEmpty else { return nil }
 
         func resolveIndex(_ raw: Substring) -> Int? {
             guard let parsed = Int(raw.trimmingCharacters(in: .whitespaces)) else { return nil }
             let resolved = parsed < 0 ? count + parsed : parsed
-            return min(max(0, resolved), count - 1)
+            return (0..<count).contains(resolved) ? resolved : nil
         }
 
         if let dashIndex = trimmed.dropFirst().firstIndex(of: "-") {
             let left = trimmed[..<dashIndex]
             let right = trimmed[trimmed.index(after: dashIndex)...]
-            guard let start = resolveIndex(left), let end = resolveIndex(right), start <= end else { return [] }
-            return Array(start...end)
+            guard let start = resolveIndex(left), let end = resolveIndex(right), start <= end else { return nil }
+            return start...end
         }
-        guard let single = resolveIndex(Substring(trimmed)) else { return [] }
-        return [single]
+        guard let single = resolveIndex(Substring(trimmed)) else { return nil }
+        return single...single
     }
 
     func substituteMacros(_ text: String, inputOverride: String? = nil) -> String {

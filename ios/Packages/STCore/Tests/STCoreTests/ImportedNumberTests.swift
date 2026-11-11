@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import STCore
 
-@Suite("Numbers from imported presets and chats")
+@Suite("Numbers from imported settings and chats")
 struct ImportedNumberTests {
     @Test func hugeLimitsDoNotOverflow() {
         let settings: JSONObject = ["oai_settings": [
@@ -15,6 +15,18 @@ struct ImportedNumberTests {
         #expect(chat.maxTokens == -1_000_000_000)
         #expect(chat.maxContext - chat.maxTokens == 2_000_000_000)
         #expect(chat.namesBehavior == .default)
+    }
+
+    @Test func invalidWorldInfoNumbersUseDefaults() {
+        let settings: JSONObject = ["world_info_settings": [
+            "world_info_depth": 1e30,
+            "world_info_min_activations": "invalid",
+            "world_info_budget_cap": -1e30,
+            "world_info_budget": 101,
+            "world_info_max_recursion_steps": 12,
+        ]]
+        #expect(WorldInfoSettings(settings: settings) == WorldInfoSettings())
+        #expect(WorldInfoSettings(settings: ["world_info_depth": "32"]).depth == 32)
     }
 
     @Test func swipeIDStaysWithinItsSwipes() {

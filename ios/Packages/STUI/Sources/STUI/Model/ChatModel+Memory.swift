@@ -9,10 +9,14 @@ import STPlatform
 extension ChatModel {
     // MARK: - Summarize
 
-    func maybeAutoSummarize(atMessageIndex checkpointIndex: Int) async {
+    func maybeAutoSummarize(atMessageIndex checkpointIndex: Int, connection: GenerationConnection) async {
+        // Another chat may have changed the active connection while this one
+        // replied, or replaced this model's chat during its post-generation hook.
+        guard !Task.isCancelled, chatName == connection.chatID,
+              app.reloadGeneration == openedAtReload else { return }
         let settings = app.summarizeSettings
         guard SummarizeLibrary.shouldAutoSummarize(chat: file.messages, settings: settings) else { return }
-        await runSummarize(quiet: false, isAutomatic: true, checkpointIndex: checkpointIndex)
+        await runSummarize(quiet: false, isAutomatic: true, checkpointIndex: checkpointIndex, connection: connection)
     }
 
     @discardableResult
@@ -23,21 +27,26 @@ extension ChatModel {
         isAutomatic: Bool = false,
         checkpointIndex: Int? = nil
     ) async -> String? {
-        guard !isSummarizing else { return nil }
+        guard !isSummarizing, let connection = generationConnection(reportValidationError: !isAutomatic) else { return nil }
+        return await runSummarize(
+            customText: customText, quiet: quiet, promptOverride: promptOverride, isAutomatic: isAutomatic,
+            checkpointIndex: checkpointIndex, connection: connection
+        )
+    }
+
+    @discardableResult
+    private func runSummarize(
+        customText: String? = nil,
+        quiet: Bool,
+        promptOverride: String? = nil,
+        isAutomatic: Bool,
+        checkpointIndex: Int?,
+        connection: GenerationConnection
+    ) async -> String? {
+        guard !isSummarizing, chatName == connection.chatID, app.reloadGeneration == openedAtReload else { return nil }
         isSummarizing = true
         defer { isSummarizing = false }
-        // Opening another chat of this character while the summary is out
-        // swaps `file`: the result belongs to this one only.
-        let summaryChat = chatName
-
-        let chatSettings = app.chatSettings
-        let provider = app.provider
-        let apiKey = app.apiKey(for: provider)
-        if let validation = provider.validationError(settings: chatSettings, apiKey: apiKey) {
-            if !isAutomatic { errorMessage = validation }
-            return nil
-        }
-        guard let wire = provider.wire(settings: chatSettings, sessionID: chatName) else { return nil }
+        let chatSettings = connection.settings
 
         var memSettings = app.summarizeSettings
         if let promptOverride, !jsTrim(promptOverride).isEmpty {
@@ -70,14 +79,14 @@ extension ChatModel {
 
         let request = ChatGenerationRequest(
             messages: turns,
-            model: provider.model(in: chatSettings),
+            model: connection.model,
             temperature: chatSettings.temperature,
             maxTokens: memSettings.overrideResponseLength > 0 ? memSettings.overrideResponseLength : nil,
             stream: false
         )
         let spec: HTTPRequestSpec
         do {
-            spec = try wire.makeRequest(request, apiKey: apiKey)
+            spec = try connection.wire.makeRequest(request, apiKey: connection.apiKey)
         } catch {
             if !isAutomatic { errorMessage = error.localizedDescription }
             return nil
@@ -87,7 +96,7 @@ extension ChatModel {
             let result = try await app.client.complete(spec, source: chatSettings.source)
             let cleaned = SummarizeLibrary.cleanSummarizedResponse(result.text)
             guard !cleaned.isEmpty else { return nil }
-            if !quiet, chatName == summaryChat {
+            if !quiet, chatName == connection.chatID, app.reloadGeneration == openedAtReload {
                 var metadata = file.metadata
                 if customText == nil {
                     var messages = file.messages

@@ -3,18 +3,42 @@ import Observation
 import STCore
 import STPlatform
 
-actor GroupChatWriter {
-    let store: DataStore
-    var revisions: [String: Int] = [:]
+actor GroupWriter {
+    private let store: DataStore
+    private var revisions: [String: Int] = [:]
+    private(set) var deletedGroupIDs: Set<String> = []
 
     init(store: DataStore) {
         self.store = store
     }
 
-    func save(_ file: ChatFile, groupID: String, revision: Int) throws {
-        guard revision >= revisions[groupID, default: -1] else { return }
-        try store.saveGroupChat(file, id: groupID, force: true)
-        revisions[groupID] = revision
+    func saveChat(_ file: ChatFile, chatID: String, groupID: String, revision: Int) throws {
+        guard !deletedGroupIDs.contains(groupID), revision >= revisions[chatID, default: -1] else { return }
+        try store.saveGroupChat(file, id: chatID, force: true)
+        revisions[chatID] = revision
+    }
+
+    func update(_ group: TavernGroup, change: @Sendable (inout TavernGroup) -> Void) throws -> TavernGroup {
+        guard !deletedGroupIDs.contains(group.id) else { throw DataStoreError.notFound(group.id) }
+        var current = store.loadGroups().first { $0.id == group.id } ?? group
+        change(&current)
+        return try store.saveGroup(current)
+    }
+
+    func save(_ group: TavernGroup) throws -> TavernGroup {
+        guard !deletedGroupIDs.contains(group.id) else { throw DataStoreError.notFound(group.id) }
+        return try store.saveGroup(group)
+    }
+
+    func delete(id: String, deleteChats: Bool) throws {
+        do {
+            try store.deleteGroup(id: id, deleteChats: deleteChats)
+        } catch {
+            // The group JSON can be gone even if deleting one of its chats failed.
+            if !store.loadGroups().contains(where: { $0.id == id }) { deletedGroupIDs.insert(id) }
+            throw error
+        }
+        deletedGroupIDs.insert(id)
     }
 }
 
@@ -101,7 +125,7 @@ public final class ChatModel {
     /// and reply events run none either, even after the Quick Reply returned.
     @ObservationIgnored var generationPreventsAutoExecute = false
     @ObservationIgnored var chatWriter: ChatWriter?
-    @ObservationIgnored var groupChatWriter: GroupChatWriter?
+    @ObservationIgnored var groupWriter: GroupWriter?
     @ObservationIgnored var saveRevision = 0
     @ObservationIgnored var scriptInputContinuation: CheckedContinuation<String, Never>?
     @ObservationIgnored var hasActivatedSession = false
@@ -143,7 +167,6 @@ public final class ChatModel {
         displayMacros = MacroContext(engine: app.engine, state: MacroState(), userName: app.userName, characterName: character.name, cardSource: CharacterCardSource(character: character))
         let store = app.store
         chatWriter = store.map { ChatWriter(store: $0) }
-        groupChatWriter = store.map { GroupChatWriter(store: $0) }
         // Only the chosen chat is read: listing parses every chat of the character.
         if let store, let chatID = store.chatToOpen(avatar: character.avatar, preferred: character.currentChat),
            let loaded = try? store.loadChat(avatar: character.avatar, chat: chatID) {
@@ -168,8 +191,7 @@ public final class ChatModel {
         macros.groupMembers = members.map { ($0.name, resolvedGroup.isMemberDisabled($0.avatar)) }
         displayMacros = macros
         let store = app.store
-        chatWriter = store.map { ChatWriter(store: $0) }
-        groupChatWriter = store.map { GroupChatWriter(store: $0) }
+        groupWriter = app.groupWriter
 
         let candidateID = !resolvedGroup.chatID.isEmpty ? resolvedGroup.chatID : (resolvedGroup.chats.first ?? resolvedGroup.id)
         if !candidateID.isEmpty, let store, let loaded = try? store.loadGroupChat(id: candidateID) {
@@ -247,16 +269,16 @@ public final class ChatModel {
         // Replaced on disk since it opened: a reply that was still streaming
         // would otherwise save its old copy over the imported chat.
         guard app.reloadGeneration == openedAtReload else { return }
-        saveRevision += 1
-        let revision = saveRevision
         let file = self.file
         let name = chatName
         if let group {
-            guard let groupChatWriter else { return }
-            let groupID = name
+            guard let groupWriter, !app.removedGroupIDs.contains(group.id) else { return }
+            let groupID = group.id
+            app.groupChatRevision += 1
+            let revision = app.groupChatRevision
             Task {
                 do {
-                    try await groupChatWriter.save(file, groupID: groupID, revision: revision)
+                    try await groupWriter.saveChat(file, chatID: name, groupID: groupID, revision: revision)
                 } catch {
                     errorMessage = error.localizedDescription
                 }
@@ -264,6 +286,8 @@ public final class ChatModel {
             return
         }
         guard let chatWriter else { return }
+        saveRevision += 1
+        let revision = saveRevision
         let avatar = character.avatar
         let backups = app.backups
         Task {

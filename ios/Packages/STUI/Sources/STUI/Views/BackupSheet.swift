@@ -1,3 +1,4 @@
+import CoreTransferable
 import STCore
 import SwiftUI
 import UniformTypeIdentifiers
@@ -15,9 +16,11 @@ public struct BackupSheet: View {
     @State private var pendingZipData: Data?
     @State private var showsRestoreModeDialog = false
 
+    @State private var zipExport: BackupZipFile?
+    @State private var showsZipExporter = false
     @State private var exportDocument: BinaryDocument?
-    @State private var exportContentType: UTType = .zip
-    @State private var exportFileName = "SillyTavern.zip"
+    @State private var exportContentType: UTType = .plainText
+    @State private var exportFileName = "chat.jsonl"
     @State private var showsExporter = false
 
     @State private var backupToRestore: ChatBackupInfo?
@@ -92,6 +95,20 @@ public struct BackupSheet: View {
         .navigationBarTitleDisplayMode(.inline)
         .task(id: scope) {
             await reloadChatBackups()
+        }
+        .background {
+            Color.clear.fileExporter(
+                isPresented: $showsZipExporter,
+                item: zipExport,
+                defaultFilename: zipExport?.url.lastPathComponent,
+                onCompletion: { result in
+                    zipExport = nil
+                    if case .failure(let error) = result, (error as NSError).code != NSUserCancelledError {
+                        errorMessage = error.localizedDescription
+                    }
+                },
+                onCancellation: { zipExport = nil }
+            )
         }
         .fileImporter(
             isPresented: $showsZipImporter,
@@ -250,13 +267,21 @@ public struct BackupSheet: View {
             defer { isWorking = false }
             do {
                 await app.flushSettings()
-                let data = try await Task.detached(priority: .userInitiated) {
-                    try store.exportBackupZip()
+                let file = try await Task.detached(priority: .userInitiated) {
+                    let manager = FileManager.default
+                    let folder = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+                    try manager.createDirectory(at: folder, withIntermediateDirectories: false)
+                    let url = folder.appendingPathComponent("SillyTavern_\(STFormat.timestamp()).zip")
+                    do {
+                        try store.exportBackupZip(to: url)
+                        return BackupZipFile(url: url)
+                    } catch {
+                        try? manager.removeItem(at: folder)
+                        throw error
+                    }
                 }.value
-                exportDocument = BinaryDocument(data: data)
-                exportContentType = .zip
-                exportFileName = "SillyTavern_\(STFormat.timestamp()).zip"
-                showsExporter = true
+                zipExport = file
+                showsZipExporter = true
             } catch {
                 errorMessage = error.localizedDescription
             }
@@ -271,7 +296,7 @@ public struct BackupSheet: View {
                 let data = try await Task.detached(priority: .userInitiated) { () -> Data in
                     let scoped = url.startAccessingSecurityScopedResource()
                     defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-                    return try Data(contentsOf: url)
+                    return try Data(contentsOf: url, options: .mappedIfSafe)
                 }.value
                 pendingZipData = data
                 showsRestoreModeDialog = true
@@ -299,6 +324,10 @@ public struct BackupSheet: View {
                 noticeTitle = "Copia restaurada"
                 noticeMessage = "\(summary.restoredFiles) restaurados, \(summary.skippedFiles) omitidos (\(summary.characters) personajes, \(summary.chats) chats, \(summary.worlds) mundos)"
             } catch {
+                if case .some(.rollbackFailed) = error as? ZipError {
+                    await app.load()
+                    await reloadChatBackups()
+                }
                 errorMessage = error.localizedDescription
             }
         }
@@ -379,8 +408,26 @@ public struct BackupSheet: View {
     }
 }
 
+private final class BackupZipFile: Transferable, Sendable {
+    let url: URL
+
+    init(url: URL) {
+        self.url = url
+    }
+
+    deinit {
+        try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
+    }
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .zip) { (file: BackupZipFile) in
+            SentTransferredFile(file.url)
+        }
+    }
+}
+
 private struct BinaryDocument: FileDocument {
-    static var readableContentTypes: [UTType] { [.zip, .plainText, .data] }
+    static var readableContentTypes: [UTType] { [.plainText, .data] }
     var data: Data
 
     init(data: Data) {

@@ -4,12 +4,13 @@ Estado del port para quien siga. **Actualízalo al terminar cada sesión** (ver 
 
 ## Dónde estamos
 
-- **Fase actual: F4–F8 compilan (#18); encima, sin build todavía: glosario y marcas «!», «Importar desde SillyTavern» y el pulido visual (icono, acento rojo, biblioteca, chat, Ajustes, fondo con oscurecido).** Todo se escribió en Windows sin toolchain local de Swift; pendiente pasar por el workflow «iOS (IPA sin firmar)» de Codemagic y verificar en iPhone. Actualizado el 2026-11-10.
+- **Fase actual: F4–F8 integradas.** Quedan por compilar y probar en iPhone los diez cambios de la revisión de la IPA 6. Actualizado el 2026-11-11.
+- **Último artefacto verificado:** `C:\Users\guapo\Downloads\SillyTavern-unsigned (6).ipa` contiene el lote de 13 cambios de `80184025c`. Se comprobó en el binario y en el registro de descarga. Pendiente de verificar en iPhone. [Build de Codemagic](https://codemagic.io/app/6af28270ebc43fbcec66adc9/build/6af3f8b66f37641a0017a359).
 - **Build #18: F4–F8 compilan.** Archive correcto e IPA de 18,88 MB (`SillyTavern-unsigned.ipa`); el zip de artefactos solo trae `xcodebuild.log`. Construido tras los arreglos de `f366e990b`, `aa3002c67`, `f0dca151c` y `99b7595f5`: confirmar en Codemagic el commit exacto. Pendiente de probar en iPhone.
 - **Primer build de F4–F8 (`2516fecb6`): falló en STCore** con un error de sintaxis (`QuickReplyLibrary.swift:331`, `{ set }` se leía como setter). El error de sintaxis paró la compilación antes de comprobar tipos, así que los demás errores aún no se conocen. Corregido junto con el `Hashable` de `DataBankAttachment` (su `JSONObject` no es `Hashable`).
 - **Segundo build (`f366e990b`): STCore y STPlatform compilan; falló en STUI** con tres errores: `ChatMessage(isSystem:)` inexistente en `ChatModel.handleScriptSendSystem`; recursión de tipos opacos en `MessageText` (`blockView` ↔ `blockquoteChildView`, cortada con `AnyView`); y el `body` del editor de World Info, demasiado grande para el comprobador de tipos (partido en piezas). Corregidos en el commit siguiente, pendiente de build. Los diagnósticos de aislamiento del SIL (regiones, `sending`) solo aparecen cuando pasa la comprobación de tipos, así que pueden salir más.
 - Avisos de ese build, corregidos después (pendiente de build): estado `@MainActor` leído en la etiqueta de `PhotosPicker` (`PersonaEditorSheet`, `ThemesAndBackgroundsSheet`; ahora se pasa en constantes locales), `Binding(set:)` no `Sendable` en `PresetsScreen` y una variable sin usar en `ConnectionProfilesScreen`. El log solo mostraba sus últimas 60 líneas, así que puede haber más avisos. `CharacterEditorSheet` usa el mismo patrón de `PhotosPicker` y no se tocó porque compiló en #12.
-- Último build verificado en Codemagic: **`8725785ed`**, **#15** (`6af396f46f37641a001789fb`), **10m 7s** (base previa a las oleadas F4–F8). **144/144 tests en 17 suites**, `ARCHIVE SUCCEEDED`, IPA publicada y **6/6 tests de interfaz**, `TEST SUCCEEDED`. [Resultado de Codemagic](https://codemagic.io/app/6af28270ebc43fbcec66adc9/build/6af396f46f37641a001789fb).
+- Último build con tests verificados: **`8725785ed`**, **#15** (`6af396f46f37641a001789fb`), **10m 7s** (base previa a las oleadas F4–F8). **144/144 tests en 17 suites**, `ARCHIVE SUCCEEDED`, IPA publicada y **6/6 tests de interfaz**, `TEST SUCCEEDED`. [Resultado de Codemagic](https://codemagic.io/app/6af28270ebc43fbcec66adc9/build/6af396f46f37641a001789fb).
 - Por instrucción del usuario, Codemagic queda reservado para generar y publicar la IPA. Se quitaron los tests de STCore y la opción de simulador del workflow. Se revisó el YAML localmente sin lanzar un build.
 - IPA #15 previa: **`C:\Users\guapo\Downloads\SillyTavern-envio-8725785ed.ipa`** (18,123,577 bytes; `0.1.0 (2)`, `app.stnative.SillyTavern`, arm64).
 - En iPhone con #14 se vieron el chat de Seraphina y los ajustes. El usuario reportó que OpenAI no se podía seleccionar y que la app se cerraba inmediatamente al enviar. En #15 se corrigió el selector y el envío en simulador; falta validar generación real en iPhone.
@@ -184,7 +185,7 @@ El usuario pegó tres hallazgos de una revisión; los tres se confirmaron en el 
 - **P2, borrador perdido:** `keepRecentChats` liberaba el chat inactivo más antiguo aunque tuviera texto escrito o adjuntos sin enviar, que solo viven en memoria. Ahora tampoco libera chats con borrador, adjuntos, un script en curso o un resumen en curso; puede haber más de cuatro abiertos mientras existan.
 - Verificado solo con el comprobador de llaves y cadenas; pendiente de compilar.
 
-## Revisión de 13 problemas (escrito, sin build)
+## Revisión de 13 problemas (IPA 6)
 
 El usuario pegó 13 hallazgos de una revisión por lectura del código; se confirmaron todos.
 
@@ -199,13 +200,27 @@ El usuario pegó 13 hallazgos de una revisión por lectura del código; se confi
 - **10 y 11. Números importados:** `Double.boundedInt` (±1 000 000 000) para contexto, tokens, comportamiento de nombres, posición y profundidad de la persona y nota del autor. `swipeID` trata un valor negativo como ausente y limita el máximo a `swipes.count`. Tests nuevos en `ImportedNumberTests`.
 - **12. RAM al importar:** `ZipArchive.list` lee solo el directorio central; `forEachEntry` descomprime una entrada cada vez y lee el ZIP sin copiarlo (`withUnsafeBytes` sobre el archivo mapeado). El plan de importación ya no guarda datos, solo rutas, fechas y tamaños, y la importación descomprime cada archivo al escribirlo, saltándose los que no son más nuevos. «Restaurar copia» funciona igual.
 - **13. `/models` tardío:** solo responde la petición más reciente y si el servidor sigue siendo el mismo. Cambiar de servidor vacía la lista de modelos y el estado de conexión.
-- Verificado solo con el comprobador de llaves y cadenas y con simulaciones en Python. Pendiente de compilar. Puntos a vigilar: el `walk` con `withUnsafeBytes`, los cierres `@Sendable` de `updateGroup` y la lectura de `keysRevision` dentro de `apiKey(inSlot:)`.
+- Compilado en la IPA 6. Queda verificar el comportamiento en iPhone.
+
+## Correcciones de la revisión de la IPA 6 (escritas, sin build)
+
+- **Resumen automático:** usa la URL, la clave, el modelo y los ajustes de la generación original. Comprueba el chat de origen y la recarga de datos antes de pedir el resumen y antes de guardarlo. El resumen manual resuelve la conexión cuando se solicita, teniendo en cuenta el perfil vinculado al chat.
+- **Claves antiguas:** se quitó la migración automática. Las claves compatibles con OpenAI se guardan en cuentas nuevas del llavero por servidor, ya que las cuentas de versiones anteriores pueden contener asignaciones sin confirmar. Hay que introducir esas claves de nuevo una vez en Ajustes. Al guardar el campo, su texto sigue vinculado al servidor para el que se editó.
+- **«Reemplazar todo»:** comprueba las rutas y prepara los archivos y carpetas en un directorio temporal antes de intercambiar los datos. Conserva la copia anterior durante el intercambio y la recupera si este falla. Los archivos ajenos a los datos de la app quedan fuera de la restauración completa.
+- **Perfiles vinculados:** se vuelven a aplicar los campos del perfil si cambiaron en Ajustes, aunque el perfil siga seleccionado. Un envío mientras el perfil del chat todavía carga su preset ya usa el servidor y la clave de ese perfil (`AppModel.pendingConnectionProfileID`). Una vez aplicado, se envía con los ajustes tal como están, así que un modelo elegido después en el chat se respeta. La primera versión superponía el perfil en cada envío e ignoraba ese modelo.
+- **Respuestas rápidas:** los eventos conservan el chat de origen y lo comprueban después de cargar los conjuntos y entre entradas. Las acciones anidadas verifican el origen antes de tocar otro chat.
+- **`/del` y `/cut`:** los recuentos e índices fuera de rango se rechazan antes de borrar. Los intervalos válidos conservan sus extremos inclusivos.
+- **Borrado de grupos:** la eliminación y los guardados de grupos y sus respuestas pasan por el mismo actor. El grupo eliminado se retira de la interfaz, su generación se cancela y sus guardados atrasados se descartan.
+- **Importar desde SillyTavern:** prepara y valida las entradas seleccionadas antes de escribir sobre la biblioteca. Si falla el intercambio, revierte los archivos y recarga la app si la reversión no se pudo completar.
+- **World Info:** los valores importados inválidos usan los predeterminados. Se aplican los rangos de los controles de SillyTavern y se evitan las conversiones que podían cerrar la app.
+- **Exportar copia:** el ZIP se escribe en un archivo temporal, con un archivo de origen a la vez, y se entrega a Archivos desde ese archivo. `BackupZipFile` es `Sendable` porque vuelve de una tarea separada (Swift 6).
+- **Rutas dentro de la carpeta de datos:** `DataStore.staysInsideRoot` resuelve los enlaces solo en la parte de la ruta que existe. `resolvingSymlinksInPath` quita `/private` únicamente de rutas existentes, y en iOS `/var` enlaza a `/private/var`, así que un archivo nuevo parecía estar fuera de la carpeta. La comprobación anterior habría rechazado todo archivo nuevo al importar desde SillyTavern y al restaurar una copia. Se usa en ambas.
+- Revisión estática y simulaciones en Python de las rutas y del perfil pendiente. Pendientes de compilar y verificar en un iPhone.
 
 ## Siguiente paso
 
-1. **Compilar en Codemagic:** lanzar a mano el workflow «iOS (IPA sin firmar)» sobre `ios-native` para comprobar el glosario, la importación y el pulido visual (incluido el catálogo de assets: icono y acento). Si falla, el usuario pega el log.
-2. **Probar tests de `STCore` en un entorno con Swift:** ejecutar `swift test --package-path ios/Packages/STCore` en Windows/Linux/Mac con toolchain Swift 6 (incluyendo las nuevas suites de F4–F8).
-3. **Verificar en iPhone con Sideloadly:** instalar la nueva IPA y probar en dispositivo real envío con DeepSeek/Go/OpenAI, presets, World Info, Regex, temas/fondos, personas, perfiles de conexión, grupos, adjuntos/ramas, backup ZIP, STscript/Quick Replies, Summarize, Data Bank/vectores e Inspector de prompt. Si vuelve a ocurrir cualquier cierre al enviar, capturar el informe `.ips`.
+1. **Generar la próxima IPA:** lanzar a mano el workflow «iOS (IPA sin firmar)» sobre `ios-native` cuando los cambios estén en la rama remota.
+2. **Verificar en iPhone:** introducir de nuevo una clave compatible con OpenAI, comprobar el perfil de un chat después de editar la URL y el destino del resumen al cambiar de chat. Con datos de prueba, repetir la secuencia de respuestas rápidas, usar `/del` y `/cut` fuera de rango y borrar un grupo durante una respuesta. Probar una restauración válida y un ZIP conflictivo, una importación con una entrada dañada, un ajuste de World Info fuera de rango y una exportación grande.
 
 ## Cómo verificar
 
@@ -215,7 +230,7 @@ El usuario pegó 13 hallazgos de una revisión por lectura del código; se confi
 
 ## Desviaciones conocidas
 
-- Todo el código añadido tras `#15` (F4 restante y F5–F8) está pendiente de compilación en Xcode/Codemagic, ejecución de `swift test` y prueba en iPhone.
+- F4–F8 compilan. Queda verificar en dispositivo las funciones incorporadas tras `#15`.
 - Tokenizadores SentencePiece (Llama 2, Mistral, Gemma…) no se incluyen; esos modelos cuentan con Llama 3.
 - `custom_url` con barra final se normaliza (ST la dejaría y pediría `//chat/completions`).
 - Los comandos STscript de módulos fuera de alcance (TTS, generación de imágenes, expresiones, extensiones de terceros) se ignoran limpiamente sin error.

@@ -216,10 +216,10 @@ extension DataStore {
         _ plan: SillyTavernImportPlan,
         categories: Set<SillyTavernImportCategory>
     ) throws -> SillyTavernImportSummary {
-        try directories.createMissing()
         var summary = SillyTavernImportSummary()
         // Decided from the listing first: older copies are never decompressed.
         var wanted: [String: SillyTavernImportItem] = [:]
+        var targets = Set<String>()
         for item in plan.items where categories.contains(item.category) {
             if item.category != .settings {
                 let target = directories.root.appendingPathComponent(item.path, isDirectory: false)
@@ -232,31 +232,106 @@ extension DataStore {
                     }
                 }
             }
+            guard wanted[item.archivePath] == nil, targets.insert(item.path.lowercased()).inserted else {
+                throw ZipError.conflictingPath(item.path)
+            }
             wanted[item.archivePath] = item
         }
         guard !wanted.isEmpty else { return summary }
 
+        let manager = FileManager.default
+        let token = UUID().uuidString
+        let root = directories.root.resolvingSymlinksInPath().standardizedFileURL
+        let staging = root.appendingPathComponent(".import-\(token)", isDirectory: true)
+        let originals = root.appendingPathComponent(".before-import-\(token)", isDirectory: true)
+        defer { try? manager.removeItem(at: staging) }
+        var staged: [SillyTavernImportItem] = []
+        // Check CRCs and prepare the selected files before changing the library.
         try ZipArchive.forEachEntry(plan.archive, include: { wanted[$0] != nil }) { entry in
             guard let item = wanted[entry.path] else { return }
+            let file = staging.appendingPathComponent(item.path, isDirectory: false)
             if item.category == .settings {
-                guard let imported = JSON.tryParse(entry.data)?.objectValue else { return }
-                let existed = fileExists(directories.settingsFile)
-                let current = existed
-                    ? (try? Data(contentsOf: directories.settingsFile)).flatMap { JSON.tryParse($0)?.objectValue }
-                    : nil
-                try writePrettyJSON(SillyTavernImport.mergeSettings(imported: imported, current: current), to: directories.settingsFile)
-                if existed { summary.updated += 1 } else { summary.added += 1 }
-                return
+                guard let imported = JSON.tryParse(entry.data)?.objectValue else {
+                    throw ZipError.corruptEntry(entry.path)
+                }
+                let current = try? loadSettings()
+                try writePrettyJSON(SillyTavernImport.mergeSettings(imported: imported, current: current), to: file)
+            } else {
+                if [.groups, .worlds, .presets, .quickReplies, .themes].contains(item.category),
+                   JSON.tryParse(entry.data)?.objectValue == nil {
+                    throw ZipError.corruptEntry(entry.path)
+                }
+                try write(entry.data, to: file)
+                try? manager.setAttributes([.modificationDate: item.modified], ofItemAtPath: file.path)
             }
-            let target = directories.root.appendingPathComponent(item.path, isDirectory: false)
-            let existed = fileExists(target)
-            try write(entry.data, to: target)
-            try? FileManager.default.setAttributes([.modificationDate: item.modified], ofItemAtPath: target.path)
-            if existed { summary.updated += 1 } else { summary.added += 1 }
-            if item.category == .characters {
-                summary.characterAvatars.append(target.lastPathComponent)
-            }
+            staged.append(item)
         }
+        guard staged.count == wanted.count else { throw ZipError.invalidArchive }
+
+        var installed: [URL] = []
+        var previous: [(target: URL, backup: URL)] = []
+        var createdFolders: [URL] = []
+        do {
+            for item in staged {
+                let target = root.appendingPathComponent(item.path, isDirectory: false)
+                guard staysInsideRoot(target) else { throw ZipError.unsafePath(item.path) }
+                try createImportFolders(for: target, inside: root, created: &createdFolders)
+                var isDirectory: ObjCBool = false
+                let existed = manager.fileExists(atPath: target.path, isDirectory: &isDirectory)
+                if existed {
+                    guard !isDirectory.boolValue else { throw ZipError.conflictingPath(item.path) }
+                    if item.category != .settings,
+                       item.modified.timeIntervalSince(attributes(of: target).modified ?? .distantPast) <= 2 {
+                        summary.unchanged += 1
+                        continue
+                    }
+                    let backup = originals.appendingPathComponent(item.path, isDirectory: false)
+                    try manager.createDirectory(at: backup.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    try manager.moveItem(at: target, to: backup)
+                    previous.append((target, backup))
+                }
+                try manager.moveItem(at: staging.appendingPathComponent(item.path), to: target)
+                installed.append(target)
+                if existed { summary.updated += 1 } else { summary.added += 1 }
+                if item.category == .characters {
+                    summary.characterAvatars.append(target.lastPathComponent)
+                }
+            }
+        } catch {
+            var restored = true
+            for file in installed.reversed() {
+                if (try? manager.removeItem(at: file)) == nil { restored = false }
+            }
+            for (target, backup) in previous.reversed() {
+                if (try? manager.moveItem(at: backup, to: target)) == nil { restored = false }
+            }
+            for folder in createdFolders.reversed() where (try? manager.contentsOfDirectory(atPath: folder.path))?.isEmpty == true {
+                try? manager.removeItem(at: folder)
+            }
+            guard restored else { throw ZipError.rollbackFailed(originals.lastPathComponent) }
+            try? manager.removeItem(at: originals)
+            throw error
+        }
+        try? manager.removeItem(at: originals)
         return summary
+    }
+
+    private func createImportFolders(for target: URL, inside root: URL, created: inout [URL]) throws {
+        let manager = FileManager.default
+        var missing: [URL] = []
+        var folder = target.deletingLastPathComponent()
+        while folder.path != root.path {
+            var isDirectory: ObjCBool = false
+            if manager.fileExists(atPath: folder.path, isDirectory: &isDirectory) {
+                guard isDirectory.boolValue else { throw ZipError.conflictingPath(folder.lastPathComponent) }
+                break
+            }
+            missing.append(folder)
+            folder.deleteLastPathComponent()
+        }
+        for folder in missing.reversed() {
+            try manager.createDirectory(at: folder, withIntermediateDirectories: false)
+            created.append(folder)
+        }
     }
 }

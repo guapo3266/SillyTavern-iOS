@@ -24,22 +24,35 @@ extension ChatModel {
     }
 
     struct GenerationConnection {
+        let chatID: String
         let settings: ChatCompletionSettings
         let wire: OpenAIChatWire
         let apiKey: String
         let model: String
     }
 
-    func generationConnection() -> GenerationConnection? {
-        let provider = app.provider
-        let settings = app.chatSettings
-        let apiKey = app.apiKey(for: provider)
+    func generationConnection(reportValidationError: Bool = true) -> GenerationConnection? {
+        // A chat opened a moment ago can still be loading its bound profile's
+        // preset: its server and key apply already. Once the profile is in the
+        // settings, what changed since (a model picked in the chat) stands.
+        var effectiveSettings = app.settings
+        if let pendingID = app.pendingConnectionProfileID,
+           let profile = app.connectionProfileLibrary.boundProfile(
+               forCharacter: isGroup ? nil : character.avatar, chatMetadata: chatMetadata
+           ), profile.id == pendingID {
+            ConnectionProfileLibrary.apply(profile: profile, to: &effectiveSettings)
+        }
+        let settings = ChatCompletionSettings(settings: effectiveSettings)
+        let provider = Provider.current(in: settings)
+        let slot = AppModel.keySlot(for: provider, customURL: settings.customURL)
+        let apiKey = app.apiKey(inSlot: slot)
         if let message = provider.validationError(settings: settings, apiKey: apiKey) {
-            errorMessage = message
+            if reportValidationError { errorMessage = message }
             return nil
         }
-        guard let wire = provider.wire(settings: settings, sessionID: chatName) else { return nil }
-        return GenerationConnection(settings: settings, wire: wire, apiKey: apiKey, model: provider.model(in: settings))
+        let chatID = chatName
+        guard let wire = provider.wire(settings: settings, sessionID: chatID) else { return nil }
+        return GenerationConnection(chatID: chatID, settings: settings, wire: wire, apiKey: apiKey, model: provider.model(in: settings))
     }
 
     func generate(type: String, connection: GenerationConnection, userInput: String = "") {
@@ -51,7 +64,7 @@ extension ChatModel {
         generation = Task { [weak self] in
             guard let self else { return }
             await self.executeSingleGeneration(type: type, connection: connection, userInput: userInput, groupSpeaker: nil)
-            self.finishGeneration(type: type, succeeded: true)
+            self.finishGeneration(type: type, completedOn: connection)
         }
     }
 
@@ -70,7 +83,7 @@ extension ChatModel {
         generation = Task { [weak self] in
             guard let self else { return }
             await self.runGroupTurns(speakers: speakers, type: type, connection: connection, userInput: userInput)
-            self.finishGeneration(type: type, succeeded: !Task.isCancelled && self.errorMessage == nil)
+            self.finishGeneration(type: type, completedOn: connection)
         }
     }
 
@@ -180,8 +193,8 @@ extension ChatModel {
         let outputSettings = OutputSettings(settings: app.settings)
         let reasoningSettings = ReasoningSettings(settings: app.settings)
         let extensionSettings = app.settings["extension_settings"]?.objectValue ?? JSONObject()
-        let presetName = app.activePresetName
-        let presetObject = app.activePresetForRegex
+        let presetName = PresetLibrary.activePresetName(in: settings.raw)
+        let presetObject = presetName == app.activePresetName ? app.activePresetForRegex : nil
         let store = app.store
         let showThoughts = settings.showThoughts
         let tokenizers = app.tokenizers
@@ -376,7 +389,7 @@ extension ChatModel {
         save()
     }
 
-    func finishGeneration(type: String = "normal", succeeded: Bool = false) {
+    func finishGeneration(type: String = "normal", completedOn connection: GenerationConnection? = nil) {
         if let pending = pendingSwipeRestore {
             pendingSwipeRestore = nil
             restoreEmptySwipe(index: pending.index, original: pending.original)
@@ -385,7 +398,6 @@ extension ChatModel {
             pendingRegenerateRestore = nil
             restoreRegeneratedReply(index: pending.index, original: pending.original, failed: errorMessage != nil)
         }
-        let shouldRunPostHooks = succeeded && !Task.isCancelled && errorMessage == nil && type != "impersonate"
         let runsQuickReplies = !generationPreventsAutoExecute
         generationPreventsAutoExecute = false
         isGenerating = false
@@ -393,15 +405,16 @@ extension ChatModel {
         activeSpeakerAvatar = nil
         streamingIndex = nil
         generation = nil
-        if shouldRunPostHooks {
-            let summaryAnchor = max(0, file.messages.count - 1)
-            Task { [weak self] in
-                guard let self else { return }
-                if runsQuickReplies {
-                    await self.runAutoQuickRepliesIfNeeded(for: .aiMessage)
-                }
-                await self.maybeAutoSummarize(atMessageIndex: summaryAnchor)
+        guard let connection, !Task.isCancelled, errorMessage == nil, type != "impersonate",
+              chatName == connection.chatID, app.reloadGeneration == openedAtReload else { return }
+        let summaryAnchor = max(0, file.messages.count - 1)
+        Task { [weak self] in
+            guard let self, self.chatName == connection.chatID,
+                  self.app.reloadGeneration == self.openedAtReload else { return }
+            if runsQuickReplies {
+                await self.runAutoQuickRepliesIfNeeded(for: .aiMessage, in: connection.chatID)
             }
+            await self.maybeAutoSummarize(atMessageIndex: summaryAnchor, connection: connection)
         }
     }
 

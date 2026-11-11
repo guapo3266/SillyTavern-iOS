@@ -273,27 +273,10 @@ public struct ConnectionProfilesScreen: View {
 
     private func activate(_ profile: ConnectionProfile) {
         guard !isApplying else { return }
-        let presetName = profile.preset
-        let store = app.store
-        if presetName.isEmpty || store == nil {
-            app.updateSettings { settings in
-                var lib = ConnectionProfileLibrary(settings: settings)
-                lib.apply(profile: profile, presetLoader: nil)
-                settings = lib.settings
-            }
-            return
-        }
         isApplying = true
         Task {
             defer { isApplying = false }
-            let loadedPreset = await Task.detached(priority: .userInitiated) {
-                store.flatMap { try? PresetLibrary.loadPreset(named: presetName, from: $0) }
-            }.value
-            app.updateSettings { settings in
-                var lib = ConnectionProfileLibrary(settings: settings)
-                lib.apply(profile: profile) { _ in loadedPreset }
-                settings = lib.settings
-            }
+            await app.applyConnectionProfile(profile)
         }
     }
 

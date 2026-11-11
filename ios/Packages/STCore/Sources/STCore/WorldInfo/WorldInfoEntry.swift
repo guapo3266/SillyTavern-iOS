@@ -123,7 +123,7 @@ public final class WorldInfoEntry {
     public var isSelective: Bool { raw["selective"].isTruthy }
     public var selectiveLogic: Int {
         let value = raw["selectiveLogic"].coalesce(0).jsNumber
-        return value.isNaN ? 0 : Int(value)
+        return Int(exactly: value.rounded(.towardZero)).flatMap(WorldInfoLogic.init(rawValue:))?.rawValue ?? 0
     }
     public var order: Double {
         let value = raw["order"].jsNumber
@@ -209,22 +209,24 @@ public struct WorldInfoSettings: Sendable, Equatable {
 
     public init(settings: JSONObject) {
         let source = settings["world_info_settings"]?.objectValue ?? settings
-        func number(_ key: String) -> Double? {
-            guard let value = source[key] else { return nil }
-            return value.jsNumber
+        // Apply the ranges of SillyTavern's scan controls to imported settings too.
+        func integer(_ key: String, in range: ClosedRange<Int>) -> Int? {
+            guard let number = source[key]?.jsNumber,
+                  let value = Int(exactly: number.rounded(.towardZero)), range.contains(value) else { return nil }
+            return value
         }
-        if let value = number("world_info_depth") { depth = Int(value) }
-        if let value = number("world_info_min_activations") { minActivations = Int(value) }
-        if let value = number("world_info_min_activations_depth_max") { minActivationsDepthMax = Int(value) }
-        if let value = number("world_info_budget") { budget = value }
+        if let value = integer("world_info_depth", in: 0...1000) { depth = value }
+        if let value = integer("world_info_min_activations", in: 0...100) { minActivations = value }
+        if let value = integer("world_info_min_activations_depth_max", in: 0...100) { minActivationsDepthMax = value }
+        if let value = source["world_info_budget"]?.jsNumber, (1.0...100.0).contains(value) { budget = value }
         if let value = source["world_info_include_names"] { includeNames = value.isTruthy }
         if let value = source["world_info_recursive"] { recursive = value.isTruthy }
         if let value = source["world_info_case_sensitive"] { caseSensitive = value.isTruthy }
         if let value = source["world_info_match_whole_words"] { matchWholeWords = value.isTruthy }
         if let value = source["world_info_use_group_scoring"] { useGroupScoring = value.isTruthy }
-        if let value = number("world_info_character_strategy") { characterStrategy = Int(value) }
-        if let value = number("world_info_budget_cap") { budgetCap = Int(value) }
-        if let value = number("world_info_max_recursion_steps") { maxRecursionSteps = Int(value) }
+        if let value = integer("world_info_character_strategy", in: 0...2) { characterStrategy = value }
+        if let value = integer("world_info_budget_cap", in: 0...65_536) { budgetCap = value }
+        if let value = integer("world_info_max_recursion_steps", in: 0...10) { maxRecursionSteps = value }
         let worldInfo = source["world_info"]?.objectValue
         globalSelect = worldInfo?["globalSelect"]?.arrayValue?.map(\.jsString) ?? []
         for item in worldInfo?["charLore"]?.arrayValue ?? [] {

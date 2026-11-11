@@ -209,6 +209,9 @@ struct SillyTavernImportSheet: View {
                 summary = result
                 plan = nil
             } catch {
+                if case .some(.rollbackFailed) = error as? ZipError {
+                    await app.load()
+                }
                 errorMessage = error.localizedDescription
             }
         }

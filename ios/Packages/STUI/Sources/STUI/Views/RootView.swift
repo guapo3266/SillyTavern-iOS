@@ -272,6 +272,7 @@ public struct RootView: View {
                 if let updated = byID[id] {
                     model.updateGroup(updated)
                 } else {
+                    model.stop()
                     groupChats.removeValue(forKey: id)
                 }
             }
@@ -393,6 +394,7 @@ public struct RootView: View {
     }
 
     private func openGroup(_ group: TavernGroup) {
+        guard !app.removedGroupIDs.contains(group.id) else { return }
         app.upsertGroupInMemory(group)
         selection = "group:\(group.id)"
         if let existing = groupChats[group.id] {

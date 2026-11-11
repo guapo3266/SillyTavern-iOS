@@ -156,10 +156,18 @@ struct ZipBackupTests {
         let empty = try ZipArchive.encode([], compress: true)
         let foreign = try ZipArchive.encode([ZipEntry(path: "photos/cat.jpg", data: Data([1, 2, 3]), modified: Date())], compress: true)
         let noSettings = try ZipArchive.encode([ZipEntry(path: "worlds/Other.json", data: Data("{}".utf8), modified: Date())], compress: true)
+        let conflictingPaths = try ZipArchive.encode([
+            ZipEntry(path: "settings.json", data: Data(#"{"username":"BackupUser"}"#.utf8)),
+            ZipEntry(path: "characters/New.png", data: Data([1, 2, 3])),
+            ZipEntry(path: "characters", data: Data([4]))
+        ], compress: false)
 
         #expect(throws: ZipError.notABackup) { try store.importBackupZip(empty, replaceExisting: true) }
         #expect(throws: ZipError.notABackup) { try store.importBackupZip(foreign, replaceExisting: true) }
         #expect(throws: ZipError.incompleteBackup) { try store.importBackupZip(noSettings, replaceExisting: true) }
+        #expect(throws: ZipError.conflictingPath("characters")) {
+            try store.importBackupZip(conflictingPaths, replaceExisting: true)
+        }
 
         // Nothing was touched.
         #expect(try store.loadSettings()?["username"] == "LocalUser")

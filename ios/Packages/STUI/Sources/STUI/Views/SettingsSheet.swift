@@ -8,6 +8,7 @@ struct SettingsSheet: View {
     var chat: ChatModel? = nil
     @Environment(\.dismiss) private var dismiss
     @State private var key = ""
+    @State private var editedKeySlot: String?
     @State private var showsSillyTavernImport = false
 
     private var settings: ChatCompletionSettings { app.chatSettings }
@@ -83,7 +84,7 @@ struct SettingsSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button {
-                        app.setAPIKey(key, for: app.provider)
+                        saveKey()
                         dismiss()
                     } label: { Image(systemName: "checkmark") }
                 }
@@ -91,15 +92,22 @@ struct SettingsSheet: View {
             .sheet(isPresented: $showsSillyTavernImport) {
                 SillyTavernImportSheet(app: app)
             }
-            .onAppear { key = app.apiKey(for: app.provider) }
-            // A new provider or a URL on another server: the field holds the
-            // previous slot's key, which stays there; the new slot's shows.
-            .onChange(of: app.keySlot) { oldSlot, newSlot in
-                app.setAPIKey(key, inSlot: oldSlot)
-                key = app.apiKey(inSlot: newSlot)
+            .onAppear { loadKey(for: app.keySlot) }
+            .onChange(of: app.keySlot) { _, newSlot in
+                saveKey()
+                loadKey(for: newSlot)
             }
-            .onDisappear { app.setAPIKey(key, for: app.provider) }
+            .onDisappear { saveKey() }
         }
+    }
+
+    private func loadKey(for slot: String?) {
+        editedKeySlot = slot
+        key = app.apiKey(inSlot: slot)
+    }
+
+    private func saveKey() {
+        app.setAPIKey(key, inSlot: editedKeySlot)
     }
 
     // MARK: Sections
@@ -131,7 +139,7 @@ struct SettingsSheet: View {
                 SecureField("API key", text: $key)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .onSubmit { app.setAPIKey(key, for: app.provider) }
+                    .onSubmit { saveKey() }
             } label: {
                 HelpIcon("key", help: .apiKey)
             }
@@ -152,7 +160,7 @@ struct SettingsSheet: View {
                     Spacer(minLength: 0)
                     ConnectionDot(check: app.connectionCheck)
                     Button {
-                        app.setAPIKey(key, for: app.provider)
+                        saveKey()
                         Task { await app.loadModels() }
                     } label: {
                         if app.isLoadingModels {

@@ -5,12 +5,14 @@ public enum ZipError: Error, Equatable, Sendable, LocalizedError {
     case corruptEntry(String)
     case unsupportedMethod(UInt16, entry: String)
     case unsafePath(String)
+    case conflictingPath(String)
     case crcMismatch(entry: String, expected: UInt32, actual: UInt32)
     case compressionFailed(String)
     /// No file of the app's data folder: nothing to restore.
     case notABackup
     /// "Replace everything" without `settings.json` would leave the app without settings.
     case incompleteBackup
+    case rollbackFailed(String)
 
     public var errorDescription: String? {
         switch self {
@@ -18,10 +20,12 @@ public enum ZipError: Error, Equatable, Sendable, LocalizedError {
         case .corruptEntry(let name): "La entrada «\(name)» está dañada."
         case .unsupportedMethod(let method, let name): "Método de compresión no compatible (\(method)) en «\(name)»."
         case .unsafePath(let name): "Ruta no segura en el ZIP: «\(name)»."
+        case .conflictingPath(let name): "La ruta «\(name)» está repetida o entra en conflicto con otra ruta del respaldo."
         case .crcMismatch(let name, _, _): "Error de suma de verificación en «\(name)»."
         case .compressionFailed(let name): "Error al comprimir o descomprimir «\(name)»."
         case .notABackup: "Este ZIP no es una copia de seguridad de la app. No se cambió nada."
         case .incompleteBackup: "A esta copia le falta settings.json, así que no puede reemplazarlo todo. No se cambió nada."
+        case .rollbackFailed(let folder): "No se pudo completar la restauración. Los archivos anteriores que no pudieron volver a su sitio se conservan en «\(folder)»."
         }
     }
 }
@@ -90,88 +94,103 @@ public enum ZipArchive {
 
     public static func encode(_ entries: [ZipEntry], compress: Bool = true) throws -> Data {
         var output = Data()
-        var centralDirectory = Data()
-        var recordCount: UInt16 = 0
-
+        var writer = Writer(compress: compress)
         for entry in entries {
-            let safePath = try validatePath(entry.path)
-            guard !safePath.hasSuffix("/") else {
-                continue
-            }
+            try writer.append(entry) { output.append($0) }
+        }
+        try writer.finish { output.append($0) }
+        return output
+    }
+
+    /// Writes the payload of each entry as it comes in, retaining only the
+    /// central-directory records until the archive is finished.
+    fileprivate struct Writer {
+        let compress: Bool
+        private var offset = 0
+        private var centralDirectory = Data()
+        private var recordCount: UInt16 = 0
+
+        init(compress: Bool) {
+            self.compress = compress
+        }
+
+        mutating func append(_ entry: ZipEntry, write: (Data) throws -> Void) throws {
+            let safePath = try ZipArchive.validatePath(entry.path)
+            guard !safePath.hasSuffix("/") else { return }
             let nameBytes = Array(safePath.utf8)
             guard nameBytes.count <= Int(UInt16.max),
-                  entry.data.count <= Int(UInt32.max) else {
+                  entry.data.count < Int(UInt32.max) else {
                 throw ZipError.corruptEntry(safePath)
+            }
+            // These sentinel values would indicate ZIP64 to a reader.
+            guard offset < Int(UInt32.max), recordCount < UInt16.max - 1 else {
+                throw ZipError.invalidArchive
             }
 
             let crc = CRC32.checksum(entry.data)
-            let (method, payload) = compressPayload(entry.data, compress: compress, entryName: safePath)
-            let (dosTime, dosDate) = dosDateTime(from: entry.modified)
-            guard output.count <= Int(UInt32.max) else {
-                throw ZipError.invalidArchive
-            }
-            let localOffset = UInt32(output.count)
+            let (method, payload) = ZipArchive.compressPayload(entry.data, compress: compress, entryName: safePath)
+            let (dosTime, dosDate) = ZipArchive.dosDateTime(from: entry.modified)
+            let localOffset = UInt32(offset)
 
             // Local File Header (30 bytes + filename)
-            appendUInt32(localHeaderSignature, to: &output)
-            appendUInt16(20, to: &output) // version needed: 2.0
-            appendUInt16(utf8Flag, to: &output)
-            appendUInt16(method, to: &output)
-            appendUInt16(dosTime, to: &output)
-            appendUInt16(dosDate, to: &output)
-            appendUInt32(crc, to: &output)
-            appendUInt32(UInt32(payload.count), to: &output)
-            appendUInt32(UInt32(entry.data.count), to: &output)
-            appendUInt16(UInt16(nameBytes.count), to: &output)
-            appendUInt16(0, to: &output) // extra field length
-            output.append(contentsOf: nameBytes)
-            output.append(payload)
+            var header = Data()
+            ZipArchive.appendUInt32(ZipArchive.localHeaderSignature, to: &header)
+            ZipArchive.appendUInt16(20, to: &header) // version needed: 2.0
+            ZipArchive.appendUInt16(ZipArchive.utf8Flag, to: &header)
+            ZipArchive.appendUInt16(method, to: &header)
+            ZipArchive.appendUInt16(dosTime, to: &header)
+            ZipArchive.appendUInt16(dosDate, to: &header)
+            ZipArchive.appendUInt32(crc, to: &header)
+            ZipArchive.appendUInt32(UInt32(payload.count), to: &header)
+            ZipArchive.appendUInt32(UInt32(entry.data.count), to: &header)
+            ZipArchive.appendUInt16(UInt16(nameBytes.count), to: &header)
+            ZipArchive.appendUInt16(0, to: &header) // extra field length
+            header.append(contentsOf: nameBytes)
+            let endOffset = offset + header.count + payload.count
+            guard endOffset < Int(UInt32.max) else { throw ZipError.invalidArchive }
+            try write(header)
+            try write(payload)
+            offset = endOffset
 
             // Central Directory File Header (46 bytes + filename)
-            appendUInt32(centralHeaderSignature, to: &centralDirectory)
-            appendUInt16(0x0314, to: &centralDirectory) // version made by: Unix + 2.0
-            appendUInt16(20, to: &centralDirectory) // version needed: 2.0
-            appendUInt16(utf8Flag, to: &centralDirectory)
-            appendUInt16(method, to: &centralDirectory)
-            appendUInt16(dosTime, to: &centralDirectory)
-            appendUInt16(dosDate, to: &centralDirectory)
-            appendUInt32(crc, to: &centralDirectory)
-            appendUInt32(UInt32(payload.count), to: &centralDirectory)
-            appendUInt32(UInt32(entry.data.count), to: &centralDirectory)
-            appendUInt16(UInt16(nameBytes.count), to: &centralDirectory)
-            appendUInt16(0, to: &centralDirectory) // extra length
-            appendUInt16(0, to: &centralDirectory) // comment length
-            appendUInt16(0, to: &centralDirectory) // disk number start
-            appendUInt16(0, to: &centralDirectory) // internal attributes
-            appendUInt32(0o10_0644 << 16, to: &centralDirectory) // external attributes
-            appendUInt32(localOffset, to: &centralDirectory)
+            ZipArchive.appendUInt32(ZipArchive.centralHeaderSignature, to: &centralDirectory)
+            ZipArchive.appendUInt16(0x0314, to: &centralDirectory) // version made by: Unix + 2.0
+            ZipArchive.appendUInt16(20, to: &centralDirectory) // version needed: 2.0
+            ZipArchive.appendUInt16(ZipArchive.utf8Flag, to: &centralDirectory)
+            ZipArchive.appendUInt16(method, to: &centralDirectory)
+            ZipArchive.appendUInt16(dosTime, to: &centralDirectory)
+            ZipArchive.appendUInt16(dosDate, to: &centralDirectory)
+            ZipArchive.appendUInt32(crc, to: &centralDirectory)
+            ZipArchive.appendUInt32(UInt32(payload.count), to: &centralDirectory)
+            ZipArchive.appendUInt32(UInt32(entry.data.count), to: &centralDirectory)
+            ZipArchive.appendUInt16(UInt16(nameBytes.count), to: &centralDirectory)
+            ZipArchive.appendUInt16(0, to: &centralDirectory) // extra length
+            ZipArchive.appendUInt16(0, to: &centralDirectory) // comment length
+            ZipArchive.appendUInt16(0, to: &centralDirectory) // disk number start
+            ZipArchive.appendUInt16(0, to: &centralDirectory) // internal attributes
+            ZipArchive.appendUInt32(0o10_0644 << 16, to: &centralDirectory) // external attributes
+            ZipArchive.appendUInt32(localOffset, to: &centralDirectory)
             centralDirectory.append(contentsOf: nameBytes)
 
-            guard recordCount < UInt16.max else {
-                throw ZipError.invalidArchive
-            }
             recordCount += 1
         }
 
-        guard output.count <= Int(UInt32.max),
-              centralDirectory.count <= Int(UInt32.max) else {
-            throw ZipError.invalidArchive
+        func finish(write: (Data) throws -> Void) throws {
+            guard centralDirectory.count < Int(UInt32.max) else { throw ZipError.invalidArchive }
+            try write(centralDirectory)
+
+            // End of Central Directory Record (22 bytes)
+            var end = Data()
+            ZipArchive.appendUInt32(ZipArchive.endOfCentralDirSignature, to: &end)
+            ZipArchive.appendUInt16(0, to: &end) // disk number
+            ZipArchive.appendUInt16(0, to: &end) // start disk
+            ZipArchive.appendUInt16(recordCount, to: &end)
+            ZipArchive.appendUInt16(recordCount, to: &end)
+            ZipArchive.appendUInt32(UInt32(centralDirectory.count), to: &end)
+            ZipArchive.appendUInt32(UInt32(offset), to: &end)
+            ZipArchive.appendUInt16(0, to: &end) // comment length
+            try write(end)
         }
-        let cdOffset = UInt32(output.count)
-        let cdSize = UInt32(centralDirectory.count)
-        output.append(centralDirectory)
-
-        // End of Central Directory Record (22 bytes)
-        appendUInt32(endOfCentralDirSignature, to: &output)
-        appendUInt16(0, to: &output) // disk number
-        appendUInt16(0, to: &output) // start disk
-        appendUInt16(recordCount, to: &output)
-        appendUInt16(recordCount, to: &output)
-        appendUInt32(cdSize, to: &output)
-        appendUInt32(cdOffset, to: &output)
-        appendUInt16(0, to: &output) // comment length
-
-        return output
     }
 
     /// Reads every file entry. `include` sees each path first: entries it rejects
@@ -527,13 +546,56 @@ extension DataStore {
 
     /// Packs `settings.json` and all managed directories in `UserDirectories.all` into a ZIP archive.
     public func exportBackupZip() throws -> Data {
-        var entries: [ZipEntry] = []
+        var data = Data()
+        try writeBackupArchive { data.append($0) }
+        return data
+    }
+
+    /// Writes the ZIP to a new file, reading one source file at a time.
+    public func exportBackupZip(to url: URL) throws {
+        let manager = FileManager.default
+        guard !fileExists(url) else { throw DataStoreError.alreadyExists(url.lastPathComponent) }
+        guard manager.createFile(atPath: url.path, contents: nil) else { throw CocoaError(.fileWriteUnknown) }
+        do {
+            let handle = try FileHandle(forWritingTo: url)
+            defer { try? handle.close() }
+            try writeBackupArchive { try handle.write(contentsOf: $0) }
+            try handle.synchronize()
+        } catch {
+            try? manager.removeItem(at: url)
+            throw error
+        }
+    }
+
+    private struct BackupFile {
+        let path: String
+        let url: URL
+        let modified: Date
+    }
+
+    private func writeBackupArchive(_ write: (Data) throws -> Void) throws {
+        var writer = ZipArchive.Writer(compress: true)
+        for file in try backupFiles() {
+            func writeFile() throws {
+                let data = try Data(contentsOf: file.url, options: .mappedIfSafe)
+                try writer.append(ZipEntry(path: file.path, data: data, modified: file.modified), write: write)
+            }
+            #if canImport(ObjectiveC)
+            try autoreleasepool(invoking: writeFile)
+            #else
+            try writeFile()
+            #endif
+        }
+        try writer.finish(write: write)
+    }
+
+    private func backupFiles() throws -> [BackupFile] {
+        var files: [BackupFile] = []
         var seenPaths = Set<String>()
 
         if fileExists(directories.settingsFile) {
-            let data = try Data(contentsOf: directories.settingsFile)
             let modified = attributes(of: directories.settingsFile).modified ?? now()
-            entries.append(ZipEntry(path: "settings.json", data: data, modified: modified))
+            files.append(BackupFile(path: "settings.json", url: directories.settingsFile, modified: modified))
             seenPaths.insert("settings.json")
         }
 
@@ -542,46 +604,39 @@ extension DataStore {
             let dirComponents = directory.standardizedFileURL.pathComponents
             guard dirComponents.count > rootComponentsCount else { continue }
             let relativeDir = dirComponents.dropFirst(rootComponentsCount).joined(separator: "/")
-            try collectZipEntries(
+            try collectBackupFiles(
                 in: directory,
                 relativePrefix: relativeDir,
                 seenPaths: &seenPaths,
-                into: &entries
+                into: &files
             )
         }
 
-        entries.sort { $0.path < $1.path }
-        return try ZipArchive.encode(entries, compress: true)
+        return files.sorted { $0.path < $1.path }
     }
 
     /// Safely extracts a backup ZIP archive into `directories.root`.
     ///
-    /// Every path is checked, and the archive must hold the app's data, before
-    /// anything on disk changes. Replacing everything also needs `settings.json`
-    /// and writes the backup aside first: the current folders only make way
-    /// once all of it is written, and come back if the swap fails.
+    /// The archive must hold the app's data. Replacing everything prepares
+    /// the managed part of the archive, including `settings.json`, before
+    /// moving the current folders aside. A failed swap puts them back.
     public func importBackupZip(_ data: Data, replaceExisting: Bool) throws -> BackupRestoreSummary {
         let listed = try ZipArchive.list(data)
-        let rootStd = directories.root.resolvingSymlinksInPath().standardizedFileURL
-        let rootPrefix = rootStd.path.hasSuffix("/") ? rootStd.path : rootStd.path + "/"
+        let managedDirectories = managedDirectoryNames
+        let managed = try backupPaths(listed, directories: managedDirectories)
+        guard !managed.isEmpty else { throw ZipError.notABackup }
+        let paths = replaceExisting ? managed : Set(listed.map(\.path))
 
-        for info in listed {
-            let targetURL = directories.root.appendingPathComponent(info.path, isDirectory: false)
-            let resolvedTarget = targetURL.resolvingSymlinksInPath().standardizedFileURL
-            guard resolvedTarget.path.hasPrefix(rootPrefix) else {
-                throw ZipError.unsafePath(info.path)
+        for path in paths {
+            guard staysInsideRoot(directories.root.appendingPathComponent(path, isDirectory: false)) else {
+                throw ZipError.unsafePath(path)
             }
-        }
-        let managed = managedTopLevelNames
-        guard listed.contains(where: { isManagedPath($0.path, managed: managed) }) else {
-            throw ZipError.notABackup
         }
 
         if replaceExisting {
-            guard listed.contains(where: { $0.path == "settings.json" }) else {
-                throw ZipError.incompleteBackup
-            }
-            return try replaceManagedData(from: data, managed: managed)
+            guard managed.contains("settings.json") else { throw ZipError.incompleteBackup }
+            let topLevels = managedDirectories.filter { !$0.contains("/") }
+            return try replaceManagedData(from: data, paths: managed, topLevels: ["settings.json"] + topLevels)
         }
 
         try directories.createMissing()
@@ -592,91 +647,120 @@ extension DataStore {
             return false
         }) { entry in
             let targetURL = directories.root.appendingPathComponent(entry.path, isDirectory: false)
-            try write(entry.data, to: targetURL)
-            try? FileManager.default.setAttributes([.modificationDate: entry.modified], ofItemAtPath: targetURL.path)
-            summary.restoredFiles += 1
-            recordRestoredPath(entry.path, in: &summary)
+            try restoreEntry(entry, to: targetURL, summary: &summary)
         }
 
-        try directories.createMissing()
         return summary
     }
 
-    /// What a full restore replaces: `settings.json` and the top folder of each
-    /// managed directory (`user` holds `user/images` and `user/files`).
-    private var managedTopLevelNames: [String] {
+    private var managedDirectoryNames: [String] {
         let rootCount = directories.root.standardizedFileURL.pathComponents.count
-        var names = ["settings.json"]
-        for directory in directories.all {
-            let components = directory.standardizedFileURL.pathComponents
-            guard components.count > rootCount else { continue }
-            let top = components[rootCount]
-            if !names.contains(top) { names.append(top) }
+        return directories.all.map { directory in
+            directory.standardizedFileURL.pathComponents.dropFirst(rootCount).joined(separator: "/")
         }
-        return names
     }
 
-    private func isManagedPath(_ path: String, managed: [String]) -> Bool {
-        if path == "settings.json" { return true }
-        guard let slash = path.firstIndex(of: "/") else { return false }
-        return managed.contains(String(path[..<slash]))
+    /// Lists the managed files and rejects paths that would collide, including
+    /// on case-insensitive filesystems.
+    private func backupPaths(_ entries: [ZipEntryInfo], directories: [String]) throws -> Set<String> {
+        var folders = Dictionary(uniqueKeysWithValues: directories.map { ($0.lowercased(), $0) })
+        var paths = Set<String>()
+        var fileKeys = Set<String>()
+        for entry in entries {
+            let path = entry.path
+            let components = path.split(separator: "/")
+            guard let top = components.first else { continue }
+            let topKey = top.lowercased()
+            if topKey == "settings.json" {
+                guard path == "settings.json" else { throw ZipError.conflictingPath(path) }
+            } else if folders[topKey] == nil {
+                continue
+            }
+
+            let key = path.lowercased()
+            guard folders[key] == nil, fileKeys.insert(key).inserted else { throw ZipError.conflictingPath(path) }
+            var folder = ""
+            for component in components.dropLast() {
+                folder = folder.isEmpty ? String(component) : "\(folder)/\(component)"
+                let folderKey = folder.lowercased()
+                guard !fileKeys.contains(folderKey), (folders[folderKey] ?? folder) == folder else {
+                    throw ZipError.conflictingPath(path)
+                }
+                folders[folderKey] = folder
+            }
+            paths.insert(path)
+        }
+        return paths
     }
 
-    private func replaceManagedData(from data: Data, managed: [String]) throws -> BackupRestoreSummary {
+    private func restoreEntry(
+        _ entry: ZipEntry,
+        to target: URL,
+        settingsOnlyBackup: Bool = false,
+        summary: inout BackupRestoreSummary
+    ) throws {
+        if entry.path == "settings.json" {
+            guard let settings = JSON.tryParse(entry.data)?.objectValue else { throw ZipError.corruptEntry(entry.path) }
+            // An empty library can have only settings. Require recognizable
+            // SillyTavern settings when there are no other managed files.
+            if settingsOnlyBackup {
+                guard settings["oai_settings"]?.objectValue != nil || settings["power_user"]?.objectValue != nil
+                    || settings["username"]?.stringValue != nil || settings["main_api"]?.stringValue != nil else {
+                    throw ZipError.notABackup
+                }
+            }
+        }
+        try write(entry.data, to: target)
+        try? FileManager.default.setAttributes([.modificationDate: entry.modified], ofItemAtPath: target.path)
+        summary.restoredFiles += 1
+        recordRestoredPath(entry.path, in: &summary)
+    }
+
+    private func replaceManagedData(from data: Data, paths: Set<String>, topLevels: [String]) throws -> BackupRestoreSummary {
         let fileManager = FileManager.default
         let token = UUID().uuidString
         let staging = directories.root.appendingPathComponent(".restore-\(token)", isDirectory: true)
         let previous = directories.root.appendingPathComponent(".replaced-\(token)", isDirectory: true)
         defer { try? fileManager.removeItem(at: staging) }
 
-        // 1. The managed part of the backup goes to a staging folder, one file at a time.
+        // Prepare all managed folders and files before touching the live data.
+        try UserDirectories(root: staging).createMissing(fileManager: fileManager)
         var summary = BackupRestoreSummary()
-        try ZipArchive.forEachEntry(data, include: { isManagedPath($0, managed: managed) }) { entry in
+        try ZipArchive.forEachEntry(data, include: paths.contains) { entry in
             let target = staging.appendingPathComponent(entry.path, isDirectory: false)
-            try write(entry.data, to: target)
-            try? fileManager.setAttributes([.modificationDate: entry.modified], ofItemAtPath: target.path)
-            summary.restoredFiles += 1
-            recordRestoredPath(entry.path, in: &summary)
+            try restoreEntry(entry, to: target, settingsOnlyBackup: paths.count == 1, summary: &summary)
         }
 
-        // 2. Each current item moves aside and the staged one takes its place.
+        // Each current item moves aside and the staged one takes its place.
         try fileManager.createDirectory(at: previous, withIntermediateDirectories: true)
         var movedAside: [String] = []
         var placed: [String] = []
         do {
-            for name in managed {
+            for name in topLevels {
                 let current = directories.root.appendingPathComponent(name)
                 if fileManager.fileExists(atPath: current.path) {
                     try fileManager.moveItem(at: current, to: previous.appendingPathComponent(name))
                     movedAside.append(name)
                 }
                 let staged = staging.appendingPathComponent(name)
-                if fileManager.fileExists(atPath: staged.path) {
-                    try fileManager.moveItem(at: staged, to: current)
-                    placed.append(name)
-                }
+                try fileManager.moveItem(at: staged, to: current)
+                placed.append(name)
             }
         } catch {
             // Put the previous data back; keep it aside if even that fails.
             var restored = true
-            for name in placed {
+            for name in placed.reversed() {
                 if (try? fileManager.removeItem(at: directories.root.appendingPathComponent(name))) == nil { restored = false }
             }
-            for name in movedAside {
+            for name in movedAside.reversed() {
                 let back = directories.root.appendingPathComponent(name)
                 if (try? fileManager.moveItem(at: previous.appendingPathComponent(name), to: back)) == nil { restored = false }
             }
-            if restored { try? fileManager.removeItem(at: previous) }
+            guard restored else { throw ZipError.rollbackFailed(previous.lastPathComponent) }
+            try? fileManager.removeItem(at: previous)
             throw error
         }
         try? fileManager.removeItem(at: previous)
-
-        // 3. Files outside the app's folders are written as before.
-        try ZipArchive.forEachEntry(data, include: { !isManagedPath($0, managed: managed) }) { entry in
-            try write(entry.data, to: directories.root.appendingPathComponent(entry.path, isDirectory: false))
-            summary.restoredFiles += 1
-        }
-        try directories.createMissing()
         return summary
     }
 
@@ -752,11 +836,11 @@ extension DataStore {
         return directories.backups.appendingPathComponent(fileName)
     }
 
-    private func collectZipEntries(
+    private func collectBackupFiles(
         in folder: URL,
         relativePrefix: String,
         seenPaths: inout Set<String>,
-        into entries: inout [ZipEntry]
+        into files: inout [BackupFile]
     ) throws {
         guard fileExists(folder) else { return }
         let items = try FileManager.default.contentsOfDirectory(
@@ -768,17 +852,16 @@ extension DataStore {
             let values = try? item.resourceValues(forKeys: [.isDirectoryKey, .isRegularFileKey, .contentModificationDateKey])
             let relativePath = relativePrefix + "/" + item.lastPathComponent
             if values?.isDirectory == true {
-                try collectZipEntries(
+                try collectBackupFiles(
                     in: item,
                     relativePrefix: relativePath,
                     seenPaths: &seenPaths,
-                    into: &entries
+                    into: &files
                 )
             } else if values?.isRegularFile == true, !seenPaths.contains(relativePath) {
                 seenPaths.insert(relativePath)
-                let data = try Data(contentsOf: item)
                 let modified = values?.contentModificationDate ?? attributes(of: item).modified ?? now()
-                entries.append(ZipEntry(path: relativePath, data: data, modified: modified))
+                files.append(BackupFile(path: relativePath, url: item, modified: modified))
             }
         }
     }
