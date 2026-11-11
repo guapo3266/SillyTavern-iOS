@@ -453,9 +453,10 @@ public struct PendingAttachmentsStrip: View {
                     }
                 }
                 .padding(.horizontal)
-                .padding(.top, 8)
-                .padding(.bottom, 2)
+                .padding(.vertical, 2)
             }
+            .scrollClipDisabled()
+            .padding(.bottom, 6)
         }
     }
 
@@ -492,8 +493,8 @@ public struct PendingAttachmentsStrip: View {
                 removeButton(at: index)
             }
             .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(.background.secondary, in: Capsule())
+            .padding(.vertical, 7)
+            .glassEffect(.regular, in: .capsule)
         }
     }
 

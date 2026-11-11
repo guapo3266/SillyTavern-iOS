@@ -80,6 +80,10 @@ public enum SillyTavernImport {
     /// same API (SillyTavern may point at a source the app does not support).
     static let connectionKeys = ["chat_completion_source", "custom_url", "deepseek_model", "custom_model"]
 
+    /// `power_user` keys that are the app's own preferences: the library order
+    /// and the shade over chat backgrounds.
+    static let appPreferenceKeys = ["sort_field", "sort_order", "sort_rule", "ios_background_dim"]
+
     /// The archive's data folder: the path in front of `characters/`, `chats/`,
     /// `settings.json`… shared by most entries. "" when they sit at the top,
     /// "default-user" or "data/default-user" when the zip wraps them; nil when
@@ -164,17 +168,28 @@ public enum SillyTavernImport {
         return plan
     }
 
-    /// The imported settings, keeping the app's connection (provider, URL and models).
+    /// The imported settings, keeping the app's connection (provider, URL and
+    /// models) and its own preferences (library order, background shade).
     public static func mergeSettings(imported: JSONObject, current: JSONObject?) -> JSONObject {
-        guard let currentOAI = current?["oai_settings"]?.objectValue else { return imported }
         var result = imported
-        var oai = imported["oai_settings"]?.objectValue ?? JSONObject()
-        for key in connectionKeys {
-            if let value = currentOAI[key] {
-                oai[key] = value
+        if let currentOAI = current?["oai_settings"]?.objectValue {
+            var oai = imported["oai_settings"]?.objectValue ?? JSONObject()
+            for key in connectionKeys {
+                if let value = currentOAI[key] {
+                    oai[key] = value
+                }
             }
+            result["oai_settings"] = .object(oai)
         }
-        result["oai_settings"] = .object(oai)
+        if let currentPower = current?["power_user"]?.objectValue {
+            var power = imported["power_user"]?.objectValue ?? JSONObject()
+            for key in appPreferenceKeys {
+                if let value = currentPower[key] {
+                    power[key] = value
+                }
+            }
+            result["power_user"] = .object(power)
+        }
         return result
     }
 

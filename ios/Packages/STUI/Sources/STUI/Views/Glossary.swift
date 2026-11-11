@@ -121,7 +121,7 @@ enum GlossaryKey: String, CaseIterable, Identifiable, Sendable {
     case dataBank, vectors, vectorSource, rag, vectorChunk, vectorResults, vectorQuery
     case vectorInsertion, vectorChat, vectorMaintenance, vectorTest
     // Appearance
-    case theme, themeColors, blur, fontSize, portraitMode, backgroundFit, backgroundPin, tags
+    case theme, themeColors, blur, fontSize, portraitMode, backgroundFit, backgroundPin, backgroundDim, tags
     // Backups
     case backupZip, backupRestoreMode, chatBackups, sideloadExpiry, sillyTavernImport
     // Prompt inspector
@@ -262,7 +262,7 @@ enum GlossaryKey: String, CaseIterable, Identifiable, Sendable {
                           "Tu clave del proveedor. Se guarda en el llavero del iPhone, nunca en los archivos de datos ni en las copias.")
         case .model:
             GlossaryEntry(.connection, "cpu", "Modelo",
-                          "El modelo que responde. [[arrow.clockwise]] descarga la lista de modelos del proveedor.")
+                          "El modelo que responde, el mismo en todos los chats. [[arrow.clockwise]] descarga la lista del proveedor. El punto sale verde si la conexión respondió y rojo si falló. También se cambia desde la cabecera del chat.")
         case .streaming:
             GlossaryEntry(.connection, "dot.radiowaves.left.and.right", "Streaming",
                           "La respuesta aparece mientras se escribe, en vez de llegar entera al final.")
@@ -599,6 +599,9 @@ enum GlossaryKey: String, CaseIterable, Identifiable, Sendable {
         case .backgroundPin:
             GlossaryEntry(.appearance, "pin", "Fijar al chat",
                           "Este chat usa ese fondo en lugar del global. [[globe]] vuelve al global.")
+        case .backgroundDim:
+            GlossaryEntry(.appearance, "circle.lefthalf.filled", "Oscurecer",
+                          "Un degradado sobre el fondo para que el texto se lea bien: oscuro si el texto del tema es claro, claro si es oscuro. Solo lo usa esta app.")
         case .tags:
             GlossaryEntry(.appearance, "tag", "Etiquetas",
                           "Agrupan personajes para filtrarlos. Sincronizar tarjetas crea etiquetas a partir de las que traen las tarjetas; Limpiar sin usar borra las que no tiene nadie.")
@@ -618,7 +621,7 @@ enum GlossaryKey: String, CaseIterable, Identifiable, Sendable {
                           "Instalada con un Apple ID gratuito, la app caduca a los 7 días. Reinstalarla conserva los datos, pero conviene exportar una copia de vez en cuando.")
         case .sillyTavernImport:
             GlossaryEntry(.backup, "square.and.arrow.down.on.square", "Importar desde SillyTavern",
-                          "Elige un .zip con tu carpeta data/default-user de SillyTavern, entera o solo una parte (por ejemplo, personajes y lorebooks). Los .zip que copies a la carpeta de la app aparecen arriba. Encuentra los datos aunque el zip tenga carpetas de más; deja fuera las claves de API, las copias automáticas, las miniaturas y los .bak. Si un archivo ya existe, se queda el más reciente. Los ajustes conservan tu conexión actual, y los lorebooks incrustados en las tarjetas se importan y se vinculan.")
+                          "Elige un .zip con tu carpeta data/default-user de SillyTavern, entera o solo una parte (por ejemplo, personajes y lorebooks). Los .zip que copies a la carpeta de la app aparecen arriba. Encuentra los datos aunque el zip tenga carpetas de más; deja fuera las claves de API, las copias automáticas, las miniaturas y los .bak. Si un archivo ya existe, se queda el más reciente. Los ajustes conservan tu conexión actual, el orden de la biblioteca y el oscurecido del fondo, y los lorebooks incrustados en las tarjetas se importan y se vinculan.")
 
         // MARK: Prompt inspector
         case .inspector:

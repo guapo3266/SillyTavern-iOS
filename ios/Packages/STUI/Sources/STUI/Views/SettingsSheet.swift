@@ -14,137 +14,61 @@ struct SettingsSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    Picker(selection: Binding(get: { app.provider }, set: { provider in
-                        app.setAPIKey(key, for: app.provider)
-                        app.setProvider(provider)
-                        key = app.apiKey(for: provider)
-                    })) {
-                        ForEach(Provider.allCases) { Text($0.title).tag($0) }
-                    } label: {
-                        EmptyView()
-                    }
-                    .pickerStyle(.segmented)
-                    .accessibilityIdentifier("connection.provider")
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
-                }
-
-                Section {
-                    if app.provider == .custom {
-                        LabeledContent {
-                            TextField("https://…/v1", text: oaiText("custom_url"))
-                                .accessibilityLabel(Text("URL"))
-                                .accessibilityIdentifier("connection.url")
-                                .keyboardType(.URL)
-                                .textInputAutocapitalization(.never)
-                                .autocorrectionDisabled()
-                        } label: {
-                            HelpIcon("link", help: .customURL)
-                        }
-                    }
-                    LabeledContent {
-                        SecureField("API key", text: $key)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .onSubmit { app.setAPIKey(key, for: app.provider) }
-                    } label: {
-                        HelpIcon("key", help: .apiKey)
-                    }
-                    LabeledContent {
-                        HStack {
-                            if app.models.isEmpty {
-                                TextField("model", text: oaiText(app.provider.modelKey))
-                                    .textInputAutocapitalization(.never)
-                                    .autocorrectionDisabled()
-                            } else {
-                                Picker(selection: oaiText(app.provider.modelKey)) {
-                                    ForEach(app.models, id: \.self) { Text($0).tag($0) }
-                                } label: {
-                                    EmptyView()
-                                }
-                                .labelsHidden()
-                            }
-                            Spacer(minLength: 0)
-                            Button {
-                                app.setAPIKey(key, for: app.provider)
-                                Task { await app.loadModels() }
-                            } label: {
-                                if app.isLoadingModels {
-                                    ProgressView()
-                                } else {
-                                    Image(systemName: "arrow.clockwise")
-                                }
-                            }
-                            .buttonStyle(.borderless)
-                        }
-                    } label: {
-                        HelpIcon("cpu", help: .model)
-                    }
-                }
-
-                Section {
-                    Toggle(isOn: oaiFlag("stream_openai")) { HelpIcon("dot.radiowaves.left.and.right", help: .streaming) }
-                    Toggle(isOn: oaiFlag("show_thoughts")) { HelpIcon("brain", help: .showThoughts) }
-                    if app.provider == .deepSeek, settings.showThoughts {
-                        Picker(selection: oaiText("reasoning_effort")) {
-                            ForEach(["auto", "low", "medium", "high", "max"], id: \.self) { Text($0).tag($0) }
-                        } label: {
-                            HelpIcon("gauge.with.dots.needle.67percent", help: .reasoningEffort)
-                        }
-                    }
-                    NumberRow(symbol: "thermometer.medium", value: oaiNumber("temp_openai"), range: 0...2, step: 0.05, help: .temperature)
-                    NumberRow(symbol: "text.word.spacing", value: oaiNumber("openai_max_context"), range: 1024...1_000_000, step: 1024, integer: true, help: .maxContext)
-                    NumberRow(symbol: "text.append", value: oaiNumber("openai_max_tokens"), range: 16...65_536, step: 16, integer: true, help: .maxTokens)
-                }
+                connectionSection
+                generationSection
 
                 Section {
                     NavigationLink {
                         ConnectionProfilesScreen(app: app, chat: chat)
-                    } label: { Label("Perfiles de conexión", systemImage: "point.3.connected.trianglepath.dotted") }
+                    } label: { SettingsTileLabel("Perfiles de conexión", systemImage: "point.3.connected.trianglepath.dotted", color: .gray) }
                     NavigationLink {
                         PresetsScreen(app: app)
-                    } label: { Label("Presets y prompts", systemImage: "slider.horizontal.3") }
+                    } label: { SettingsTileLabel("Presets y prompts", systemImage: "slider.horizontal.3", color: .red) }
+                }
+
+                Section {
                     NavigationLink {
                         WorldInfoScreen(app: app, chat: chat)
-                    } label: { Label("World Info", systemImage: "book.closed") }
-                    NavigationLink {
-                        RegexScriptsScreen(app: app, chat: chat)
-                    } label: { Label("Regex", systemImage: "text.magnifyingglass") }
-                    NavigationLink {
-                        QuickRepliesScreen(app: app, chat: chat)
-                    } label: { Label("Respuestas rápidas", systemImage: "bolt") }
-                    NavigationLink {
-                        SummarizeSheet(app: app, chat: chat)
-                    } label: { Label("Resumen", systemImage: "text.quote") }
+                    } label: { SettingsTileLabel("World Info", systemImage: "book.closed.fill", color: .orange) }
                     NavigationLink {
                         DataBankScreen(app: app, chat: chat)
-                    } label: { Label("Data Bank y vectores", systemImage: "books.vertical") }
+                    } label: { SettingsTileLabel("Data Bank y vectores", systemImage: "books.vertical.fill", color: .brown) }
                     NavigationLink {
-                        ThemesAndBackgroundsSheet(app: app, chat: chat)
-                    } label: { Label("Apariencia", systemImage: "paintbrush") }
+                        SummarizeSheet(app: app, chat: chat)
+                    } label: { SettingsTileLabel("Resumen", systemImage: "text.quote", color: .teal) }
+                    NavigationLink {
+                        RegexScriptsScreen(app: app, chat: chat)
+                    } label: { SettingsTileLabel("Regex", systemImage: "text.magnifyingglass", color: .purple) }
+                    NavigationLink {
+                        QuickRepliesScreen(app: app, chat: chat)
+                    } label: { SettingsTileLabel("Respuestas rápidas", systemImage: "bolt.fill", color: .yellow) }
                 }
 
                 Section {
                     NavigationLink {
                         PersonasScreen(app: app, chat: chat)
-                    } label: { Label("Personas", systemImage: "person.crop.circle") }
+                    } label: { SettingsTileLabel("Personas", systemImage: "person.crop.circle.fill", color: .blue) }
                     NavigationLink {
-                        BackupSheet(app: app, chat: chat)
-                    } label: { Label("Copias de seguridad", systemImage: "archivebox") }
-                    Button {
-                        showsSillyTavernImport = true
-                    } label: {
-                        Label("Importar desde SillyTavern", systemImage: "square.and.arrow.down.on.square")
-                    }
+                        ThemesAndBackgroundsSheet(app: app, chat: chat)
+                    } label: { SettingsTileLabel("Apariencia", systemImage: "paintbrush.fill", color: .pink) }
                 }
 
                 Section {
                     NavigationLink {
+                        BackupSheet(app: app, chat: chat)
+                    } label: { SettingsTileLabel("Copias de seguridad", systemImage: "archivebox.fill", color: .indigo) }
+                    Button {
+                        showsSillyTavernImport = true
+                    } label: {
+                        SettingsTileLabel("Importar desde SillyTavern", systemImage: "square.and.arrow.down.on.square.fill", color: .accentColor)
+                    }
+                    NavigationLink {
                         GlossaryList()
-                    } label: { Label("Glosario", systemImage: "character.book.closed") }
+                    } label: { SettingsTileLabel("Glosario", systemImage: "character.book.closed.fill", color: .green) }
                 }
             }
+            .navigationTitle("Ajustes")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button {
@@ -159,6 +83,94 @@ struct SettingsSheet: View {
             .onAppear { key = app.apiKey(for: app.provider) }
             .onChange(of: app.provider) { _, provider in key = app.apiKey(for: provider) }
             .onDisappear { app.setAPIKey(key, for: app.provider) }
+        }
+    }
+
+    // MARK: Sections
+
+    /// Provider, key and model on one card, with the connection's state.
+    private var connectionSection: some View {
+        Section {
+            Picker(selection: Binding(get: { app.provider }, set: { provider in
+                app.setAPIKey(key, for: app.provider)
+                app.setProvider(provider)
+                key = app.apiKey(for: provider)
+            })) {
+                ForEach(Provider.allCases) { Text($0.title).tag($0) }
+            } label: {
+                EmptyView()
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("connection.provider")
+
+            if app.provider == .custom {
+                LabeledContent {
+                    TextField("https://…/v1", text: oaiText("custom_url"))
+                        .accessibilityLabel(Text("URL"))
+                        .accessibilityIdentifier("connection.url")
+                        .keyboardType(.URL)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                } label: {
+                    HelpIcon("link", help: .customURL)
+                }
+            }
+            LabeledContent {
+                SecureField("API key", text: $key)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .onSubmit { app.setAPIKey(key, for: app.provider) }
+            } label: {
+                HelpIcon("key", help: .apiKey)
+            }
+            LabeledContent {
+                HStack {
+                    if app.models.isEmpty {
+                        TextField("model", text: oaiText(app.provider.modelKey))
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                    } else {
+                        Picker(selection: oaiText(app.provider.modelKey)) {
+                            ForEach(app.models, id: \.self) { Text($0).tag($0) }
+                        } label: {
+                            EmptyView()
+                        }
+                        .labelsHidden()
+                    }
+                    Spacer(minLength: 0)
+                    ConnectionDot(check: app.connectionCheck)
+                    Button {
+                        app.setAPIKey(key, for: app.provider)
+                        Task { await app.loadModels() }
+                    } label: {
+                        if app.isLoadingModels {
+                            ProgressView()
+                        } else {
+                            Image(systemName: "arrow.clockwise")
+                        }
+                    }
+                    .buttonStyle(.borderless)
+                }
+            } label: {
+                HelpIcon("cpu", help: .model)
+            }
+        }
+    }
+
+    private var generationSection: some View {
+        Section {
+            Toggle(isOn: oaiFlag("stream_openai")) { HelpIcon("dot.radiowaves.left.and.right", help: .streaming) }
+            Toggle(isOn: oaiFlag("show_thoughts")) { HelpIcon("brain", help: .showThoughts) }
+            if app.provider == .deepSeek, settings.showThoughts {
+                Picker(selection: oaiText("reasoning_effort")) {
+                    ForEach(["auto", "low", "medium", "high", "max"], id: \.self) { Text($0).tag($0) }
+                } label: {
+                    HelpIcon("gauge.with.dots.needle.67percent", help: .reasoningEffort)
+                }
+            }
+            SliderRow(symbol: "thermometer.medium", value: oaiNumber("temp_openai"), range: 0...2, step: 0.05, help: .temperature)
+            IntegerRow(symbol: "text.word.spacing", value: oaiNumber("openai_max_context"), range: 1024...1_000_000, help: .maxContext)
+            IntegerRow(symbol: "text.append", value: oaiNumber("openai_max_tokens"), range: 16...65_536, help: .maxTokens)
         }
     }
 
@@ -200,26 +212,111 @@ struct SettingsSheet: View {
 
 }
 
-/// A numeric setting: symbol, value, stepper.
-struct NumberRow: View {
+/// A settings row: a white symbol on a coloured tile, then the title, like
+/// iOS Settings.
+struct SettingsTileLabel: View {
+    let title: String
+    let systemImage: String
+    let color: Color
+
+    init(_ title: String, systemImage: String, color: Color) {
+        self.title = title
+        self.systemImage = systemImage
+        self.color = color
+    }
+
+    var body: some View {
+        Label {
+            Text(title)
+                .foregroundStyle(.primary)
+        } icon: {
+            Image(systemName: systemImage)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 29, height: 29)
+                .background(color.gradient, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+        }
+    }
+}
+
+/// Green when the provider answered, red when it failed, grey before asking.
+struct ConnectionDot: View {
+    let check: ConnectionCheck
+
+    var body: some View {
+        Circle()
+            .fill(color)
+            .frame(width: 8, height: 8)
+            .accessibilityLabel(Text(label))
+    }
+
+    private var color: Color {
+        switch check {
+        case .ok: .green
+        case .failed: .red
+        case .unknown: Color.secondary.opacity(0.4)
+        }
+    }
+
+    private var label: String {
+        switch check {
+        case .ok: "Conectado"
+        case .failed: "Sin conexión"
+        case .unknown: "Sin comprobar"
+        }
+    }
+}
+
+/// A continuous setting: symbol, slider, value.
+struct SliderRow: View {
     let symbol: String
     @Binding var value: Double
     let range: ClosedRange<Double>
     let step: Double
-    var integer = false
     var help: GlossaryKey? = nil
 
     var body: some View {
-        Stepper(value: $value, in: range, step: step) {
-            HStack {
+        HStack(spacing: 10) {
+            HStack(spacing: 6) {
                 Image(systemName: symbol)
                 if let help {
                     HelpMark(help)
                 }
-                Spacer()
-                Text(integer ? String(Int(value)) : String(format: "%.2f", value))
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
+            }
+            Slider(value: Binding(
+                get: { min(max(value, range.lowerBound), range.upperBound) },
+                set: { value = $0 }
+            ), in: range, step: step)
+            Text(verbatim: String(format: "%.2f", value))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .frame(minWidth: 36, alignment: .trailing)
+        }
+    }
+}
+
+/// A whole-number setting typed in directly (context sizes are too far apart for a stepper).
+struct IntegerRow: View {
+    let symbol: String
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    var help: GlossaryKey? = nil
+
+    var body: some View {
+        LabeledContent {
+            TextField("", value: Binding(
+                get: { value.isFinite ? Int(min(max(value, range.lowerBound), range.upperBound)) : Int(range.lowerBound) },
+                set: { value = min(max(Double($0), range.lowerBound), range.upperBound) }
+            ), format: .number.grouping(.never))
+            .keyboardType(.numberPad)
+            .multilineTextAlignment(.trailing)
+            .monospacedDigit()
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: symbol)
+                if let help {
+                    HelpMark(help)
+                }
             }
         }
     }

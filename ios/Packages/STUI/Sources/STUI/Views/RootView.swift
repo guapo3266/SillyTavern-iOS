@@ -54,7 +54,10 @@ public struct RootView: View {
                         onDuplicate: { duplicateCharacter($0) },
                         onExportPNG: { exportCharacter($0, as: .png) },
                         onExportJSON: { exportCharacter($0, as: .json) },
-                        onDelete: { deletingCharacter = $0 }
+                        onDelete: { deletingCharacter = $0 },
+                        onCreate: { editor = CharacterEditorTarget(character: nil) },
+                        onImport: { showsImporter = true },
+                        onImportSillyTavern: { showsSillyTavernImport = true }
                     ) { avatar in
                         selection = avatar
                         open(avatar)
@@ -65,6 +68,19 @@ public struct RootView: View {
                     .toolbar {
                         ToolbarItem(placement: .topBarLeading) {
                             Menu {
+                                Section("Ordenar") {
+                                    Picker(selection: Binding(
+                                        get: { app.characterSort },
+                                        set: { app.setCharacterSort($0) }
+                                    )) {
+                                        Label("Recientes", systemImage: "clock").tag(CharacterSort.recent)
+                                        Label("Nombre", systemImage: "textformat").tag(CharacterSort.name)
+                                        Label("Añadidos", systemImage: "calendar.badge.plus").tag(CharacterSort.added)
+                                    } label: {
+                                        EmptyView()
+                                    }
+                                    .pickerStyle(.inline)
+                                }
                                 Toggle("Favoritos", systemImage: "star", isOn: $favoritesOnly)
                                 if !filterTags.isEmpty {
                                     Section("Etiquetas") {
@@ -99,7 +115,7 @@ public struct RootView: View {
                                 let active = favoritesOnly || !selectedTagIDs.isEmpty
                                 Image(systemName: active ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
                             }
-                            .accessibilityLabel(Text("Filtrar"))
+                            .accessibilityLabel(Text("Ordenar y filtrar"))
                             .disabled(!app.isReady)
                         }
                         ToolbarItem(placement: .topBarTrailing) {
@@ -431,6 +447,9 @@ struct CharacterGrid: View {
     let onExportPNG: (TavernCharacter) -> Void
     let onExportJSON: (TavernCharacter) -> Void
     let onDelete: (TavernCharacter) -> Void
+    let onCreate: () -> Void
+    let onImport: () -> Void
+    let onImportSillyTavern: () -> Void
     let onSelect: (String) -> Void
 
     private var tagLibrary: TagLibrary { app.tagLibrary }
@@ -439,7 +458,9 @@ struct CharacterGrid: View {
     private var characters: [TavernCharacter] {
         let validIDs = Set(tagLibrary.tags.map(\.id))
         let activeTags = selectedTagIDs.intersection(validIDs)
-        let tagged = tagLibrary.filterCharacters(app.characters, matchingTagIDs: activeTags, favoritesOnly: favoritesOnly)
+        let tagged = app.sortedCharacters(
+            tagLibrary.filterCharacters(app.characters, matchingTagIDs: activeTags, favoritesOnly: favoritesOnly)
+        )
         let query = search.trimmingCharacters(in: .whitespaces)
         guard !query.isEmpty else { return tagged }
         // Decode the tag list once per search, not once per character
@@ -458,30 +479,19 @@ struct CharacterGrid: View {
             if !filterTags.isEmpty || favoritesOnly || !selectedTagIDs.isEmpty {
                 filterBar
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 16)], spacing: 18) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 104, maximum: 190), spacing: 12)], spacing: 12) {
                 ForEach(characters, id: \.avatar) { character in
                     Button {
                         onSelect(character.avatar)
                     } label: {
-                        VStack(spacing: 6) {
-                            Avatar(url: app.avatarURL(for: character), size: 96, cornerRadius: 22, revision: app.avatarRevisions[character.avatar, default: 0])
-                                .overlay {
-                                    RoundedRectangle(cornerRadius: 22, style: .continuous)
-                                        .strokeBorder(.tint, lineWidth: selected == character.avatar ? 3 : 0)
-                                }
-                                .overlay(alignment: .topTrailing) {
-                                    if character.isFavorite {
-                                        Image(systemName: "star.fill")
-                                            .font(.caption2)
-                                            .padding(5)
-                                            .background(.regularMaterial, in: Circle())
-                                            .padding(5)
-                                    }
-                                }
-                            Text(character.name)
-                                .font(.footnote.weight(.medium))
-                                .lineLimit(1)
-                        }
+                        CharacterCard(
+                            url: app.avatarURL(for: character),
+                            name: character.name,
+                            revision: app.avatarRevisions[character.avatar, default: 0],
+                            isSelected: selected == character.avatar,
+                            isFavorite: character.isFavorite,
+                            isGenerating: isGenerating(character.avatar)
+                        )
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("character.\(character.avatar)")
@@ -500,10 +510,13 @@ struct CharacterGrid: View {
                     }
                 }
             }
-            .padding()
+            .padding(.horizontal)
+            .padding(.vertical, 12)
         }
         .overlay {
-            if app.isReady, characters.isEmpty {
+            if app.isReady, app.characters.isEmpty {
+                LibraryWelcome(onImportSillyTavern: onImportSillyTavern, onImport: onImport, onCreate: onCreate)
+            } else if app.isReady, characters.isEmpty {
                 if !search.isEmpty {
                     ContentUnavailableView.search(text: search)
                 } else if favoritesOnly || !selectedTagIDs.isEmpty {
@@ -571,5 +584,99 @@ struct CharacterGrid: View {
             .padding(.horizontal)
             .padding(.top, 8)
         }
+    }
+}
+
+/// A character in the library: its card picture in portrait, the name on a shade.
+struct CharacterCard: View {
+    let url: URL?
+    let name: String
+    let revision: Int
+    let isSelected: Bool
+    let isFavorite: Bool
+    let isGenerating: Bool
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        PortraitImage(url: url, revision: revision)
+            .aspectRatio(2.0 / 3.0, contentMode: .fit)
+            .overlay(alignment: .bottomLeading) {
+                Text(name)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                    .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 9)
+                    .padding(.top, 30)
+                    .padding(.bottom, 8)
+                    .background(
+                        LinearGradient(colors: [.clear, .black.opacity(0.78)], startPoint: .top, endPoint: .bottom)
+                    )
+            }
+            .overlay(alignment: .topTrailing) {
+                if isFavorite {
+                    Image(systemName: "star.fill")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(.yellow)
+                        .padding(6)
+                        .background(.ultraThinMaterial, in: Circle())
+                        .padding(6)
+                }
+            }
+            .overlay(alignment: .topLeading) {
+                if isGenerating {
+                    ProgressView()
+                        .controlSize(.small)
+                        .padding(6)
+                        .background(.ultraThinMaterial, in: Circle())
+                        .padding(6)
+                }
+            }
+            .clipShape(shape)
+            .overlay {
+                shape.strokeBorder(Color.accentColor, lineWidth: isSelected ? 3 : 0)
+            }
+            .contentShape(shape)
+    }
+}
+
+/// The library with no characters yet: the logo and the ways to bring some in.
+struct LibraryWelcome: View {
+    let onImportSillyTavern: () -> Void
+    let onImport: () -> Void
+    let onCreate: () -> Void
+
+    var body: some View {
+        VStack(spacing: 28) {
+            Image("Logo")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 84)
+                .padding(20)
+                .background(Color("LaunchBackground"), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(spacing: 12) {
+                Button(action: onImportSillyTavern) {
+                    Label("Importar desde SillyTavern", systemImage: "square.and.arrow.down.on.square")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.glassProminent)
+                Button(action: onImport) {
+                    Label("Importar tarjeta", systemImage: "square.and.arrow.down")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.glass)
+                Button(action: onCreate) {
+                    Label("Nuevo personaje", systemImage: "person.crop.rectangle.badge.plus")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.glass)
+            }
+            .controlSize(.large)
+            .frame(maxWidth: 320)
+        }
+        .padding(32)
     }
 }

@@ -26,6 +26,7 @@ struct ChatScreen: View {
     @State private var showsGroupEditor = false
     @State private var showsPersonas = false
     @State private var showsGlossary = false
+    @State private var showsBackground = false
     @State private var scrollTarget: Int?
     @State private var scriptInputDraft = ""
 
@@ -35,10 +36,12 @@ struct ChatScreen: View {
         let backgroundSettings = model.app.backgroundSettings
         let backgroundURL = model.app.effectiveBackgroundURL(chatMetadata: model.file.metadata)
         let hasBackground = backgroundURL != nil
+        // Light theme text gets a dark shade over the picture, dark text a light one.
+        let lightText = theme.mainTextColor.relativeLuminance > 0.55
 
         ScrollViewReader { scrollProxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 18) {
+                LazyVStack(alignment: .leading, spacing: 22) {
                     ForEach(messages.indices, id: \.self) { index in
                         // Retiring rows may render after a failed stream removes
                         // its placeholder. Read the row's snapshot, not a live index.
@@ -57,10 +60,11 @@ struct ChatScreen: View {
                     }
                 }
                 .padding(.horizontal)
-                .padding(.vertical, 12)
+                .padding(.vertical, 16)
             }
             .defaultScrollAnchor(.bottom)
             .scrollDismissesKeyboard(.interactively)
+            .modifier(ReadingScheme(isActive: hasBackground, lightText: lightText))
             .onChange(of: scrollTarget) { _, target in
                 guard let target else { return }
                 withAnimation(.snappy) {
@@ -69,14 +73,17 @@ struct ChatScreen: View {
                 scrollTarget = nil
             }
         }
-        .safeAreaInset(edge: .bottom) {
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            // Everything floats on glass over the chat, which scrolls behind it.
+            // Each piece adds its own gap, so hidden ones leave none.
             VStack(spacing: 0) {
                 if let banner = model.scriptBanner {
                     ScriptEchoBanner(banner: banner) {
                         model.dismissScriptBanner()
                     }
-                    .background(.bar)
-                    Divider()
+                    .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 6)
                 }
                 if let group = model.group {
                     GroupMemberBar(
@@ -88,19 +95,20 @@ struct ChatScreen: View {
                         onToggleMute: { model.toggleGroupMemberMute($0) },
                         onAutoTurn: { model.triggerGroupAutoTurn() }
                     )
-                    .background(.bar)
-                    Divider()
+                    .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 6)
                 }
                 QuickReplyBar(model: model) { entry in
                     model.triggerQuickReply(entry)
                 }
-                .background(.bar)
                 PendingAttachmentsStrip(attachments: model.pendingAttachments) { index in
                     model.removeAttachment(at: index)
                 }
-                .background(.bar)
                 Composer(model: model)
+                    .padding(.horizontal, 12)
             }
+            .padding(.bottom, 6)
         }
         .background {
             if let backgroundURL {
@@ -110,7 +118,8 @@ struct ChatScreen: View {
                         fitting: backgroundSettings.fitting,
                         blurRadius: CGFloat(min(max(theme.blurStrength, 0), 30)),
                         tint: theme.chatTintColor ?? theme.blurTintColor,
-                        prefersDarkScrim: theme.mainTextColor.relativeLuminance > 0.55,
+                        prefersDarkScrim: lightText,
+                        dim: model.app.backgroundDim,
                         size: proxy.size
                     )
                 }
@@ -119,44 +128,14 @@ struct ChatScreen: View {
         }
         .navigationTitle(model.displayTitle)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button { showsPersonas = true } label: {
-                    Avatar(url: model.app.personaAvatarURL(model.personaAvatar), size: 28,
-                           revision: model.app.personaAvatarRevision(model.personaAvatar))
-                }
-                .accessibilityLabel(Text("Persona"))
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Button("Nuevo chat", systemImage: "square.and.pencil") { model.startNewChat() }
-                    Button("Chats", systemImage: "bubble.left.and.bubble.right") { showsChats = true }
-                    Button("Buscar", systemImage: "magnifyingglass") { showsSearch = true }
-                    Button("Nota del autor", systemImage: "note.text") { showsNote = true }
-                    Divider()
-                    Button("World Info", systemImage: "book.closed") { showsWorldInfo = true }
-                    Button("Regex", systemImage: "text.magnifyingglass") { showsRegex = true }
-                    Button("Respuestas rápidas", systemImage: "bolt") { showsQuickReplies = true }
-                    Button("Resumen", systemImage: "text.quote") { showsSummarize = true }
-                    Button("Data Bank y vectores", systemImage: "books.vertical") { showsDataBank = true }
-                    Button("Inspector de prompt", systemImage: "doc.text.magnifyingglass") { showsPromptInspector = true }
-                    Button("Apariencia", systemImage: "paintbrush") { showsAppearance = true }
-                    Button("Perfiles de conexión", systemImage: "point.3.connected.trianglepath.dotted") { showsProfiles = true }
-                    Button("Glosario", systemImage: "character.book.closed") { showsGlossary = true }
-                    Divider()
-                    if model.isGroup {
-                        Button("Editar grupo", systemImage: "person.3") { showsGroupEditor = true }
-                            .disabled(model.isGenerating)
-                    } else {
-                        Button("Editar personaje", systemImage: "person.crop.rectangle") { showsCharacter = true }
-                            .disabled(model.isGenerating || model.app.isWritingCharacter)
-                    }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                }
-                .accessibilityLabel(Text("Chat"))
+        .task(id: model.app.provider) {
+            // Fills the model menu and the connection dot without bothering anyone.
+            let app = model.app
+            if app.models.isEmpty, !app.isLoadingModels, app.connectionCheck == .unknown {
+                await app.loadModels(quiet: true)
             }
         }
+        .toolbar { toolbarContent }
         .sheet(isPresented: $showsChats) {
             if model.isGroup {
                 GroupChatListSheet(model: model)
@@ -241,6 +220,18 @@ struct ChatScreen: View {
                     }
             }
         }
+        .sheet(isPresented: $showsBackground) {
+            NavigationStack {
+                ThemesAndBackgroundsSheet(app: model.app, chat: model, onlyBackground: true)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button { showsBackground = false } label: { Image(systemName: "xmark") }
+                                .accessibilityLabel(Text("Cerrar"))
+                        }
+                    }
+            }
+            .presentationDetents([.medium, .large])
+        }
         .sheet(isPresented: $showsProfiles) {
             NavigationStack {
                 ConnectionProfilesScreen(app: model.app, chat: model)
@@ -322,6 +313,55 @@ struct ChatScreen: View {
             }
         }
     }
+
+    @ToolbarContentBuilder
+    private var toolbarContent: some ToolbarContent {
+        ToolbarItem(placement: .principal) {
+            ChatTitle(model: model) {
+                if model.isGroup {
+                    showsGroupEditor = true
+                } else {
+                    showsCharacter = true
+                }
+            }
+        }
+        ToolbarItem(placement: .topBarLeading) {
+            Button { showsPersonas = true } label: {
+                Avatar(url: model.app.personaAvatarURL(model.personaAvatar), size: 28,
+                       revision: model.app.personaAvatarRevision(model.personaAvatar))
+            }
+            .accessibilityLabel(Text("Persona"))
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            Menu {
+                ControlGroup {
+                    Button("Nuevo", systemImage: "square.and.pencil") { model.startNewChat() }
+                    Button("Chats", systemImage: "bubble.left.and.bubble.right") { showsChats = true }
+                    Button("Buscar", systemImage: "magnifyingglass") { showsSearch = true }
+                }
+                Section("Contexto") {
+                    Button("Nota del autor", systemImage: "note.text") { showsNote = true }
+                    Button("World Info", systemImage: "book.closed") { showsWorldInfo = true }
+                    Button("Data Bank y vectores", systemImage: "books.vertical") { showsDataBank = true }
+                    Button("Resumen", systemImage: "text.quote") { showsSummarize = true }
+                }
+                Section("Herramientas") {
+                    Button("Regex", systemImage: "text.magnifyingglass") { showsRegex = true }
+                    Button("Respuestas rápidas", systemImage: "bolt") { showsQuickReplies = true }
+                    Button("Inspector de prompt", systemImage: "doc.text.magnifyingglass") { showsPromptInspector = true }
+                }
+                Section("App") {
+                    Button("Fondo", systemImage: "photo") { showsBackground = true }
+                    Button("Apariencia", systemImage: "paintbrush") { showsAppearance = true }
+                    Button("Perfiles de conexión", systemImage: "point.3.connected.trianglepath.dotted") { showsProfiles = true }
+                    Button("Glosario", systemImage: "character.book.closed") { showsGlossary = true }
+                }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+            }
+            .accessibilityLabel(Text("Chat"))
+        }
+    }
 }
 
 /// One message. Replies sit on the background with the character's picture;
@@ -347,7 +387,7 @@ struct MessageRow: View {
                         RichMessageView(model.displayText(at: index), theme: theme, hasBackground: hasBackground)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 10)
-                            .background(.tint.opacity(0.18), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                            .background(Color.accentColor.opacity(0.18), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                     }
                 }
                 .contextMenu { menu }
@@ -356,7 +396,7 @@ struct MessageRow: View {
             }
         } else {
             HStack(alignment: .top, spacing: 10) {
-                Avatar(url: model.messageCharacterAvatarURL(message), size: 32, revision: model.messageCharacterRevision(message))
+                Avatar(url: model.messageCharacterAvatarURL(message), size: 36, revision: model.messageCharacterRevision(message))
                 VStack(alignment: .leading, spacing: 8) {
                     if model.isGroup, !message.name.isEmpty {
                         Text(message.name)
@@ -453,19 +493,27 @@ struct SwipeBar: View {
         let count = message.swipes?.count ?? 1
         let current = (message.swipeID ?? 0) + 1
         if count > 1 || index > 0 {
-            HStack(spacing: 14) {
-                Button { model.swipe(forward: false) } label: { Image(systemName: "chevron.left") }
-                    .disabled(current <= 1)
+            HStack(spacing: 2) {
+                Button { model.swipe(forward: false) } label: {
+                    Image(systemName: "chevron.left").frame(width: 32, height: 28)
+                }
+                .disabled(current <= 1)
+                .accessibilityLabel(Text("Anterior"))
                 if count > 1 {
-                    Text("\(current)/\(count)")
+                    Text(verbatim: "\(current)/\(count)")
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
                 }
-                Button { model.swipe(forward: true) } label: { Image(systemName: "chevron.right") }
-                    .disabled(index == 0 && current >= count)
+                Button { model.swipe(forward: true) } label: {
+                    Image(systemName: "chevron.right").frame(width: 32, height: 28)
+                }
+                .disabled(index == 0 && current >= count)
+                .accessibilityLabel(Text("Siguiente"))
             }
-            .font(.footnote)
+            .font(.footnote.weight(.semibold))
             .buttonStyle(.borderless)
+            .padding(.horizontal, 2)
+            .background(.ultraThinMaterial, in: Capsule())
         }
     }
 }
@@ -489,20 +537,21 @@ struct Composer: View {
                 Button("Regenerar", systemImage: "arrow.clockwise") { model.regenerate() }
             } label: {
                 Image(systemName: "plus")
-                    .font(.title3)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(.secondary)
                     .frame(width: 36, height: 36)
+                    .contentShape(Circle())
             }
             .disabled(model.isGenerating || model.isExecutingScript)
+            .accessibilityLabel(Text("Más"))
 
-            TextField("", text: $model.draft, axis: .vertical)
-                .accessibilityLabel(Text("Mensaje"))
+            TextField("Mensaje", text: $model.draft, axis: .vertical)
                 .accessibilityIdentifier("chat.composer")
                 .lineLimit(1...6)
                 .focused($focused)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 9)
-                .background(.background.secondary, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .padding(.vertical, 8)
 
+            let canSend = !(model.isExecutingScript && !model.isGenerating)
             Button {
                 if model.isGenerating {
                     model.stop()
@@ -510,17 +559,23 @@ struct Composer: View {
                     model.send()
                 }
             } label: {
-                Image(systemName: model.isGenerating ? "stop.circle.fill" : "arrow.up.circle.fill")
-                    .font(.system(size: 32))
-                    .symbolRenderingMode(.hierarchical)
+                Image(systemName: model.isGenerating ? "stop.fill" : "arrow.up")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 34, height: 34)
+                    .background(Color.accentColor.opacity(canSend ? 1 : 0.4), in: Circle())
+                    .contentTransition(.symbolEffect(.replace))
             }
-            .disabled(model.isExecutingScript && !model.isGenerating)
+            .buttonStyle(.plain)
+            .disabled(!canSend)
             .accessibilityLabel(Text(model.isGenerating ? "Detener" : "Enviar"))
             .accessibilityIdentifier("chat.send")
+            .padding(.bottom, 1)
         }
-        .padding(.horizontal)
-        .padding(.vertical, 8)
-        .background(.bar)
+        .padding(.leading, 4)
+        .padding(.trailing, 5)
+        .padding(.vertical, 4)
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .photosPicker(isPresented: $showsPhotoPicker, selection: $selectedPhotos, maxSelectionCount: 5, matching: .images)
         .onChange(of: selectedPhotos) { _, items in
             guard !items.isEmpty else { return }
@@ -713,17 +768,35 @@ private struct ChatBackgroundView: View {
     let blurRadius: CGFloat
     let tint: ThemeColor?
     let prefersDarkScrim: Bool
+    /// The user's shade, 0…0.9: how much the picture fades behind the text.
+    let dim: Double
     let size: CGSize
 
     @Environment(\.displayScale) private var scale
     @State private var image: UIImage?
 
-    private var scrim: Color {
+    /// The theme's tint if it has one; otherwise black under light text and
+    /// white under dark text.
+    private var shade: Color {
         if let tint {
-            let opacity = min(max(tint.alpha * 0.55, 0.25), 0.72)
-            return Color(red: tint.red, green: tint.green, blue: tint.blue, opacity: opacity)
+            return Color(red: tint.red, green: tint.green, blue: tint.blue)
         }
-        return prefersDarkScrim ? Color.black.opacity(0.45) : Color.clear
+        return prefersDarkScrim ? .black : .white
+    }
+
+    /// Heavier at the bottom, where the newest messages and the composer sit,
+    /// and at the top under the title.
+    private var scrim: some View {
+        LinearGradient(
+            stops: [
+                .init(color: shade.opacity(dim * 0.9), location: 0),
+                .init(color: shade.opacity(dim * 0.7), location: 0.35),
+                .init(color: shade.opacity(dim * 0.85), location: 0.7),
+                .init(color: shade.opacity(min(dim * 1.2, 0.95)), location: 1),
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
     }
 
     var body: some View {
@@ -820,5 +893,133 @@ private struct ScriptEchoBanner: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
+    }
+}
+
+/// Over a background picture, system colours (names, reasoning, swipes) follow
+/// the shade: light on a dark one, dark on a light one.
+private struct ReadingScheme: ViewModifier {
+    let isActive: Bool
+    let lightText: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if isActive {
+            content.environment(\.colorScheme, lightText ? .dark : .light)
+        } else {
+            content
+        }
+    }
+}
+
+/// Who the chat is with (tap to edit) and the model that answers.
+struct ChatTitle: View {
+    let model: ChatModel
+    let onEdit: () -> Void
+
+    var body: some View {
+        let app = model.app
+        HStack(spacing: 8) {
+            Button(action: onEdit) {
+                if model.isGroup {
+                    Image(systemName: "person.3.fill")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 32, height: 32)
+                        .background(Color.accentColor.gradient, in: Circle())
+                } else {
+                    Avatar(url: app.avatarURL(for: model.character), size: 32,
+                           revision: app.avatarRevisions[model.character.avatar, default: 0])
+                }
+            }
+            .buttonStyle(.plain)
+            .disabled(isBusy)
+            .accessibilityLabel(Text(model.isGroup ? "Editar grupo" : "Editar personaje"))
+            VStack(alignment: .leading, spacing: 0) {
+                Button(action: onEdit) {
+                    Text(verbatim: model.displayTitle)
+                        .font(.headline)
+                        .lineLimit(1)
+                }
+                .buttonStyle(.plain)
+                .disabled(isBusy)
+                .accessibilityHidden(true)
+                ModelMenu(app: app)
+            }
+        }
+    }
+
+    /// The editors stay closed while a reply streams, as the menu did.
+    private var isBusy: Bool {
+        model.isGenerating || (!model.isGroup && model.app.isWritingCharacter)
+    }
+}
+
+/// The model that answers, switchable from the chat. Like SillyTavern, the
+/// choice is global: every chat uses the active connection.
+struct ModelMenu: View {
+    let app: AppModel
+
+    private var statusColor: Color {
+        switch app.connectionCheck {
+        case .ok: .green
+        case .failed: .red
+        case .unknown: Color.secondary.opacity(0.5)
+        }
+    }
+
+    var body: some View {
+        let current = app.currentModel
+        let library = app.connectionProfileLibrary
+        let profiles = library.profiles
+        Menu {
+            if !app.models.isEmpty {
+                Picker(selection: Binding(get: { app.currentModel }, set: { app.setModel($0) })) {
+                    ForEach(app.models, id: \.self) { Text(verbatim: $0).tag($0) }
+                } label: {
+                    EmptyView()
+                }
+                .pickerStyle(.inline)
+            }
+            Button("Recargar modelos", systemImage: "arrow.clockwise") {
+                Task { await app.loadModels() }
+            }
+            if !profiles.isEmpty {
+                Section("Perfiles de conexión") {
+                    ForEach(profiles) { profile in
+                        Button {
+                            Task {
+                                await app.applyConnectionProfile(profile)
+                                await app.loadModels(quiet: true)
+                            }
+                        } label: {
+                            if library.selectedProfileID == profile.id {
+                                Label(profile.name, systemImage: "checkmark")
+                            } else {
+                                Text(verbatim: profile.name)
+                            }
+                        }
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                if app.isLoadingModels {
+                    ProgressView().controlSize(.mini)
+                } else {
+                    Circle()
+                        .fill(statusColor)
+                        .frame(width: 6, height: 6)
+                }
+                Text(verbatim: current.isEmpty ? app.provider.title : current)
+                    .lineLimit(1)
+                Image(systemName: "chevron.down")
+                    .imageScale(.small)
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        }
+        .accessibilityLabel(Text("Modelo"))
+        .accessibilityValue(Text(verbatim: current))
     }
 }

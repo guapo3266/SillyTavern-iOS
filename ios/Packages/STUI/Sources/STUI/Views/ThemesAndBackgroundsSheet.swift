@@ -10,6 +10,8 @@ import UniformTypeIdentifiers
 public struct ThemesAndBackgroundsSheet: View {
     @Bindable var app: AppModel
     var chat: ChatModel?
+    /// Only the backgrounds and their shade: the chat menu's "Fondo".
+    var onlyBackground = false
 
     @State private var themeNames: [String] = []
     @State private var backgrounds: [String] = []
@@ -34,9 +36,10 @@ public struct ThemesAndBackgroundsSheet: View {
         case background
     }
 
-    public init(app: AppModel, chat: ChatModel? = nil) {
+    public init(app: AppModel, chat: ChatModel? = nil, onlyBackground: Bool = false) {
         self.app = app
         self.chat = chat
+        self.onlyBackground = onlyBackground
     }
 
     private var themeSettings: ThemeSettings {
@@ -74,50 +77,21 @@ public struct ThemesAndBackgroundsSheet: View {
 
     public var body: some View {
         Form {
-            themeSection
-            colorsSection
-            slidersAndLayoutSection
+            if !onlyBackground {
+                themeSection
+                colorsSection
+                slidersAndLayoutSection
+            }
             backgroundsSection
+            shadeSection
         }
-        .navigationTitle("Apariencia")
+        .navigationTitle(onlyBackground ? "Fondo" : "Apariencia")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Button("Guardar tema", systemImage: "square.and.arrow.down") {
-                        if activeThemeName.isEmpty {
-                            newThemeName = ""
-                            showsSaveThemeAs = true
-                        } else {
-                            saveTheme(named: activeThemeName)
-                        }
-                    }
-                    Button("Guardar como…", systemImage: "doc.badge.plus") {
-                        newThemeName = activeThemeName
-                        showsSaveThemeAs = true
-                    }
-                    Divider()
-                    Button("Importar tema", systemImage: "square.and.arrow.down.on.square") {
-                        importMode = .theme
-                        showsImporter = true
-                    }
-                    Button("Exportar tema", systemImage: "square.and.arrow.up") {
-                        let name = activeThemeName.isEmpty ? "Theme" : activeThemeName
-                        let json = themeSettings.extractTheme(named: name)
-                        exportDocument = JSONDataDocument(data: JSON.stringifyData(.object(json), indent: 4))
-                        exportFileName = "\(STFormat.sanitizeFileName(name)).json"
-                        showsExporter = true
-                    }
-                    if !activeThemeName.isEmpty, themeNames.contains(activeThemeName) {
-                        Divider()
-                        Button("Borrar tema", systemImage: "trash", role: .destructive) {
-                            themeToDelete = activeThemeName
-                        }
-                    }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
+            if !onlyBackground {
+                ToolbarItem(placement: .topBarTrailing) {
+                    themeMenu
                 }
-                .accessibilityLabel(Text("Opciones de tema"))
             }
         }
         .task {
@@ -188,6 +162,66 @@ public struct ThemesAndBackgroundsSheet: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(errorMessage ?? "")
+        }
+    }
+
+    private var themeMenu: some View {
+        Menu {
+            Button("Guardar tema", systemImage: "square.and.arrow.down") {
+                if activeThemeName.isEmpty {
+                    newThemeName = ""
+                    showsSaveThemeAs = true
+                } else {
+                    saveTheme(named: activeThemeName)
+                }
+            }
+            Button("Guardar como…", systemImage: "doc.badge.plus") {
+                newThemeName = activeThemeName
+                showsSaveThemeAs = true
+            }
+            Divider()
+            Button("Importar tema", systemImage: "square.and.arrow.down.on.square") {
+                importMode = .theme
+                showsImporter = true
+            }
+            Button("Exportar tema", systemImage: "square.and.arrow.up") {
+                let name = activeThemeName.isEmpty ? "Theme" : activeThemeName
+                let json = themeSettings.extractTheme(named: name)
+                exportDocument = JSONDataDocument(data: JSON.stringifyData(.object(json), indent: 4))
+                exportFileName = "\(STFormat.sanitizeFileName(name)).json"
+                showsExporter = true
+            }
+            if !activeThemeName.isEmpty, themeNames.contains(activeThemeName) {
+                Divider()
+                Button("Borrar tema", systemImage: "trash", role: .destructive) {
+                    themeToDelete = activeThemeName
+                }
+            }
+        } label: {
+            Image(systemName: "ellipsis.circle")
+        }
+        .accessibilityLabel(Text("Opciones de tema"))
+    }
+
+    /// The shade over the chat background, so text stays readable on any picture.
+    @ViewBuilder private var shadeSection: some View {
+        if effectiveBackground != nil {
+            Section {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        HelpLabel("Oscurecer", systemImage: "circle.lefthalf.filled", help: .backgroundDim)
+                        Spacer()
+                        Text(verbatim: "\(Int((app.backgroundDim * 100).rounded()))%")
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                    }
+                    Slider(
+                        value: Binding(get: { app.backgroundDim }, set: { app.setBackgroundDim($0) }),
+                        in: 0...0.9,
+                        step: 0.05
+                    )
+                }
+            }
         }
     }
 

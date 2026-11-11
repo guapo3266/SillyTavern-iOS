@@ -693,7 +693,9 @@ public struct QuickReplyBar: View {
 
     public var body: some View {
         let entries = visibleEntries
-        Group {
+        // A stack, not a Group: with no buttons yet a Group has no view to run
+        // `.task` on, and the sets would never load.
+        VStack(spacing: 0) {
             if !entries.isEmpty || echoBanner != nil {
                 VStack(alignment: .leading, spacing: 6) {
                     if let echoBanner, !echoBanner.isEmpty {
@@ -714,7 +716,9 @@ public struct QuickReplyBar: View {
                             .buttonStyle(.borderless)
                         }
                         .padding(.horizontal, 12)
-                        .padding(.top, 4)
+                        .padding(.vertical, 8)
+                        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .padding(.horizontal, 12)
                     }
 
                     if !entries.isEmpty {
@@ -737,19 +741,21 @@ public struct QuickReplyBar: View {
                                             }
                                         }
                                         .font(.caption.weight(.medium))
-                                        .padding(.horizontal, 11)
-                                        .padding(.vertical, 6)
-                                        .background(.background.secondary, in: Capsule())
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 8)
+                                        .glassEffect(.regular.interactive(), in: .capsule)
                                     }
                                     .buttonStyle(.plain)
                                     .disabled(model.isGenerating || isExecutingScript)
                                 }
                             }
                             .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
+                            .padding(.vertical, 2)
                         }
+                        .scrollClipDisabled()
                     }
                 }
+                .padding(.bottom, 6)
             }
         }
         .task(id: reloadSignature) {

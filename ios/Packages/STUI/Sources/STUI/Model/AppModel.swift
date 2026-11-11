@@ -8,6 +8,37 @@ struct Handoff<Value>: @unchecked Sendable {
     let value: Value
 }
 
+/// What the last model list request said about the connection.
+public enum ConnectionCheck: Sendable {
+    case unknown, ok, failed
+}
+
+/// How the library orders characters. Stored in `power_user.sort_field` and
+/// `sort_order`, SillyTavern's own keys, so both apps agree.
+public enum CharacterSort: String, CaseIterable, Identifiable, Sendable {
+    case recent, name, added
+
+    public var id: String { rawValue }
+
+    var field: String {
+        switch self {
+        case .recent: "date_last_chat"
+        case .name: "name"
+        case .added: "date_added"
+        }
+    }
+
+    var order: String { self == .name ? "asc" : "desc" }
+
+    init(field: String?) {
+        switch field {
+        case "name": self = .name
+        case "date_added": self = .added
+        default: self = .recent
+        }
+    }
+}
+
 /// App-wide state: the data folder, settings.json, characters and the connection.
 @MainActor
 @Observable
@@ -20,6 +51,10 @@ public final class AppModel {
     public private(set) var settings = JSONObject()
     public private(set) var models: [String] = []
     public private(set) var isLoadingModels = false
+    public private(set) var connectionCheck = ConnectionCheck.unknown
+    /// Chats saved since the last load, so "recent first" follows the session
+    /// without touching `characters` (which would refresh every open chat).
+    public private(set) var chatSavedDates: [String: Date] = [:]
     public private(set) var isWritingCharacter = false
     public private(set) var avatarRevisions: [String: Int] = [:]
     public private(set) var apiKeys: [Provider: String] = [:]
@@ -127,7 +162,9 @@ public final class AppModel {
                 reloadGeneration += 1
             }
             settingsWriter = SettingsWriter(store: handoff.value.0)
+            chatSavedDates = [:]
             isReady = true
+            applyRecentSortOnce()
             scheduleSettingsSave()
         case .failure(let error):
             errorMessage = error.localizedDescription
@@ -182,6 +219,72 @@ public final class AppModel {
     public func setProvider(_ provider: Provider) {
         updateChatCompletion { provider.apply(to: &$0) }
         models = []
+        connectionCheck = .unknown
+    }
+
+    /// How much the chat background is shaded for reading, 0…0.9. Native
+    /// only: SillyTavern does not read this `power_user` key and keeps it.
+    public var backgroundDim: Double {
+        let value = settings["power_user"]?["ios_background_dim"]?.doubleValue ?? 0.45
+        return value.isFinite ? min(max(value, 0), 0.9) : 0.45
+    }
+
+    public func setBackgroundDim(_ value: Double) {
+        updatePowerUser { $0["ios_background_dim"] = .number(min(max(value, 0), 0.9)) }
+    }
+
+    /// The model the active provider uses.
+    public var currentModel: String { provider.model(in: chatSettings) }
+
+    public func setModel(_ name: String) {
+        let key = provider.modelKey
+        updateChatCompletion { $0[key] = .string(name) }
+    }
+
+    // MARK: Library order
+
+    public var characterSort: CharacterSort {
+        CharacterSort(field: settings["power_user"]?["sort_field"]?.stringValue)
+    }
+
+    public func setCharacterSort(_ sort: CharacterSort) {
+        updatePowerUser { powerUser in
+            powerUser["sort_field"] = .string(sort.field)
+            powerUser["sort_order"] = .string(sort.order)
+        }
+    }
+
+    /// The characters in the library's order. Ties keep the name order.
+    public func sortedCharacters(_ list: [TavernCharacter]) -> [TavernCharacter] {
+        switch characterSort {
+        case .name:
+            return list
+        case .recent:
+            return list.enumerated().sorted { lhs, rhs in
+                let a = chatSavedDates[lhs.element.avatar] ?? lhs.element.dateLastChat ?? .distantPast
+                let b = chatSavedDates[rhs.element.avatar] ?? rhs.element.dateLastChat ?? .distantPast
+                return a != b ? a > b : lhs.offset < rhs.offset
+            }.map(\.element)
+        case .added:
+            return list.enumerated().sorted { lhs, rhs in
+                let a = lhs.element.dateAdded ?? .distantPast
+                let b = rhs.element.dateAdded ?? .distantPast
+                return a != b ? a > b : lhs.offset < rhs.offset
+            }.map(\.element)
+        }
+    }
+
+    func noteChatSaved(avatar: String) {
+        chatSavedDates[avatar] = Date()
+    }
+
+    /// SillyTavern starts by name; the app starts with the latest chats first.
+    /// Applied once per install, so a later choice (here or in SillyTavern) stays.
+    private func applyRecentSortOnce() {
+        let flag = "library.recentSortApplied"
+        guard !UserDefaults.standard.bool(forKey: flag) else { return }
+        UserDefaults.standard.set(true, forKey: flag)
+        setCharacterSort(.recent)
     }
 
     public func applyConnectionProfile(_ profile: ConnectionProfile) async {
@@ -199,6 +302,7 @@ public final class AppModel {
         }
         if provider != previousProvider {
             models = []
+            connectionCheck = .unknown
         }
     }
 
@@ -507,6 +611,7 @@ public final class AppModel {
         let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed != apiKey(for: provider) else { return }
         apiKeys[provider] = trimmed
+        connectionCheck = .unknown
         do {
             try secrets.write(trimmed, for: provider.secretKey)
         } catch {
@@ -514,16 +619,27 @@ public final class AppModel {
         }
     }
 
-    public func loadModels() async {
+    /// Lists the provider's models, which also checks the connection.
+    /// `quiet` skips the error alert, for checks the user did not ask for.
+    public func loadModels(quiet: Bool = false) async {
         let provider = provider
-        guard let wire = provider.wire(settings: chatSettings, sessionID: UUID().uuidString) else { return }
+        guard let wire = provider.wire(settings: chatSettings, sessionID: UUID().uuidString) else {
+            connectionCheck = .failed
+            return
+        }
         isLoadingModels = true
         defer { isLoadingModels = false }
         do {
-            models = try await client.models(wire: wire, apiKey: apiKey(for: provider))
+            let loaded = try await client.models(wire: wire, apiKey: apiKey(for: provider))
+            // The provider may have changed while the request was out.
+            guard provider == self.provider else { return }
+            models = loaded
+            connectionCheck = .ok
         } catch {
+            guard provider == self.provider else { return }
             models = []
-            errorMessage = error.localizedDescription
+            connectionCheck = .failed
+            if !quiet { errorMessage = error.localizedDescription }
         }
     }
 

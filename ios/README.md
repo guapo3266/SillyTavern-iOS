@@ -18,11 +18,11 @@ En Codemagic, `xcode: latest` resuelve hoy a Xcode 26.6, así que la app se comp
 | F1 | Datos: tarjetas PNG, chats JSONL, `settings.json`, llavero, backup | Hecho (85 tests contra fixtures de ST); backup/restauración ZIP añadidos en F5, sin compilar aún |
 | F2 | Motor de prompt: macros, regex, World Info, Prompt Manager, tokenizadores | Hecho: 116 tests en verde. Macros (275 casos de ST), regex (47), World Info (21 escenarios), ensamblado del prompt (21) y post-procesado (48), todos comparados con el código de ST; tokenizadores BPE (cl100k, Llama 3, formato de Hugging Face) y razonamiento |
 | F3 | Backends (DeepSeek, OpenCode Go, OpenAI compatible) y ciclo de generación | #15: 144 tests de núcleo y seis de interfaz en simulador; generación real pendiente en iPhone |
-| F4 | Interfaz completa | Escrito sin compilar aún en Codemagic (personajes, personas y OpenAI compilaron en #15; añadidos presets/Prompt Manager, World Info, Regex, temas/fondos, Markdown completo, tags y exportar/duplicar/borrar tarjetas y personas) |
-| F5 | Grupos, adjuntos, Connection Manager, gestión de chats | Escrito sin compilar aún en Codemagic (Connection Manager, grupos y turnos, adjuntos, ramas, búsqueda/exportación de chats y backup ZIP) |
-| F6 | STscript y Quick Replies | Escrito sin compilar aún en Codemagic (`STScriptEngine`, `QuickReplyLibrary`, `QuickRepliesScreen`, `QuickReplyBar`, comandos `/...` y eventos automáticos) |
-| F7 | Vectores, Data Bank y Summarize | Escrito sin compilar aún en Codemagic (`SummarizeLibrary`, `SummarizeSheet`, `VectorAndDataBankLibrary`, `EmbeddingClient`, `DataBankScreen` y RAG en generación) |
-| F8 | Rendimiento y pulido | Escrito sin compilar aún en Codemagic (`PromptInspector`, `PromptInspectorSheet` y caché de imágenes/fondos `ImageIO`) |
+| F4 | Interfaz completa | Compila (#18): presets/Prompt Manager, World Info, Regex, temas/fondos, Markdown completo, tags y exportar/duplicar/borrar. Sin probar en iPhone. Escritos sin build: glosario «!», importar desde SillyTavern, icono, acento rojo y rediseño de biblioteca, chat y Ajustes |
+| F5 | Grupos, adjuntos, Connection Manager, gestión de chats | Compila (#18); sin probar en iPhone (Connection Manager, grupos y turnos, adjuntos, ramas, búsqueda/exportación de chats y backup ZIP) |
+| F6 | STscript y Quick Replies | Compila (#18); sin probar en iPhone (`STScriptEngine`, `QuickReplyLibrary`, `QuickRepliesScreen`, `QuickReplyBar`, comandos `/...` y eventos automáticos) |
+| F7 | Vectores, Data Bank y Summarize | Compila (#18); sin probar en iPhone (`SummarizeLibrary`, `SummarizeSheet`, `VectorAndDataBankLibrary`, `EmbeddingClient`, `DataBankScreen` y RAG en generación) |
+| F8 | Rendimiento y pulido | Compila (#18): `PromptInspector`, `PromptInspectorSheet`, caché `ImageIO` y la revisión de rendimiento del streaming. Sin probar en iPhone. Pulido visual (Liquid Glass, icono, fondo con oscurecido) escrito sin build |
 
 ## Estructura
 

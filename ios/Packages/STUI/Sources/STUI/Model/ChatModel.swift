@@ -1225,6 +1225,7 @@ public final class ChatModel {
         Task {
             do {
                 if let data = try await chatWriter.save(file, avatar: avatar, chat: name, revision: revision) {
+                    app.noteChatSaved(avatar: avatar)
                     await backups?.submit(data, avatar: avatar)
                 }
             } catch {

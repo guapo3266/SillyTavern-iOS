@@ -74,3 +74,37 @@ struct Avatar: View {
         .accessibilityHidden(true)
     }
 }
+
+/// A character's card picture filling its frame, cropped from the top so the
+/// face stays in view (the library's portrait tiles).
+struct PortraitImage: View {
+    let url: URL?
+    var pixels = 720
+    var revision = 0
+
+    @State private var image: UIImage?
+
+    var body: some View {
+        Rectangle()
+            .fill(.quaternary)
+            .overlay(alignment: .top) {
+                if let image {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                }
+            }
+            .clipped()
+            .task(id: "\(url?.path ?? "")#\(pixels)#\(revision)") {
+                image = nil
+                guard let url else { return }
+                image = ThumbnailCache.shared.cached(url, pixels: pixels, revision: revision)
+                if image == nil {
+                    let loaded = await ThumbnailCache.shared.load(url, pixels: pixels, revision: revision)
+                    guard !Task.isCancelled else { return }
+                    image = loaded
+                }
+            }
+            .accessibilityHidden(true)
+    }
+}
