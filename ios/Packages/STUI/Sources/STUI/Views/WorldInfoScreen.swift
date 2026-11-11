@@ -727,108 +727,142 @@ public struct WorldBookEditorScreen: View {
         return list
     }
 
+    // The body is split into small pieces: as one modifier chain it was too
+    // large for the type checker to solve in reasonable time.
     public var body: some View {
+        withDialogs(withPresentation(entryList))
+    }
+
+    private var moveAction: ((IndexSet, Int) -> Void)? {
+        guard canReorder else { return nil }
+        return { offsets, destination in moveEntries(from: offsets, to: destination) }
+    }
+
+    private var entryList: some View {
         List {
             ForEach(displayedEntries) { entry in
                 entryRow(entry)
             }
-            .onMove(perform: canReorder ? moveEntries : nil)
+            .onMove(perform: moveAction)
         }
         .navigationTitle(currentWorldName)
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $search)
-        .toolbar {
-            if canReorder {
-                ToolbarItem(placement: .topBarTrailing) {
-                    EditButton()
+        .toolbar { toolbarContent }
+    }
+
+    @ToolbarContentBuilder
+    private var toolbarContent: some ToolbarContent {
+        if canReorder {
+            ToolbarItem(placement: .topBarTrailing) {
+                EditButton()
+            }
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            optionsMenu
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            Button {
+                let created = book.createEntry()
+                saveBook()
+                editingEntry = created
+            } label: {
+                Image(systemName: "plus")
+            }
+            .accessibilityLabel(Text("Nueva entrada"))
+        }
+    }
+
+    private var optionsMenu: some View {
+        Menu {
+            Picker("Ordenar", selection: $sortMode) {
+                ForEach(SortMode.allCases, id: \.self) { mode in
+                    Text(mode.title).tag(mode)
                 }
             }
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Picker("Ordenar", selection: $sortMode) {
-                        ForEach(SortMode.allCases, id: \.self) { mode in
-                            Text(mode.title).tag(mode)
-                        }
-                    }
-                    Button("Rellenar títulos", systemImage: "text.badge.plus") {
-                        if book.backfillComments() > 0 {
+            Button("Rellenar títulos", systemImage: "text.badge.plus") {
+                if book.backfillComments() > 0 {
+                    saveBook()
+                }
+            }
+            Button("Renombrar", systemImage: "pencil") {
+                renameText = currentWorldName
+                showsRenameAlert = true
+            }
+            Button("Exportar", systemImage: "square.and.arrow.up") {
+                let data = JSON.stringifyData(.object(book.serialized()), indent: 4)
+                exportDocument = WorldJSONDocument(data: data)
+                showsExporter = true
+            }
+        } label: {
+            Image(systemName: "ellipsis.circle")
+        }
+        .accessibilityLabel(Text("Opciones del libro"))
+    }
+
+    @ViewBuilder
+    private var stateOverlay: some View {
+        if isLoaded, displayedEntries.isEmpty {
+            if search.isEmpty {
+                ContentUnavailableView("Sin entradas", systemImage: "doc.text")
+            } else {
+                ContentUnavailableView.search(text: search)
+            }
+        } else if !isLoaded {
+            ProgressView()
+        }
+    }
+
+    private func withPresentation<Content: View>(_ content: Content) -> some View {
+        content
+            .overlay { stateOverlay }
+            .task(id: worldName) {
+                await loadBook()
+            }
+            .sheet(item: $editingEntry) { entry in
+                WorldInfoEntrySheet(app: app, entry: entry) { updated in
+                    book.updateEntry(updated)
+                    saveBook()
+                }
+            }
+            .fileExporter(isPresented: $showsExporter, document: exportDocument, contentType: .json, defaultFilename: "\(currentWorldName).json") { result in
+                if case .failure(let error) = result, (error as NSError).code != NSUserCancelledError {
+                    errorMessage = error.localizedDescription
+                }
+            }
+    }
+
+    private var isDeleting: Binding<Bool> {
+        Binding(get: { deletingEntry != nil }, set: { if !$0 { deletingEntry = nil } })
+    }
+
+    private var hasError: Binding<Bool> {
+        Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })
+    }
+
+    private func withDialogs<Content: View>(_ content: Content) -> some View {
+        content
+            .alert("Renombrar", isPresented: $showsRenameAlert) {
+                TextField("Nombre", text: $renameText)
+                Button("Cancelar", role: .cancel) {}
+                Button("Guardar") { renameBook(to: renameText) }
+            }
+            .confirmationDialog("¿Borrar entrada?", isPresented: isDeleting, titleVisibility: .visible) {
+                Button("Borrar", role: .destructive) {
+                    if let entry = deletingEntry {
+                        deletingEntry = nil
+                        if book.deleteEntry(uid: entry.uid) {
                             saveBook()
                         }
                     }
-                    Button("Renombrar", systemImage: "pencil") {
-                        renameText = currentWorldName
-                        showsRenameAlert = true
-                    }
-                    Button("Exportar", systemImage: "square.and.arrow.up") {
-                        let data = JSON.stringifyData(.object(book.serialized()), indent: 4)
-                        exportDocument = WorldJSONDocument(data: data)
-                        showsExporter = true
-                    }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
                 }
-                .accessibilityLabel(Text("Opciones del libro"))
+                Button("Cancelar", role: .cancel) { deletingEntry = nil }
             }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    let created = book.createEntry()
-                    saveBook()
-                    editingEntry = created
-                } label: {
-                    Image(systemName: "plus")
-                }
-                .accessibilityLabel(Text("Nueva entrada"))
+            .alert("Error", isPresented: hasError) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(errorMessage ?? "")
             }
-        }
-        .overlay {
-            if isLoaded, displayedEntries.isEmpty {
-                if search.isEmpty {
-                    ContentUnavailableView("Sin entradas", systemImage: "doc.text")
-                } else {
-                    ContentUnavailableView.search(text: search)
-                }
-            } else if !isLoaded {
-                ProgressView()
-            }
-        }
-        .task(id: worldName) {
-            await loadBook()
-        }
-        .sheet(item: $editingEntry) { entry in
-            WorldInfoEntrySheet(app: app, entry: entry) { updated in
-                book.updateEntry(updated)
-                saveBook()
-            }
-        }
-        .fileExporter(isPresented: $showsExporter, document: exportDocument, contentType: .json, defaultFilename: "\(currentWorldName).json") { result in
-            if case .failure(let error) = result, (error as NSError).code != NSUserCancelledError {
-                errorMessage = error.localizedDescription
-            }
-        }
-        .background {
-            Color.clear
-                .alert("Renombrar", isPresented: $showsRenameAlert) {
-                    TextField("Nombre", text: $renameText)
-                    Button("Cancelar", role: .cancel) {}
-                    Button("Guardar") { renameBook(to: renameText) }
-                }
-        }
-        .confirmationDialog("¿Borrar entrada?", isPresented: Binding(get: { deletingEntry != nil }, set: { if !$0 { deletingEntry = nil } }), titleVisibility: .visible) {
-            Button("Borrar", role: .destructive) {
-                if let entry = deletingEntry {
-                    deletingEntry = nil
-                    if book.deleteEntry(uid: entry.uid) {
-                        saveBook()
-                    }
-                }
-            }
-            Button("Cancelar", role: .cancel) { deletingEntry = nil }
-        }
-        .alert("Error", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(errorMessage ?? "")
-        }
     }
 
     private func entryRow(_ entry: WorldInfoEditableEntry) -> some View {

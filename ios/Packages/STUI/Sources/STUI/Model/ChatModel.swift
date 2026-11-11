@@ -1487,7 +1487,8 @@ public final class ChatModel {
     private func handleScriptSendSystem(text: String, name: String?, at: Int?, compact: Bool) -> String {
         let trimmedName = name.map(jsTrim) ?? ""
         let resolvedName = trimmedName.isEmpty ? "System" : trimmedName
-        var message = ChatMessage(name: resolvedName, isUser: false, isSystem: false, text: text)
+        // `is_system` stays false, as in ST's `sendNarratorMessage`; the initializer sets it.
+        var message = ChatMessage(name: resolvedName, isUser: false, text: text)
         var extra = message.extra
         extra["type"] = .string("narrator")
         if compact {

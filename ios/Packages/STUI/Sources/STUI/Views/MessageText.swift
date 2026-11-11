@@ -304,7 +304,9 @@ public struct RichMessageView: View {
                 .foregroundStyle(resolvedMainColor?.opacity(0.85) ?? Color.secondary)
                 .textSelection(.enabled)
         default:
-            blockView(child)
+            // Type-erased: blockView renders blockquotes through this function,
+            // and an opaque type cannot be defined in terms of itself.
+            AnyView(blockView(child))
         }
     }
 
