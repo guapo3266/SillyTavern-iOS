@@ -39,7 +39,7 @@ struct SettingsSheet: View {
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
                         } label: {
-                            Image(systemName: "link")
+                            HelpIcon("link", help: .customURL)
                         }
                     }
                     LabeledContent {
@@ -48,7 +48,7 @@ struct SettingsSheet: View {
                             .autocorrectionDisabled()
                             .onSubmit { app.setAPIKey(key, for: app.provider) }
                     } label: {
-                        Image(systemName: "key")
+                        HelpIcon("key", help: .apiKey)
                     }
                     LabeledContent {
                         HStack {
@@ -78,23 +78,23 @@ struct SettingsSheet: View {
                             .buttonStyle(.borderless)
                         }
                     } label: {
-                        Image(systemName: "cpu")
+                        HelpIcon("cpu", help: .model)
                     }
                 }
 
                 Section {
-                    Toggle(isOn: oaiFlag("stream_openai")) { Image(systemName: "dot.radiowaves.left.and.right") }
-                    Toggle(isOn: oaiFlag("show_thoughts")) { Image(systemName: "brain") }
+                    Toggle(isOn: oaiFlag("stream_openai")) { HelpIcon("dot.radiowaves.left.and.right", help: .streaming) }
+                    Toggle(isOn: oaiFlag("show_thoughts")) { HelpIcon("brain", help: .showThoughts) }
                     if app.provider == .deepSeek, settings.showThoughts {
                         Picker(selection: oaiText("reasoning_effort")) {
                             ForEach(["auto", "low", "medium", "high", "max"], id: \.self) { Text($0).tag($0) }
                         } label: {
-                            Image(systemName: "gauge.with.dots.needle.67percent")
+                            HelpIcon("gauge.with.dots.needle.67percent", help: .reasoningEffort)
                         }
                     }
-                    NumberRow(symbol: "thermometer.medium", value: oaiNumber("temp_openai"), range: 0...2, step: 0.05)
-                    NumberRow(symbol: "text.word.spacing", value: oaiNumber("openai_max_context"), range: 1024...1_000_000, step: 1024, integer: true)
-                    NumberRow(symbol: "text.append", value: oaiNumber("openai_max_tokens"), range: 16...65_536, step: 16, integer: true)
+                    NumberRow(symbol: "thermometer.medium", value: oaiNumber("temp_openai"), range: 0...2, step: 0.05, help: .temperature)
+                    NumberRow(symbol: "text.word.spacing", value: oaiNumber("openai_max_context"), range: 1024...1_000_000, step: 1024, integer: true, help: .maxContext)
+                    NumberRow(symbol: "text.append", value: oaiNumber("openai_max_tokens"), range: 16...65_536, step: 16, integer: true, help: .maxTokens)
                 }
 
                 Section {
@@ -131,6 +131,12 @@ struct SettingsSheet: View {
                     NavigationLink {
                         BackupSheet(app: app, chat: chat)
                     } label: { Label("Copias de seguridad", systemImage: "archivebox") }
+                }
+
+                Section {
+                    NavigationLink {
+                        GlossaryList()
+                    } label: { Label("Glosario", systemImage: "character.book.closed") }
                 }
             }
             .toolbar {
@@ -192,11 +198,15 @@ struct NumberRow: View {
     let range: ClosedRange<Double>
     let step: Double
     var integer = false
+    var help: GlossaryKey? = nil
 
     var body: some View {
         Stepper(value: $value, in: range, step: step) {
             HStack {
                 Image(systemName: symbol)
+                if let help {
+                    HelpMark(help)
+                }
                 Spacer()
                 Text(integer ? String(Int(value)) : String(format: "%.2f", value))
                     .monospacedDigit()

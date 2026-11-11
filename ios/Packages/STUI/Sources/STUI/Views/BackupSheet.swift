@@ -44,7 +44,7 @@ public struct BackupSheet: View {
 
     public var body: some View {
         List {
-            Section("Copia completa") {
+            Section {
                 Button {
                     exportFullZip()
                 } label: {
@@ -62,6 +62,8 @@ public struct BackupSheet: View {
                     Label("Restaurar (.zip)", systemImage: "square.and.arrow.down")
                 }
                 .disabled(isWorking || app.store == nil || chat?.isGenerating == true)
+            } header: {
+                HelpLabel("Copia completa", help: .backupZip)
             }
 
             Section {
@@ -83,7 +85,7 @@ public struct BackupSheet: View {
                     }
                 }
             } header: {
-                Text("Copias de chat")
+                HelpLabel("Copias de chat", help: .chatBackups)
             }
         }
         .navigationTitle("Copias de seguridad")

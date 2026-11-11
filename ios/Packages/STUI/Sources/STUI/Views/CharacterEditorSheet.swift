@@ -91,25 +91,25 @@ struct CharacterEditorSheet: View {
                 }
 
                 Section {
-                    field("Descripción", key: "description")
-                    field("Personalidad", key: "personality")
-                    field("Escenario", key: "scenario")
+                    field("Descripción", key: "description", help: .charDescription)
+                    field("Personalidad", key: "personality", help: .charPersonality)
+                    field("Escenario", key: "scenario", help: .charScenario)
                 }
 
                 Section {
-                    field("Primer mensaje", key: "first_mes")
+                    field("Primer mensaje", key: "first_mes", help: .charFirstMessage)
                     NavigationLink {
                         GreetingsEditor(greetings: $greetings)
                     } label: {
                         LabeledContent("Saludos alternativos", value: "\(greetings.count)")
                     }
-                    field("Ejemplos de diálogo", key: "mes_example")
+                    field("Ejemplos de diálogo", key: "mes_example", help: .charExamples)
                 }
 
                 Section("Prompt") {
-                    field("Sistema", key: "system_prompt")
-                    field("Instrucciones finales", key: "post_history_instructions")
-                    NavigationLink("Nota del personaje") {
+                    field("Sistema", key: "system_prompt", help: .charSystem)
+                    field("Instrucciones finales", key: "post_history_instructions", help: .charPostHistory)
+                    NavigationLink {
                         Form {
                             TextField("Nota", text: text("depth_prompt_prompt"), axis: .vertical)
                                 .lineLimit(5...15)
@@ -123,18 +123,20 @@ struct CharacterEditorSheet: View {
                             }
                         }
                         .navigationTitle("Nota del personaje")
+                    } label: {
+                        HelpLabel("Nota del personaje", help: .charNote)
                     }
-                    Picker("World Info", selection: text("world")) {
+                    Picker(selection: text("world")) {
                         Text("Ninguno").tag("")
                         ForEach(worldChoices, id: \.self) { Text($0).tag($0) }
-                    }
+                    } label: { HelpLabel("World Info", help: .charWorld) }
                 }
 
                 Section {
                     TextField("Etiquetas", text: $tagsText)
                     LabeledContent("Autor") { TextField("", text: text("creator")) }
                     LabeledContent("Versión") { TextField("", text: text("character_version")) }
-                    field("Notas del creador", key: "creator_notes")
+                    field("Notas del creador", key: "creator_notes", help: .charCreatorNotes)
                 }
             }
             .disabled(isSaving)
@@ -183,7 +185,7 @@ struct CharacterEditorSheet: View {
         return Array(Set(worlds + (current.isEmpty ? [] : [current]))).sorted()
     }
 
-    private func field(_ title: String, key: String) -> some View {
+    private func field(_ title: String, key: String, help: GlossaryKey) -> some View {
         NavigationLink {
             TextEditor(text: text(key))
                 .padding(.horizontal)
@@ -191,7 +193,7 @@ struct CharacterEditorSheet: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .accessibilityLabel(Text(title))
         } label: {
-            Text(title)
+            HelpLabel(title, help: help)
         }
     }
 

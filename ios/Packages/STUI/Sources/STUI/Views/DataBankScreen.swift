@@ -176,7 +176,12 @@ public struct DataBankScreen: View {
             }
         } header: {
             HStack {
-                Text(title)
+                // One "!" for the whole Data Bank, on the first section.
+                if scope == .global {
+                    HelpLabel(title, help: .dataBank)
+                } else {
+                    Text(title)
+                }
                 Spacer()
                 Menu {
                     Button {
@@ -197,13 +202,13 @@ public struct DataBankScreen: View {
     }
 
     private var vectorsSection: some View {
-        Section("Vectores") {
+        Section {
             Toggle("Activar", isOn: vectorBinding(\.enabled))
 
-            Picker("Fuente", selection: vectorBinding(\.source)) {
+            Picker(selection: vectorBinding(\.source)) {
                 Text("Local").tag("local")
                 Text("OpenAI").tag("openai")
-            }
+            } label: { HelpLabel("Fuente", help: .vectorSource) }
 
             if vectorSettings.isOpenAISource {
                 TextField("Modelo", text: vectorBinding(\.model))
@@ -237,24 +242,26 @@ public struct DataBankScreen: View {
                 Label("Purgar", systemImage: "trash")
             }
             .disabled(isIndexing)
+        } header: {
+            HelpLabel("Vectores", help: .vectors)
         }
     }
 
     private var ragSettingsSection: some View {
-        Section("RAG") {
+        Section {
             Toggle("Data Bank", isOn: vectorBinding(\.includeDataBank))
-            Toggle("Chat", isOn: vectorBinding(\.includeChat))
+            Toggle(isOn: vectorBinding(\.includeChat)) { HelpLabel("Chat", help: .vectorChat) }
             Toggle("World Info", isOn: vectorBinding(\.includeWorldInfo))
 
-            Stepper("Tamaño: \(vectorSettings.chunkSize)", value: vectorBinding(\.chunkSize), in: 100...4000, step: 100)
+            Stepper(value: vectorBinding(\.chunkSize), in: 100...4000, step: 100) { HelpLabel("Tamaño: \(vectorSettings.chunkSize)", help: .vectorChunk) }
             Stepper(
                 "Solapamiento: \(vectorSettings.chunkOverlap)",
                 value: vectorBinding(\.chunkOverlap),
                 in: 0...max(0, min(1000, vectorSettings.chunkSize - 50)),
                 step: 50
             )
-            Stepper("Resultados: \(vectorSettings.topK)", value: vectorBinding(\.topK), in: 1...20)
-            Stepper("Mensajes: \(vectorSettings.scan)", value: vectorBinding(\.scan), in: 1...20)
+            Stepper(value: vectorBinding(\.topK), in: 1...20) { HelpLabel("Resultados: \(vectorSettings.topK)", help: .vectorResults) }
+            Stepper(value: vectorBinding(\.scan), in: 1...20) { HelpLabel("Mensajes: \(vectorSettings.scan)", help: .vectorQuery) }
 
             LabeledContent("Umbral") {
                 HStack(spacing: 8) {
@@ -265,12 +272,12 @@ public struct DataBankScreen: View {
                 }
             }
 
-            Picker("Posición", selection: vectorBinding(\.position)) {
+            Picker(selection: vectorBinding(\.position)) {
                 Text("En prompt").tag(ExtensionPromptPosition.inPrompt)
                 Text("En chat").tag(ExtensionPromptPosition.inChat)
                 Text("Antes").tag(ExtensionPromptPosition.beforePrompt)
                 Text("Ninguna").tag(ExtensionPromptPosition.none)
-            }
+            } label: { HelpLabel("Posición", help: .vectorInsertion) }
 
             if vectorSettings.position == .inChat {
                 Stepper("Profundidad: \(vectorSettings.depth)", value: vectorBinding(\.depth), in: 0...100)
@@ -283,11 +290,13 @@ public struct DataBankScreen: View {
 
             TextField("Plantilla", text: vectorBinding(\.template), axis: .vertical)
                 .lineLimit(2...5)
+        } header: {
+            HelpLabel("RAG", help: .rag)
         }
     }
 
     private var searchTestSection: some View {
-        Section("Prueba") {
+        Section {
             HStack {
                 TextField("Consulta", text: $testQuery)
                 Button("Buscar") {
@@ -311,6 +320,8 @@ public struct DataBankScreen: View {
                         .lineLimit(4)
                 }
             }
+        } header: {
+            HelpLabel("Prueba", help: .vectorTest)
         }
     }
 

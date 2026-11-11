@@ -39,19 +39,21 @@ struct PersonaEditorSheet: View {
                     }
                     .padding(.vertical, 4)
                 }
-                Section("Descripción") {
+                Section {
                     TextField("", text: $draft.description, axis: .vertical)
                         .lineLimit(5...15)
                         .accessibilityLabel(Text("Descripción"))
+                } header: {
+                    HelpLabel("Descripción", help: .persona)
                 }
                 Section {
-                    Picker("Posición", selection: $draft.position) {
+                    Picker(selection: $draft.position) {
                         Text("En el prompt").tag(0)
                         Text("Antes de la nota del autor").tag(2)
                         Text("Después de la nota del autor").tag(3)
                         Text("A profundidad").tag(4)
                         Text("No incluir").tag(9)
-                    }
+                    } label: { HelpLabel("Posición", help: .personaPosition) }
                     if draft.position == 4 {
                         Stepper(value: $draft.depth, in: 0...10_000) { LabeledContent("Profundidad", value: "\(draft.depth)") }
                         Picker("Rol", selection: $draft.role) {
@@ -60,10 +62,10 @@ struct PersonaEditorSheet: View {
                             Text("Asistente").tag(2)
                         }
                     }
-                    Picker("World Info", selection: $draft.lorebook) {
+                    Picker(selection: $draft.lorebook) {
                         Text("Ninguno").tag("")
                         ForEach(worldChoices, id: \.self) { Text($0).tag($0) }
-                    }
+                    } label: { HelpLabel("World Info", help: .personaWorld) }
                 }
             }
             .disabled(isSaving)

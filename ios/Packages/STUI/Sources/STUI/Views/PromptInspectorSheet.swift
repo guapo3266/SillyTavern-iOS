@@ -130,6 +130,7 @@ public struct PromptInspectorSheet: View {
                     BudgetMetric(symbol: "arrow.down.circle", value: "\(report.maxResponseTokens)")
                     Spacer()
                     BudgetMetric(symbol: "gauge.with.dots.needle.33percent", value: "\(report.remainingBudgetTokens)")
+                    HelpMark(.inspectorMetrics)
                 }
                 .foregroundStyle(.secondary)
             }

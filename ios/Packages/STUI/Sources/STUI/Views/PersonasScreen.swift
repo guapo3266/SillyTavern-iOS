@@ -40,10 +40,10 @@ struct PersonasScreen: View {
         List {
             if let chat {
                 Section {
-                    Toggle("Fijar en este chat", isOn: Binding(
+                    Toggle(isOn: Binding(
                         get: { chat.metadataValue("persona") == .string(app.personaLibrary.selectedAvatar) },
                         set: { chat.setPersonaLock($0) }
-                    ))
+                    )) { HelpLabel("Fijar en este chat", help: .personaPinChat) }
                     .disabled(chat.isGenerating || !app.personaAvatars.contains(app.personaLibrary.selectedAvatar))
                 }
             }
@@ -72,8 +72,8 @@ struct PersonasScreen: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
-                    Toggle("Fijar al elegir", isOn: powerFlag("persona_auto_lock"))
-                    Toggle("Varias personas por personaje", isOn: powerFlag("persona_allow_multi_connections"))
+                    Toggle(isOn: powerFlag("persona_auto_lock")) { HelpLabel("Fijar al elegir", help: .personaAutoLock) }
+                    Toggle(isOn: powerFlag("persona_allow_multi_connections")) { HelpLabel("Varias personas por personaje", help: .personaMultiple) }
                     Divider()
                     Button("Importar", systemImage: "square.and.arrow.down") {
                         showsImporter = true

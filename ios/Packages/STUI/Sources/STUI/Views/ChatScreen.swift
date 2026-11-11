@@ -25,6 +25,7 @@ struct ChatScreen: View {
     @State private var showsCharacter = false
     @State private var showsGroupEditor = false
     @State private var showsPersonas = false
+    @State private var showsGlossary = false
     @State private var scrollTarget: Int?
     @State private var scriptInputDraft = ""
 
@@ -141,6 +142,7 @@ struct ChatScreen: View {
                     Button("Inspector de prompt", systemImage: "doc.text.magnifyingglass") { showsPromptInspector = true }
                     Button("Apariencia", systemImage: "paintbrush") { showsAppearance = true }
                     Button("Perfiles de conexión", systemImage: "point.3.connected.trianglepath.dotted") { showsProfiles = true }
+                    Button("Glosario", systemImage: "character.book.closed") { showsGlossary = true }
                     Divider()
                     if model.isGroup {
                         Button("Editar grupo", systemImage: "person.3") { showsGroupEditor = true }
@@ -260,6 +262,9 @@ struct ChatScreen: View {
                     model.updateGroup(saved)
                 }
             }
+        }
+        .sheet(isPresented: $showsGlossary) {
+            GlossarySheet(focus: .chat)
         }
         .sheet(isPresented: $showsPersonas) {
             NavigationStack { PersonasScreen(app: model.app, chat: model) { showsPersonas = false } }

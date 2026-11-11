@@ -180,7 +180,7 @@ public struct WorldInfoScreen: View {
                         Text("Ninguno").tag("")
                         ForEach(chatWorldChoices, id: \.self) { Text($0).tag($0) }
                     } label: {
-                        Label("Chat", systemImage: "bubble.left")
+                        HelpLabel("Chat", systemImage: "bubble.left", help: .activeBooks)
                     }
                     .disabled(chat.isGenerating)
 
@@ -1178,21 +1178,21 @@ public struct WorldInfoEntrySheet: View {
         Section {
             TextField("Título / Memo", text: $draft.comment)
             Toggle("Activa", isOn: Binding(get: { !draft.disable }, set: { draft.disable = !$0 }))
-            Picker("Estado", selection: statusBinding) {
+            Picker(selection: statusBinding) {
                 ForEach(WorldEntryStatus.allCases, id: \.self) { option in
                     Label(option.title, systemImage: option.symbol).tag(option)
                 }
-            }
+            } label: { HelpLabel("Estado", help: .wiStatus) }
         }
     }
 
     private var keysSection: some View {
-        Section("Claves") {
+        Section {
             TextField("Claves principales", text: $primaryKeysText, axis: .vertical)
                 .lineLimit(1...5)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-            Toggle("Selectiva", isOn: $draft.selective)
+            Toggle(isOn: $draft.selective) { HelpLabel("Selectiva", help: .wiSelective) }
             if draft.selective {
                 Picker("Lógica", selection: $draft.selectiveLogic) {
                     Text("AND ANY").tag(WorldInfoLogic.andAny.rawValue)
@@ -1205,6 +1205,8 @@ public struct WorldInfoEntrySheet: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
             }
+        } header: {
+            HelpLabel("Claves", help: .wiKeys)
         }
     }
 
@@ -1217,7 +1219,7 @@ public struct WorldInfoEntrySheet: View {
 
     private var positionSection: some View {
         Section("Posición y orden") {
-            Picker("Posición", selection: $draft.position) {
+            Picker(selection: $draft.position) {
                 Text("Antes del personaje").tag(WorldInfoPosition.before.rawValue)
                 Text("Después del personaje").tag(WorldInfoPosition.after.rawValue)
                 Text("Antes de ejemplos").tag(WorldInfoPosition.examplesTop.rawValue)
@@ -1226,7 +1228,7 @@ public struct WorldInfoEntrySheet: View {
                 Text("Después de nota del autor").tag(WorldInfoPosition.authorsNoteBottom.rawValue)
                 Text("A profundidad").tag(WorldInfoPosition.atDepth.rawValue)
                 Text("Outlet").tag(WorldInfoPosition.outlet.rawValue)
-            }
+            } label: { HelpLabel("Posición", help: .wiPosition) }
             if draft.position == WorldInfoPosition.atDepth.rawValue {
                 Stepper(value: $draft.depth, in: 0...9999) {
                     LabeledContent("Profundidad", value: "\(draft.depth)")
@@ -1245,12 +1247,12 @@ public struct WorldInfoEntrySheet: View {
                         .autocorrectionDisabled()
                 }
             }
-            LabeledContent("Orden") {
+            LabeledContent {
                 TextField("100", text: $orderText)
                     .keyboardType(.numberPad)
                     .multilineTextAlignment(.trailing)
-            }
-            Toggle("Probabilidad", isOn: $draft.useProbability)
+            } label: { HelpLabel("Orden", help: .wiOrder) }
+            Toggle(isOn: $draft.useProbability) { HelpLabel("Probabilidad", help: .wiProbability) }
             if draft.useProbability {
                 Stepper(value: $draft.probability, in: 0...100) {
                     LabeledContent("%", value: "\(draft.probability)%")
@@ -1260,7 +1262,7 @@ public struct WorldInfoEntrySheet: View {
     }
 
     private var recursionSection: some View {
-        Section("Recursión") {
+        Section {
             Toggle("Excluir de recursión", isOn: $draft.excludeRecursion)
             Toggle("Evitar recursión", isOn: $draft.preventRecursion)
             Toggle("Retrasar hasta recursión", isOn: $draft.delayUntilRecursion)
@@ -1269,12 +1271,14 @@ public struct WorldInfoEntrySheet: View {
                     LabeledContent("Nivel", value: "\(recursionLevelBinding.wrappedValue)")
                 }
             }
-            Toggle("Ignorar presupuesto", isOn: $draft.ignoreBudget)
+            Toggle(isOn: $draft.ignoreBudget) { HelpLabel("Ignorar presupuesto", help: .wiIgnoreBudget) }
+        } header: {
+            HelpLabel("Recursión", help: .wiRecursion)
         }
     }
 
     private var groupSection: some View {
-        Section("Grupo de inclusión") {
+        Section {
             LabeledContent("Grupo") {
                 TextField("", text: $draft.group)
                     .multilineTextAlignment(.trailing)
@@ -1287,11 +1291,13 @@ public struct WorldInfoEntrySheet: View {
                     .keyboardType(.numberPad)
                     .multilineTextAlignment(.trailing)
             }
+        } header: {
+            HelpLabel("Grupo de inclusión", help: .wiInclusionGroup)
         }
     }
 
     private var timersSection: some View {
-        Section("Temporizadores") {
+        Section {
             Stepper(value: $draft.sticky, in: 0...9999) {
                 LabeledContent("Sticky", value: "\(draft.sticky)")
             }
@@ -1301,11 +1307,13 @@ public struct WorldInfoEntrySheet: View {
             Stepper(value: $draft.delay, in: 0...9999) {
                 LabeledContent("Retraso", value: "\(draft.delay)")
             }
+        } header: {
+            HelpLabel("Temporizadores", help: .wiTimers)
         }
     }
 
     private var overridesSection: some View {
-        Section("Anulaciones") {
+        Section {
             LabeledContent("Profundidad de escaneo") {
                 TextField("Global", text: $scanDepthText)
                     .keyboardType(.numberPad)
@@ -1320,22 +1328,26 @@ public struct WorldInfoEntrySheet: View {
             Picker("Puntuación de grupo", selection: triStateBinding(\.useGroupScoring)) {
                 ForEach(TriStateOverride.allCases, id: \.self) { Text($0.title).tag($0) }
             }
+        } header: {
+            HelpLabel("Anulaciones", help: .wiOverrides)
         }
     }
 
     private var sourcesSection: some View {
-        Section("Fuentes adicionales") {
+        Section {
             Toggle("Descripción del personaje", isOn: $draft.matchCharacterDescription)
             Toggle("Personalidad", isOn: $draft.matchCharacterPersonality)
             Toggle("Escenario", isOn: $draft.matchScenario)
             Toggle("Descripción de persona", isOn: $draft.matchPersonaDescription)
             Toggle("Nota del personaje", isOn: $draft.matchCharacterDepthPrompt)
             Toggle("Notas del creador", isOn: $draft.matchCreatorNotes)
+        } header: {
+            HelpLabel("Fuentes adicionales", help: .wiSources)
         }
     }
 
     private var filtersSection: some View {
-        Section("Filtros") {
+        Section {
             NavigationLink {
                 CharacterFilterEditor(app: app, filter: $draft.characterFilter)
             } label: {
@@ -1354,6 +1366,8 @@ public struct WorldInfoEntrySheet: View {
             }
             Toggle("Incluir memo", isOn: $draft.addMemo)
             LabeledContent("UID", value: "\(draft.uid)")
+        } header: {
+            HelpLabel("Filtros", help: .wiFilters)
         }
     }
 
@@ -1537,10 +1551,10 @@ public struct WorldInfoScanSettingsSheet: View {
             Form {
                 Section {
                     Stepper(value: intBinding(\.depth), in: 0...1000) {
-                        LabeledContent("Profundidad de escaneo", value: "\(current.depth)")
+                        LabeledContent { Text(verbatim: "\(current.depth)") } label: { HelpLabel("Profundidad de escaneo", help: .wiScanDepth) }
                     }
                     VStack(alignment: .leading, spacing: 4) {
-                        LabeledContent("Presupuesto", value: "\(Int(current.budget.rounded()))%")
+                        LabeledContent { Text(verbatim: "\(Int(current.budget.rounded()))%") } label: { HelpLabel("Presupuesto", help: .wiBudget) }
                         Slider(value: budgetBinding, in: 1...100, step: 1)
                     }
                     LabeledContent("Tope de tokens") {
@@ -1549,27 +1563,27 @@ public struct WorldInfoScanSettingsSheet: View {
                             .multilineTextAlignment(.trailing)
                     }
                     Stepper(value: minActivationsBinding, in: 0...100) {
-                        LabeledContent("Activaciones mínimas", value: "\(current.minActivations)")
+                        LabeledContent { Text(verbatim: "\(current.minActivations)") } label: { HelpLabel("Activaciones mínimas", help: .wiMinActivations) }
                     }
                     Stepper(value: intBinding(\.minActivationsDepthMax), in: 0...100) {
                         LabeledContent("Profundidad máxima", value: "\(current.minActivationsDepthMax)")
                     }
                     Stepper(value: maxRecursionStepsBinding, in: 0...10) {
-                        LabeledContent("Pasos de recursión", value: "\(current.maxRecursionSteps)")
+                        LabeledContent { Text(verbatim: "\(current.maxRecursionSteps)") } label: { HelpLabel("Pasos de recursión", help: .wiRecursionSteps) }
                     }
-                    Picker("Estrategia", selection: intBinding(\.characterStrategy)) {
+                    Picker(selection: intBinding(\.characterStrategy)) {
                         Text("Uniforme").tag(0)
                         Text("Personaje primero").tag(1)
                         Text("Global primero").tag(2)
-                    }
+                    } label: { HelpLabel("Estrategia", help: .wiStrategy) }
                 }
 
                 Section {
-                    Toggle("Incluir nombres", isOn: boolBinding(\.includeNames))
-                    Toggle("Escaneo recursivo", isOn: boolBinding(\.recursive))
-                    Toggle("Sensible a mayúsculas", isOn: boolBinding(\.caseSensitive))
-                    Toggle("Palabras completas", isOn: boolBinding(\.matchWholeWords))
-                    Toggle("Puntuación de grupo", isOn: boolBinding(\.useGroupScoring))
+                    Toggle(isOn: boolBinding(\.includeNames)) { HelpLabel("Incluir nombres", help: .wiIncludeNames) }
+                    Toggle(isOn: boolBinding(\.recursive)) { HelpLabel("Escaneo recursivo", help: .wiRecursiveScan) }
+                    Toggle(isOn: boolBinding(\.caseSensitive)) { HelpLabel("Sensible a mayúsculas", help: .wiCaseSensitive) }
+                    Toggle(isOn: boolBinding(\.matchWholeWords)) { HelpLabel("Palabras completas", help: .wiWholeWords) }
+                    Toggle(isOn: boolBinding(\.useGroupScoring)) { HelpLabel("Puntuación de grupo", help: .wiGroupScoring) }
                 }
             }
             .navigationTitle("Escaneo")

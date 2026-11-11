@@ -14,37 +14,46 @@ struct AuthorsNoteSheet: View {
                         .lineLimit(4...14)
                 }
                 Section {
-                    Picker(selection: number(AuthorsNote.Key.position, default: 1)) {
-                        Image(systemName: "arrow.up.to.line").tag(2)
-                        Image(systemName: "arrow.down.to.line").tag(0)
-                        Image(systemName: "text.bubble").tag(1)
-                    } label: {
-                        EmptyView()
-                    }
-                    .pickerStyle(.segmented)
-                    .accessibilityLabel(Text("Posición"))
-
-                    if number(AuthorsNote.Key.position, default: 1).wrappedValue == 1 {
-                        Stepper(value: number(AuthorsNote.Key.depth, default: 4), in: 0...10_000) {
-                            Value(symbol: "arrow.down.to.line.compact", value: number(AuthorsNote.Key.depth, default: 4).wrappedValue)
-                        }
-                        Picker(selection: number(AuthorsNote.Key.role, default: 0)) {
-                            Image(systemName: "gearshape").tag(0)
-                            Image(systemName: "person").tag(1)
-                            Image(systemName: "sparkles").tag(2)
+                    HStack {
+                        Picker(selection: number(AuthorsNote.Key.position, default: 1)) {
+                            Image(systemName: "arrow.up.to.line").tag(2)
+                            Image(systemName: "arrow.down.to.line").tag(0)
+                            Image(systemName: "text.bubble").tag(1)
                         } label: {
                             EmptyView()
                         }
                         .pickerStyle(.segmented)
-                        .accessibilityLabel(Text("Rol"))
+                        .accessibilityLabel(Text("Posición"))
+                        HelpMark(.notePosition)
+                    }
+
+                    if number(AuthorsNote.Key.position, default: 1).wrappedValue == 1 {
+                        Stepper(value: number(AuthorsNote.Key.depth, default: 4), in: 0...10_000) {
+                            Value(symbol: "arrow.down.to.line.compact", value: number(AuthorsNote.Key.depth, default: 4).wrappedValue, help: .noteDepth)
+                        }
+                        HStack {
+                            Picker(selection: number(AuthorsNote.Key.role, default: 0)) {
+                                Image(systemName: "gearshape").tag(0)
+                                Image(systemName: "person").tag(1)
+                                Image(systemName: "sparkles").tag(2)
+                            } label: {
+                                EmptyView()
+                            }
+                            .pickerStyle(.segmented)
+                            .accessibilityLabel(Text("Rol"))
+                            HelpMark(.noteRole)
+                        }
                     }
 
                     Stepper(value: number(AuthorsNote.Key.interval, default: 1), in: 0...100) {
-                        Value(symbol: "repeat", value: number(AuthorsNote.Key.interval, default: 1).wrappedValue)
+                        Value(symbol: "repeat", value: number(AuthorsNote.Key.interval, default: 1).wrappedValue, help: .noteInterval)
                     }
                 }
             }
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    HelpMark(.authorsNote)
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button { dismiss() } label: { Image(systemName: "checkmark") }
                 }
@@ -74,10 +83,12 @@ struct AuthorsNoteSheet: View {
     private struct Value: View {
         let symbol: String
         let value: Int
+        let help: GlossaryKey
 
         var body: some View {
             HStack {
                 Image(systemName: symbol)
+                HelpMark(help)
                 Spacer()
                 Text("\(value)").monospacedDigit().foregroundStyle(.secondary)
             }

@@ -23,7 +23,7 @@ public struct SummarizeSheet: View {
 
         Form {
             if let chat {
-                Section("Resumen del chat") {
+                Section {
                     TextEditor(text: $summaryDraft)
                         .frame(minHeight: 120)
                         .onChange(of: summaryDraft) { _, newValue in
@@ -60,15 +60,17 @@ public struct SummarizeSheet: View {
                         }
                         .disabled(isSummarizing)
                     }
+                } header: {
+                    HelpLabel("Resumen del chat", help: .summary)
                 }
             }
 
             Section("Estado") {
                 Toggle("Activo", isOn: settingBinding(\.enabled) { $0.enabled = $1 })
-                Toggle("Congelar resumen", isOn: settingBinding(\.frozen) { $0.frozen = $1 })
+                Toggle(isOn: settingBinding(\.frozen) { $0.frozen = $1 }) { HelpLabel("Congelar resumen", help: .summaryFreeze) }
             }
 
-            Section("Inyección") {
+            Section {
                 Picker("Posición", selection: settingBinding(\.position) { $0.position = $1 }) {
                     Text("En el prompt").tag(ExtensionPromptPosition.inPrompt)
                     Text("En el chat").tag(ExtensionPromptPosition.inChat)
@@ -86,17 +88,24 @@ public struct SummarizeSheet: View {
                     Stepper("Profundidad: \(settings.depth)", value: settingBinding(\.depth) { $0.depth = max(0, $1) }, in: 0...100)
                 }
 
-                Toggle("Incluir en World Info", isOn: settingBinding(\.scan) { $0.scan = $1 })
-                TextField("Plantilla", text: settingBinding(\.template) { $0.template = $1 })
+                Toggle(isOn: settingBinding(\.scan) { $0.scan = $1 }) { HelpLabel("Incluir en World Info", help: .summaryInWorldInfo) }
+                HStack {
+                    TextField("Plantilla", text: settingBinding(\.template) { $0.template = $1 })
+                    HelpMark(.summaryTemplate)
+                }
+            } header: {
+                HelpLabel("Inyección", help: .summaryInjection)
             }
 
-            Section("Automático") {
+            Section {
                 Stepper("Cada: \(settings.autoInterval) msg", value: settingBinding(\.autoInterval) { $0.autoInterval = max(0, $1) }, in: 0...250)
-                Stepper("Máx. mensajes: \(settings.maxMessages)", value: settingBinding(\.maxMessages) { $0.maxMessages = max(0, $1) }, in: 0...250, step: 5)
+                Stepper(value: settingBinding(\.maxMessages) { $0.maxMessages = max(0, $1) }, in: 0...250, step: 5) { HelpLabel("Máx. mensajes: \(settings.maxMessages)", help: .summaryLimits) }
                 Stepper("Máx. palabras: \(settings.maxWords)", value: settingBinding(\.maxWords) { $0.maxWords = max(1, $1) }, in: 25...1000, step: 25)
+            } header: {
+                HelpLabel("Automático", help: .summaryAuto)
             }
 
-            Section("Prompt de resumen") {
+            Section {
                 TextEditor(text: settingBinding(\.prompt) { $0.prompt = $1 })
                     .frame(minHeight: 110)
 
@@ -105,6 +114,8 @@ public struct SummarizeSheet: View {
                 } label: {
                     Label("Restaurar prompt", systemImage: "arrow.counterclockwise")
                 }
+            } header: {
+                HelpLabel("Prompt de resumen", help: .summaryPrompt)
             }
         }
         .navigationTitle("Resumen")

@@ -53,7 +53,7 @@ public struct QuickRepliesScreen: View {
                         updateLibrary { $0.isCombined = combined }
                     }
                 )) {
-                    Label("Combinar conjuntos", systemImage: "square.stack")
+                    HelpLabel("Combinar conjuntos", systemImage: "square.stack", help: .qrCombineSets)
                 }
             }
 
@@ -86,7 +86,7 @@ public struct QuickRepliesScreen: View {
                     }
                 )
             } header: {
-                Text("Globales")
+                HelpLabel("Globales", help: .quickReplySet)
             }
 
             if let chat {
@@ -210,7 +210,7 @@ public struct QuickRepliesScreen: View {
                     }
                 }
             } header: {
-                Text("Conjuntos")
+                HelpLabel("Conjuntos", help: .quickReply)
             }
         }
         .navigationTitle("Respuestas rápidas")
@@ -455,16 +455,16 @@ private struct QuickReplySetDetailView: View {
         Form {
             Section {
                 Toggle(isOn: $set.disableSend) {
-                    Label("Solo rellenar", systemImage: "square.and.pencil")
+                    HelpLabel("Solo rellenar", systemImage: "square.and.pencil", help: .qrFillOnly)
                 }
 
                 Toggle(isOn: $set.injectInput) {
-                    Label("Combinar entrada", systemImage: "text.insert")
+                    HelpLabel("Combinar entrada", systemImage: "text.insert", help: .qrInjectInput)
                 }
 
                 if set.injectInput {
                     Toggle(isOn: $set.placeBeforeInput) {
-                        Label("Colocar delante", systemImage: "arrow.left.to.line")
+                        HelpLabel("Colocar delante", systemImage: "arrow.left.to.line", help: .qrPlaceBefore)
                     }
                 }
             }
@@ -577,7 +577,7 @@ private struct QuickReplyEditorSheet: View {
                     }
 
                     Toggle(isOn: $item.showLabel) {
-                        Label("Mostrar etiqueta", systemImage: "textformat")
+                        HelpLabel("Mostrar etiqueta", systemImage: "textformat", help: .qrShowLabel)
                     }
 
                     LabeledContent {
@@ -595,7 +595,7 @@ private struct QuickReplyEditorSheet: View {
                         .frame(minHeight: 130)
                 } header: {
                     HStack {
-                        Text("Comando")
+                        HelpLabel("Comando", help: .stscript)
                         Spacer()
                         if item.message.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("/") {
                             let valid = (try? STScriptEngine.parse(item.message)) != nil
@@ -608,10 +608,10 @@ private struct QuickReplyEditorSheet: View {
 
                 Section {
                     Toggle(isOn: $item.isHidden) {
-                        Label("Ocultar botón", systemImage: "eye.slash")
+                        HelpLabel("Ocultar botón", systemImage: "eye.slash", help: .qrHidden)
                     }
                     Toggle(isOn: $item.preventAutoExecute) {
-                        Label("Evitar cascada", systemImage: "hand.raised")
+                        HelpLabel("Evitar cascada", systemImage: "hand.raised", help: .qrPreventCascade)
                     }
                 }
 
@@ -630,7 +630,7 @@ private struct QuickReplyEditorSheet: View {
                         Image(systemName: "link")
                     }
                 } header: {
-                    Text("Auto-ejecución")
+                    HelpLabel("Auto-ejecución", help: .qrAutoRun)
                 }
             }
             .navigationTitle(isNew ? "Nueva acción" : (item.label.isEmpty ? "Editar acción" : item.label))

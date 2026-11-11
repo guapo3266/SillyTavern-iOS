@@ -39,7 +39,7 @@ public struct ConnectionProfilesScreen: View {
         List {
             if let chat {
                 Section {
-                    Toggle("Fijar en este chat", isOn: Binding(
+                    Toggle(isOn: Binding(
                         get: {
                             guard let selectedID = library.selectedProfileID else { return false }
                             return chatBoundProfileID == selectedID
@@ -51,7 +51,7 @@ public struct ConnectionProfilesScreen: View {
                                 locked ? .string(selectedID) : .null
                             )
                         }
-                    ))
+                    )) { HelpLabel("Fijar en este chat", help: .profilePinChat) }
                     .disabled(chat.isGenerating || library.selectedProfile == nil || isApplying)
                 }
             }
@@ -77,6 +77,8 @@ public struct ConnectionProfilesScreen: View {
                         }
                     }
                 }
+            } header: {
+                HelpLabel("Perfiles", help: .connectionProfile)
             }
         }
         .navigationTitle("Perfiles de conexión")

@@ -206,13 +206,13 @@ public struct ThemesAndBackgroundsSheet: View {
                     Text(name).tag(name)
                 }
             } label: {
-                Label("Tema", systemImage: "paintpalette")
+                HelpLabel("Tema", systemImage: "paintpalette", help: .theme)
             }
         }
     }
 
     private var colorsSection: some View {
-        Section("Colores") {
+        Section {
             ColorPicker(
                 selection: colorBinding(key: "quote_text_color", fallback: ThemeSettings.defaultQuoteTextColor),
                 supportsOpacity: true
@@ -231,6 +231,8 @@ public struct ThemesAndBackgroundsSheet: View {
             ) {
                 Label("Texto", systemImage: "textformat")
             }
+        } header: {
+            HelpLabel("Colores", help: .themeColors)
         }
     }
 
@@ -238,7 +240,7 @@ public struct ThemesAndBackgroundsSheet: View {
         Section {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Label("Tamaño", systemImage: "textformat.size")
+                    HelpLabel("Tamaño", systemImage: "textformat.size", help: .fontSize)
                     Spacer()
                     Text("\(Int((themeSettings.fontScale * 100).rounded()))%")
                         .monospacedDigit()
@@ -256,7 +258,7 @@ public struct ThemesAndBackgroundsSheet: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Label("Desenfoque", systemImage: "aqi.medium")
+                    HelpLabel("Desenfoque", systemImage: "aqi.medium", help: .blur)
                     Spacer()
                     Text("\(Int(themeSettings.blurStrength.rounded()))")
                         .monospacedDigit()
@@ -299,14 +301,14 @@ public struct ThemesAndBackgroundsSheet: View {
                 Text("Estirar").tag(BackgroundFitting.stretch)
                 Text("Centrar").tag(BackgroundFitting.center)
             } label: {
-                Label("Ajuste", systemImage: "rectangle.arrowtriangle.2.outward")
+                HelpLabel("Ajuste", systemImage: "rectangle.arrowtriangle.2.outward", help: .backgroundFit)
             }
 
             Toggle(isOn: Binding(
                 get: { themeSettings.waifuMode },
                 set: { value in app.updatePowerUser { $0["waifuMode"] = .bool(value) } }
             )) {
-                Label("Modo retrato", systemImage: "person.crop.rectangle")
+                HelpLabel("Modo retrato", systemImage: "person.crop.rectangle", help: .portraitMode)
             }
         }
     }
@@ -362,7 +364,7 @@ public struct ThemesAndBackgroundsSheet: View {
                         }
                     }
                 )) {
-                    Label("Fijar al chat", systemImage: "pin")
+                    HelpLabel("Fijar al chat", systemImage: "pin", help: .backgroundPin)
                 }
                 .disabled(lockedChatBackground == nil && globalBackground == nil && backgrounds.isEmpty)
             }

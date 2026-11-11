@@ -96,6 +96,17 @@ Hecha a mano, sin compilador, tras los errores de `f366e990b`:
 - **Búsquedas lentas:** el editor de World Info decodificaba y ordenaba todas las entradas varias veces por render y en cada tecla (ahora se guardan al cambiar el libro), y la búsqueda de personajes decodificaba todas las etiquetas por cada personaje.
 - `CharacterEditorSheet` recibe el mismo arreglo de `PhotosPicker` que personas y fondos.
 
+## Glosario y marcas «!» (escrito, sin build)
+
+Petición del usuario: explicar cada función sin romper la regla de oro (nada de texto en línea).
+
+- `STUI/Views/Glossary.swift`: `GlossaryKey` (154 explicaciones en español, agrupadas por `GlossaryTopic`), `HelpMark` (el «!»: `exclamationmark.circle`, abre un popover con la explicación), `HelpLabel`/`HelpIcon` (título o icono seguido del «!»), `GlossaryList` (todo el glosario con búsqueda) y `GlossarySheet`. En los textos, `[[símbolo]]` se dibuja como el SF Symbol que usa la pantalla.
+- El «!» está junto a los controles que no se explican solos en Ajustes, nota del autor, editor de personajes, personas, presets y Prompt Manager, World Info (biblioteca, entrada y escaneo), regex, respuestas rápidas, grupos, resumen, Data Bank, apariencia, perfiles, copias e inspector. En el chat no hay marcas: el menú ⋯ tiene «Glosario».
+- El glosario completo está en Ajustes → Glosario y en el menú ⋯ del chat (empieza por la sección del chat).
+- Al añadir una función nueva: añade su caso a `GlossaryKey` y pon `HelpMark`/`HelpLabel` junto al control si no se explica solo. Un `case` sin texto no compila.
+- Los pickers segmentados ocultan su etiqueta: el «!» va al lado, en un `HStack` (ver nota del autor y prompts de presets).
+- «Modo retrato» solo guarda `waifuMode` para SillyTavern; la app aún no cambia la vista (el glosario lo dice).
+
 ## Siguiente paso
 
 1. **Compilar en Codemagic:** subir commit a `ios-native` (`private`) y lanzar a mano el workflow «iOS (IPA sin firmar)» para comprobar que `STCore`, `STPlatform`, `STUI` y `App` compilan sin errores ni avisos de Swift 6 y generan la nueva IPA.

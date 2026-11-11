@@ -317,28 +317,30 @@ public struct GroupEditorSheet: View {
                 }
 
                 Section("Estrategia") {
-                    Picker("Activación", selection: $activationStrategy) {
+                    Picker(selection: $activationStrategy) {
                         Text("Natural").tag(GroupActivationStrategy.natural)
                         Text("Lista").tag(GroupActivationStrategy.list)
                         Text("Manual").tag(GroupActivationStrategy.manual)
                         Text("Rotación").tag(GroupActivationStrategy.pooled)
-                    }
-                    Toggle("Auto-respuestas", isOn: $allowSelfResponses)
-                    Stepper("Retraso: \(autoModeDelay) s", value: $autoModeDelay, in: 1...60)
+                    } label: { HelpLabel("Activación", help: .groupActivation) }
+                    Toggle(isOn: $allowSelfResponses) { HelpLabel("Auto-respuestas", help: .groupSelfResponses) }
+                    Stepper(value: $autoModeDelay, in: 1...60) { HelpLabel("Retraso: \(autoModeDelay) s", help: .groupAutoDelay) }
                 }
 
-                Section("Tarjetas") {
-                    Picker("Generación", selection: $generationMode) {
+                Section {
+                    Picker(selection: $generationMode) {
                         Text("Intercambiar").tag(GroupGenerationMode.swap)
                         Text("Unir (activos)").tag(GroupGenerationMode.append)
                         Text("Unir (todos)").tag(GroupGenerationMode.appendIncludeDisabled)
-                    }
+                    } label: { HelpLabel("Generación", help: .groupGeneration) }
                     if generationMode != .swap {
                         TextField("Prefijo", text: $joinPrefix, axis: .vertical)
                             .lineLimit(1...4)
                         TextField("Sufijo", text: $joinSuffix, axis: .vertical)
                             .lineLimit(1...4)
                     }
+                } header: {
+                    HelpLabel("Tarjetas", help: .groupJoinAffixes)
                 }
             }
             .navigationTitle(existingGroup == nil ? "Nuevo grupo" : "Editar grupo")

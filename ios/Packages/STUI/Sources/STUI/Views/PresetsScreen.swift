@@ -59,12 +59,12 @@ public struct PresetsScreen: View {
                         Text(name).tag(name)
                     }
                 } label: {
-                    Label("Preset", systemImage: "slider.horizontal.3")
+                    HelpLabel("Preset", systemImage: "slider.horizontal.3", help: .preset)
                 }
                 .disabled(isBusy)
             }
 
-            Section("Prompts") {
+            Section {
                 ForEach(uniqueOrderEntries, id: \.identifier) { entry in
                     let prompt = state.prompt(withIdentifier: entry.identifier) ?? [:]
                     let isMarker = PromptManagerState.isMarker(prompt)
@@ -100,20 +100,22 @@ public struct PresetsScreen: View {
                         isNew: true
                     )
                 }
+            } header: {
+                HelpLabel("Prompts", help: .promptList)
             }
 
             Section("Muestreo") {
-                PresetNumberRow(title: "Top P", symbol: "chart.bar", value: oaiNumber("top_p_openai"), range: 0...1, step: 0.05)
-                PresetNumberRow(title: "Top K", symbol: "list.number", value: oaiNumber("top_k_openai"), range: 0...500, step: 1, integer: true)
-                PresetNumberRow(title: "Frecuencia", symbol: "waveform.path.ecg", value: oaiNumber("freq_pen_openai"), range: -2...2, step: 0.05)
-                PresetNumberRow(title: "Presencia", symbol: "waveform.path", value: oaiNumber("pres_pen_openai"), range: -2...2, step: 0.05)
+                PresetNumberRow(title: "Top P", symbol: "chart.bar", value: oaiNumber("top_p_openai"), range: 0...1, step: 0.05, help: .topP)
+                PresetNumberRow(title: "Top K", symbol: "list.number", value: oaiNumber("top_k_openai"), range: 0...500, step: 1, integer: true, help: .topK)
+                PresetNumberRow(title: "Frecuencia", symbol: "waveform.path.ecg", value: oaiNumber("freq_pen_openai"), range: -2...2, step: 0.05, help: .frequencyPenalty)
+                PresetNumberRow(title: "Presencia", symbol: "waveform.path", value: oaiNumber("pres_pen_openai"), range: -2...2, step: 0.05, help: .presencePenalty)
                 LabeledContent {
                     TextField("-1", value: oaiSeed(), format: .number)
                         .keyboardType(.numbersAndPunctuation)
                         .multilineTextAlignment(.trailing)
                         .monospacedDigit()
                 } label: {
-                    Label("Seed", systemImage: "number")
+                    HelpLabel("Seed", systemImage: "number", help: .seed)
                 }
             }
 
@@ -124,16 +126,16 @@ public struct PresetsScreen: View {
                     Text("Completado").tag(1)
                     Text("Contenido").tag(2)
                 } label: {
-                    Label("Nombres", systemImage: "person.text.rectangle")
+                    HelpLabel("Nombres", systemImage: "person.text.rectangle", help: .namesBehavior)
                 }
                 Toggle(isOn: oaiFlag("wrap_in_quotes")) {
-                    Label("Comillas", systemImage: "text.quote")
+                    HelpLabel("Comillas", systemImage: "text.quote", help: .wrapInQuotes)
                 }
                 Toggle(isOn: oaiFlag("squash_system_messages")) {
-                    Label("Combinar sistema", systemImage: "rectangle.compress.vertical")
+                    HelpLabel("Combinar sistema", systemImage: "rectangle.compress.vertical", help: .squashSystem)
                 }
                 Toggle(isOn: oaiFlag("continue_prefill")) {
-                    Label("Prefill al continuar", systemImage: "arrow.right.to.line")
+                    HelpLabel("Prefill al continuar", systemImage: "arrow.right.to.line", help: .continuePrefill)
                 }
                 Picker(selection: continuePostfixBinding) {
                     Text("Ninguno").tag("")
@@ -141,7 +143,7 @@ public struct PresetsScreen: View {
                     Text("Salto").tag("\n")
                     Text("Doble salto").tag("\n\n")
                 } label: {
-                    Label("Sufijo al continuar", systemImage: "text.append")
+                    HelpLabel("Sufijo al continuar", systemImage: "text.append", help: .continuePostfix)
                 }
                 templateField("World Info", key: "wi_format")
                 templateField("Escenario", key: "scenario_format")
@@ -683,20 +685,28 @@ public struct PromptEditorSheet: View {
                         Text("Usuario").tag("user")
                         Text("Asistente").tag("assistant")
                     }
-                    Picker("Posición", selection: $injectionPosition) {
-                        Text("Relativa").tag(PromptInjectionPosition.relative.rawValue)
-                        Text("En chat").tag(PromptInjectionPosition.absolute.rawValue)
+                    // Segmented pickers hide their label, so the "!" goes beside it.
+                    HStack {
+                        Picker(selection: $injectionPosition) {
+                            Text("Relativa").tag(PromptInjectionPosition.relative.rawValue)
+                            Text("En chat").tag(PromptInjectionPosition.absolute.rawValue)
+                        } label: { Text("Posición") }
+                        .pickerStyle(.segmented)
+                        HelpMark(.promptPosition)
                     }
-                    .pickerStyle(.segmented)
                     if injectionPosition == PromptInjectionPosition.absolute.rawValue {
                         Stepper(value: $injectionDepth, in: 0...10_000) {
-                            LabeledContent("Profundidad", value: "\(injectionDepth)")
+                            LabeledContent {
+                                Text(verbatim: "\(injectionDepth)")
+                            } label: {
+                                HelpLabel("Profundidad", help: .promptDepth)
+                            }
                         }
                         Stepper(value: $injectionOrder, in: 0...10_000) {
                             LabeledContent("Orden", value: "\(injectionOrder)")
                         }
                     }
-                    Toggle("Bloquear sobrescrituras", isOn: $forbidOverrides)
+                    Toggle(isOn: $forbidOverrides) { HelpLabel("Bloquear sobrescrituras", help: .forbidOverrides) }
                     NavigationLink {
                         triggerPicker
                     } label: {
@@ -831,11 +841,12 @@ private struct PresetNumberRow: View {
     let range: ClosedRange<Double>
     let step: Double
     var integer = false
+    let help: GlossaryKey
 
     var body: some View {
         Stepper(value: $value, in: range, step: step) {
             HStack {
-                Label(title, systemImage: symbol)
+                HelpLabel(title, systemImage: symbol, help: help)
                 Spacer()
                 Text(integer ? String(Int(value)) : String(format: "%.2f", value))
                     .monospacedDigit()

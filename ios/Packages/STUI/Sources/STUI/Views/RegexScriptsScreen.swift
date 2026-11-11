@@ -60,7 +60,7 @@ public struct RegexScriptsScreen: View {
 
     public var body: some View {
         List {
-            Section("Globales") {
+            Section {
                 if globalScripts.isEmpty {
                     Button("Nuevo script", systemImage: "plus") {
                         editor = EditorTarget(scope: .global, index: nil, script: nil)
@@ -75,6 +75,8 @@ public struct RegexScriptsScreen: View {
                         saveGlobalScripts(scripts)
                     }
                 }
+            } header: {
+                HelpLabel("Globales", help: .regexScopes)
             }
 
             if hasPresetSection {
@@ -557,43 +559,52 @@ public struct RegexScriptEditorSheet: View {
                                 .foregroundStyle(.orange)
                                 .accessibilityLabel(Text("Regex no válida"))
                         }
+                        HelpMark(.regexScript)
                     }
-                    TextField("Reemplazar", text: $draft.replaceString, axis: .vertical)
-                        .lineLimit(2...6)
-                        .font(.body.monospaced())
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    TextField("Recortar", text: $trimText, axis: .vertical)
-                        .lineLimit(2...6)
-                        .font(.body.monospaced())
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
+                    HStack(alignment: .firstTextBaseline) {
+                        TextField("Reemplazar", text: $draft.replaceString, axis: .vertical)
+                            .lineLimit(2...6)
+                            .font(.body.monospaced())
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                        HelpMark(.regexReplace)
+                    }
+                    HStack(alignment: .firstTextBaseline) {
+                        TextField("Recortar", text: $trimText, axis: .vertical)
+                            .lineLimit(2...6)
+                            .font(.body.monospaced())
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                        HelpMark(.regexTrim)
+                    }
                 }
 
-                Section("Afecta a") {
+                Section {
                     Toggle("Entrada de usuario", isOn: placementBinding(.userInput))
                     Toggle("Salida de IA", isOn: placementBinding(.aiOutput))
                     Toggle("Comandos", isOn: placementBinding(.slashCommand))
                     Toggle("World Info", isOn: placementBinding(.worldInfo))
                     Toggle("Razonamiento", isOn: placementBinding(.reasoning))
                     Toggle("Markdown", isOn: placementBinding(.markdownDisplay))
+                } header: {
+                    HelpLabel("Afecta a", help: .regexPlacement)
                 }
 
                 Section("Opciones") {
                     Toggle("Desactivado", isOn: $draft.isDisabled)
-                    Toggle("Solo visualización", isOn: $draft.markdownOnly)
-                    Toggle("Solo prompt", isOn: $draft.promptOnly)
-                    Toggle("Ejecutar al editar", isOn: $draft.runOnEdit)
-                    Picker("Macros", selection: $draft.substituteRegex) {
+                    Toggle(isOn: $draft.markdownOnly) { HelpLabel("Solo visualización", help: .regexDisplayOnly) }
+                    Toggle(isOn: $draft.promptOnly) { HelpLabel("Solo prompt", help: .regexPromptOnly) }
+                    Toggle(isOn: $draft.runOnEdit) { HelpLabel("Ejecutar al editar", help: .regexRunOnEdit) }
+                    Picker(selection: $draft.substituteRegex) {
                         Text("No sustituir").tag(0)
                         Text("Sin escapar").tag(1)
                         Text("Escapado").tag(2)
-                    }
-                    LabeledContent("Profundidad mín.") {
+                    } label: { HelpLabel("Macros", help: .regexMacros) }
+                    LabeledContent {
                         TextField("∞", text: $minDepthText)
                             .multilineTextAlignment(.trailing)
                             .keyboardType(.numbersAndPunctuation)
-                    }
+                    } label: { HelpLabel("Profundidad mín.", help: .regexDepth) }
                     LabeledContent("Profundidad máx.") {
                         TextField("∞", text: $maxDepthText)
                             .multilineTextAlignment(.trailing)
@@ -601,13 +612,15 @@ public struct RegexScriptEditorSheet: View {
                     }
                 }
 
-                Section("Prueba") {
+                Section {
                     TextField("Entrada", text: $sampleText, axis: .vertical)
                         .lineLimit(2...6)
                     Text(sampleText.isEmpty ? "…" : previewOutput)
                         .foregroundStyle(sampleText.isEmpty ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.primary))
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                } header: {
+                    HelpLabel("Prueba", help: .regexTest)
                 }
             }
             .navigationTitle(isNew ? "Nuevo script" : (draft.name.isEmpty ? "Regex" : draft.name))
