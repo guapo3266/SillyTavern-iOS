@@ -53,9 +53,19 @@ public final class ChatModel {
 
     @ObservationIgnored private var generation: Task<Void, Never>?
     @ObservationIgnored private let displayMacros: MacroContext
-    @ObservationIgnored private var displayCache: [Int: (source: String, display: String)] = [:]
+    @ObservationIgnored private var displayCache: [Int: (source: String, display: String)] = [:] {
+        // Every full reset means scripts, macros or the character may have
+        // changed, so the regex runners built for display go with it.
+        didSet { if displayCache.isEmpty { displayRunners.removeAll() } }
+    }
+    /// Display regex runners by speaker avatar ("" for the chat's character),
+    /// so a streaming reply does not re-collect scripts on every frame.
+    @ObservationIgnored private var displayRunners: [String: RegexScriptRunner] = [:]
     @ObservationIgnored private var displaySignature: DisplaySignature?
     @ObservationIgnored private var generatingPersonaAvatar: String?
+    /// The message as it was before a swipe started generating, to put back if
+    /// the swipe ends without text (stopped early, failed, or empty reply).
+    @ObservationIgnored private var pendingSwipeRestore: (index: Int, original: ChatMessage)?
     @ObservationIgnored private var chatWriter: ChatWriter?
     @ObservationIgnored private var groupChatWriter: GroupChatWriter?
     @ObservationIgnored private var saveRevision = 0
@@ -63,14 +73,19 @@ public final class ChatModel {
     @ObservationIgnored private var hasActivatedSession = false
     @ObservationIgnored private var activeAutoEvents: Set<QuickReplyAutoEvent> = []
 
+    /// What the display text depends on. Every row checks it on every render
+    /// (30 times a second while streaming), so it holds raw copy-on-write JSON:
+    /// when nothing changed, the comparison sees shared storage and returns at
+    /// once, instead of parsing the persona, theme and preset again per row.
     private struct DisplaySignature: Equatable {
         let userName: String
-        let persona: PersonaSettings
+        /// Persona description, theme and other `power_user` values used by macros.
+        let powerUser: JSONValue?
         let metadata: JSONObject
         let extensionSettings: JSONValue?
-        let presetName: String
-        let presetExtensions: JSONValue?
-        let theme: ThemeSettings
+        /// Active preset name and its regex extensions.
+        let oaiSettings: JSONValue?
+        let activePreset: JSONObject?
         let groupMembers: [String]
         let disabledMembers: [String]
     }
@@ -167,8 +182,15 @@ public final class ChatModel {
         }
         let placement: RegexPlacement = message.isUser ? .userInput : .aiOutput
         let targetCharacter = resolvedSpeaker(for: message) ?? (isGroup ? nil : character)
-        text = regexRunner(macros: displayMacros, character: targetCharacter)
-            .apply(text, placement: placement, characterOverride: message.name, isMarkdown: true)
+        let runnerKey = targetCharacter?.avatar ?? ""
+        let runner: RegexScriptRunner
+        if let cached = displayRunners[runnerKey] {
+            runner = cached
+        } else {
+            runner = regexRunner(macros: displayMacros, character: targetCharacter)
+            displayRunners[runnerKey] = runner
+        }
+        text = runner.apply(text, placement: placement, characterOverride: message.name, isMarkdown: true)
         text = MessageCleanup.fixMarkdown(text, forDisplay: true)
         displayCache[index] = (message.text, text)
         return text
@@ -276,21 +298,21 @@ public final class ChatModel {
     }
 
     public func refreshPersonaDisplay() {
-        let name = app.userName
-        let persona = PersonaSettings(settings: app.settings)
+        let settings = app.settings
         let signature = DisplaySignature(
-            userName: name,
-            persona: persona,
+            userName: app.userName,
+            powerUser: settings["power_user"],
             metadata: file.metadata,
-            extensionSettings: app.settings["extension_settings"],
-            presetName: app.activePresetName,
-            presetExtensions: app.activePresetForRegex?["extensions"],
-            theme: app.themeSettings,
+            extensionSettings: settings["extension_settings"],
+            oaiSettings: settings["oai_settings"],
+            activePreset: app.activePreset,
             groupMembers: group?.members ?? [],
             disabledMembers: group?.disabledMembers ?? []
         )
         guard displaySignature != signature else { return }
         displaySignature = signature
+        let name = signature.userName
+        let persona = PersonaSettings(settings: settings)
         displayMacros.userName = name
         displayMacros.cardSource.personaDescription = persona.description
         displayMacros.cardSource.chatMetadata = file.metadata
@@ -582,6 +604,7 @@ public final class ChatModel {
             ? (resolvedSpeaker(for: message) ?? group?.enabledMembers(from: app.characters).first)
             : nil
         if isGroup, targetSpeaker == nil { return }
+        pendingSwipeRestore = (index, file.messages[index])
         message.raw["swipes"] = .array(swipes)
         if message.raw["swipe_info"] == nil {
             message.raw["swipe_info"] = .array(swipes.map { _ in ReplySession.swipeInfo(of: message) })
@@ -1128,9 +1151,9 @@ public final class ChatModel {
         }
         streamingIndex = session.messageIndex
         reasoningPhase = session.reasoningPhase
-        if let index = session.messageIndex {
-            displayCache[index] = nil
-        }
+        // No need to drop the display cache entry here: `displayText` already
+        // recomputes when the message text differs from the cached source, and
+        // emptying the cache on every frame would also discard the regex runners.
     }
 
     /// A stopped generation that produced nothing leaves no empty message behind.
@@ -1143,7 +1166,24 @@ public final class ChatModel {
         }
     }
 
+    /// A swipe that produced nothing goes back to the swipe that was showing,
+    /// instead of leaving an empty message with `swipe_id` past the last swipe.
+    private func restoreEmptySwipe(index: Int, original: ChatMessage) {
+        guard file.messages.indices.contains(index) else { return }
+        let message = file.messages[index]
+        let isEmpty = message.text.isEmpty || message.text == "..."
+        let hasReasoning = !(message.extra["reasoning"]?.stringValue ?? "").isEmpty
+        guard isEmpty, !hasReasoning else { return }
+        file.messages[index] = original
+        displayCache[index] = nil
+        save()
+    }
+
     private func finishGeneration(type: String = "normal", succeeded: Bool = false) {
+        if let pending = pendingSwipeRestore {
+            pendingSwipeRestore = nil
+            restoreEmptySwipe(index: pending.index, original: pending.original)
+        }
         let shouldRunPostHooks = succeeded && !Task.isCancelled && errorMessage == nil && type != "impersonate"
         isGenerating = false
         generatingPersonaAvatar = nil

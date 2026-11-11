@@ -47,27 +47,32 @@ struct CharacterEditorSheet: View {
     }
 
     var body: some View {
+        // PhotosPicker builds its label outside the main actor: read the
+        // main-actor state here and hand the label plain values.
+        let shownPreview = preview
+        let avatarURL = character.flatMap { app.avatarURL(for: $0) }
+        let avatarRevision = character.map { app.avatarRevisions[$0.avatar, default: 0] } ?? 0
+        let showsImageProgress = isLoadingImage
         NavigationStack {
             Form {
                 Section {
                     HStack(spacing: 16) {
                         PhotosPicker(selection: $photo, matching: .images) {
                             ZStack(alignment: .bottomTrailing) {
-                                if let preview {
-                                    Image(uiImage: preview)
+                                if let shownPreview {
+                                    Image(uiImage: shownPreview)
                                         .resizable().scaledToFill()
                                         .frame(width: 80, height: 80)
                                         .clipShape(RoundedRectangle(cornerRadius: 20))
                                 } else {
-                                    Avatar(url: character.flatMap { app.avatarURL(for: $0) }, size: 80, cornerRadius: 20,
-                                           revision: character.map { app.avatarRevisions[$0.avatar, default: 0] } ?? 0)
+                                    Avatar(url: avatarURL, size: 80, cornerRadius: 20, revision: avatarRevision)
                                 }
                                 Image(systemName: "camera.fill")
                                     .font(.caption)
                                     .padding(6)
                                     .background(.regularMaterial, in: Circle())
                             }
-                            .overlay { if isLoadingImage { ProgressView() } }
+                            .overlay { if showsImageProgress { ProgressView() } }
                         }
                         .buttonStyle(.borderless)
                         .accessibilityLabel(Text("Cambiar avatar"))

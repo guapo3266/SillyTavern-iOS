@@ -664,6 +664,9 @@ public struct WorldBookEditorScreen: View {
 
     @State private var currentWorldName: String
     @State private var book = WorldInfoBook()
+    /// `book.entries` decodes and sorts every entry from JSON; keep the result
+    /// until the book changes instead of redoing it on every render and keystroke.
+    @State private var decodedEntries: [WorldInfoEditableEntry] = []
     @State private var isLoaded = false
     @State private var search = ""
     @State private var sortMode: SortMode = .custom
@@ -690,7 +693,7 @@ public struct WorldBookEditorScreen: View {
 
     private var displayedEntries: [WorldInfoEditableEntry] {
         let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
-        var list = book.entries.filter { entry in
+        var list = decodedEntries.filter { entry in
             guard !query.isEmpty else { return true }
             return entry.comment.localizedStandardContains(query)
                 || entry.content.localizedStandardContains(query)
@@ -816,6 +819,9 @@ public struct WorldBookEditorScreen: View {
     private func withPresentation<Content: View>(_ content: Content) -> some View {
         content
             .overlay { stateOverlay }
+            .onChange(of: book, initial: true) { _, updated in
+                decodedEntries = updated.entries
+            }
             .task(id: worldName) {
                 await loadBook()
             }

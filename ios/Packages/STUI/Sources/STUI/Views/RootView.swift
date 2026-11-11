@@ -222,7 +222,7 @@ public struct RootView: View {
             Button("Cancelar", role: .cancel) { deletingCharacter = nil }
         }
         .onChange(of: app.characters) { _, characters in
-            let byAvatar = Dictionary(uniqueKeysWithValues: characters.map { ($0.avatar, $0) })
+            let byAvatar = Dictionary(characters.map { ($0.avatar, $0) }, uniquingKeysWith: { first, _ in first })
             for (avatar, model) in chats {
                 if let updated = byAvatar[avatar] {
                     model.updateCharacter(updated)
@@ -241,7 +241,8 @@ public struct RootView: View {
             }
         }
         .onChange(of: app.groups) { _, groups in
-            let byID = Dictionary(uniqueKeysWithValues: groups.map { ($0.id, $0) })
+            // Group ids come from the files' contents, which a copied file can repeat.
+            let byID = Dictionary(groups.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             for (id, model) in groupChats {
                 if let updated = byID[id] {
                     model.updateGroup(updated)
@@ -434,10 +435,14 @@ struct CharacterGrid: View {
         let tagged = tagLibrary.filterCharacters(app.characters, matchingTagIDs: activeTags, favoritesOnly: favoritesOnly)
         let query = search.trimmingCharacters(in: .whitespaces)
         guard !query.isEmpty else { return tagged }
+        // Decode the tag list once per search, not once per character
+        // (`tagNames(for:)` decodes every tag on each call).
+        let library = tagLibrary
+        let namesByID = Dictionary(library.tags.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         return tagged.filter { character in
             character.name.localizedStandardContains(query)
                 || character.tags.contains { $0.localizedStandardContains(query) }
-                || tagLibrary.tagNames(for: character.avatar).contains { $0.localizedStandardContains(query) }
+                || library.tagIDs(for: character.avatar).contains { namesByID[$0]?.localizedStandardContains(query) == true }
         }
     }
 

@@ -83,6 +83,18 @@ Los cambios posteriores a `#15` (`8725785ed`) aún no se compilan en Mac ni en C
 - **F7:** `SummarizeLibrary` + `SummarizeSheet` + auto-resumen tras responder e inyección `1_memory` en `GenerationPlanner`; `VectorAndDataBankLibrary` + `EmbeddingClient` + `DataBankScreen` + recuperación RAG híbrida (coseno + BM25) antes de generar.
 - **F8:** `PromptInspector` + `PromptInspectorSheet` (desglose dry-run, presupuesto de tokens, WI activada y JSON saliente) y caché `ImageIO` de fondos.
 
+## Revisión de rendimiento y fallos tras los builds de F4–F8 (sin build todavía)
+
+Hecha a mano, sin compilador, tras los errores de `f366e990b`:
+
+- **Chat en streaming:** cada fila visible comparaba en cada fotograma (~30/s) los ajustes ya interpretados (persona, tema, preset) para decidir si el texto mostrado seguía valiendo. Ahora la firma guarda el JSON crudo (`power_user`, `extension_settings`, `oai_settings`, preset activo, metadatos), que al no cambiar se compara por almacenamiento compartido. El `RegexScriptRunner` de visualización se reutiliza por hablante en vez de reconstruirse cada fotograma para el mensaje en curso.
+- **Cachés de Markdown:** el mensaje en streaming metía una entrada por fotograma en las cachés de bloques y de `AttributedString` (400/600 entradas) y expulsaba los mensajes ya renderizados. `RichMessageView(isStreaming:)` ya no guarda su último bloque mientras cambia.
+- **Swipe fallido:** si el swipe se detenía antes del stream, fallaba sin streaming o volvía vacío, el mensaje quedaba vacío con `swipe_id` fuera de rango. Ahora vuelve al swipe que se veía (`pendingSwipeRestore` en `finishGeneration`).
+- **Editar durante la generación:** cada fotograma del stream sustituye el chat por la copia de la generación, así que una edición hecha entonces se perdía. «Editar», su botón de confirmar y «Borrar» se desactivan mientras se genera; las ediciones de STscript siguen permitidas.
+- **Cierres por datos repetidos:** `Dictionary(uniqueKeysWithValues:)` cierra la app con claves repetidas. Se cambió por la variante que conserva la primera en etiquetas (`TagLibrary.tags(for:)`), reordenar World Info, la importación de personajes y la sincronización de personajes y grupos de `RootView`.
+- **Búsquedas lentas:** el editor de World Info decodificaba y ordenaba todas las entradas varias veces por render y en cada tecla (ahora se guardan al cambiar el libro), y la búsqueda de personajes decodificaba todas las etiquetas por cada personaje.
+- `CharacterEditorSheet` recibe el mismo arreglo de `PhotosPicker` que personas y fondos.
+
 ## Siguiente paso
 
 1. **Compilar en Codemagic:** subir commit a `ios-native` (`private`) y lanzar a mano el workflow «iOS (IPA sin firmar)» para comprobar que `STCore`, `STPlatform`, `STUI` y `App` compilan sin errores ni avisos de Swift 6 y generan la nueva IPA.

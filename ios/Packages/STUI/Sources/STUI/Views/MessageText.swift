@@ -72,7 +72,8 @@ public enum MessageStyle {
     public static func attributed(
         _ text: String,
         quoteColor: Color = Self.quoteColor,
-        italicColor: Color = .secondary
+        italicColor: Color = .secondary,
+        cache shouldCache: Bool = true
     ) -> AttributedString {
         let key = "\(quoteColor.description)|\(italicColor.description)|\(text)" as NSString
         if let entry = cache.object(forKey: key) {
@@ -111,17 +112,21 @@ public enum MessageStyle {
             index = next
         }
 
-        cache.setObject(Entry(result), forKey: key)
+        if shouldCache {
+            cache.setObject(Entry(result), forKey: key)
+        }
         return result
     }
 
-    static func blocks(for text: String) -> [MarkdownBlock] {
+    static func blocks(for text: String, cache shouldCache: Bool = true) -> [MarkdownBlock] {
         let key = text as NSString
         if let entry = blockCache.object(forKey: key) {
             return entry.blocks
         }
         let parsed = MarkdownBlockParser.parse(text)
-        blockCache.setObject(BlocksEntry(parsed), forKey: key)
+        if shouldCache {
+            blockCache.setObject(BlocksEntry(parsed), forKey: key)
+        }
         return parsed
     }
 }
@@ -137,6 +142,9 @@ public struct RichMessageView: View {
 
     private let themeMainColor: ThemeColor?
     private let hasBackground: Bool
+    /// A reply still streaming changes on every frame: its text is rendered
+    /// without filling the caches, which would push out finished messages.
+    private let isStreaming: Bool
 
     @Environment(\.colorScheme) private var colorScheme
     @ScaledMetric(relativeTo: .body) private var baseBodySize: CGFloat = 17
@@ -155,12 +163,14 @@ public struct RichMessageView: View {
         self.fontScale = fontScale
         self.themeMainColor = nil
         self.hasBackground = false
+        self.isStreaming = false
     }
 
     public init(
         _ text: String,
         theme: ThemeSettings,
-        hasBackground: Bool = false
+        hasBackground: Bool = false,
+        isStreaming: Bool = false
     ) {
         self.text = text
         self.quoteColor = Color(theme.quoteTextColor)
@@ -169,6 +179,7 @@ public struct RichMessageView: View {
         self.fontScale = theme.fontScale
         self.themeMainColor = theme.mainTextColor
         self.hasBackground = hasBackground
+        self.isStreaming = isStreaming
     }
 
     private var clampedScale: CGFloat {
@@ -205,30 +216,32 @@ public struct RichMessageView: View {
     }
 
     public var body: some View {
-        let blocks = MessageStyle.blocks(for: text)
+        let blocks = MessageStyle.blocks(for: text, cache: !isStreaming)
         if blocks.isEmpty {
             Text("")
                 .font(bodyFont)
         } else {
+            let lastIndex = blocks.count - 1
             VStack(alignment: .leading, spacing: 8) {
-                ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
-                    blockView(block)
+                ForEach(Array(blocks.enumerated()), id: \.offset) { offset, block in
+                    // While streaming only the last block keeps changing.
+                    blockView(block, cache: !isStreaming || offset < lastIndex)
                 }
             }
         }
     }
 
     @ViewBuilder
-    private func blockView(_ block: MarkdownBlock) -> some View {
+    private func blockView(_ block: MarkdownBlock, cache: Bool = true) -> some View {
         switch block {
         case .paragraph(let content):
-            styledText(content)
+            styledText(content, cache: cache)
                 .font(bodyFont)
                 .foregroundStyle(resolvedMainColor ?? Color.primary)
                 .textSelection(.enabled)
 
         case .heading(let level, let content):
-            styledText(content)
+            styledText(content, cache: cache)
                 .font(headingFont(level: level))
                 .foregroundStyle(resolvedMainColor ?? Color.primary)
                 .textSelection(.enabled)
@@ -244,7 +257,7 @@ public struct RichMessageView: View {
                     .frame(width: 3)
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(Array(inner.enumerated()), id: \.offset) { _, child in
-                        blockquoteChildView(child)
+                        blockquoteChildView(child, cache: cache)
                     }
                 }
             }
@@ -263,7 +276,7 @@ public struct RichMessageView: View {
                                 .font(bodyFont)
                                 .foregroundStyle(.secondary)
                         }
-                        styledText(item.text)
+                        styledText(item.text, cache: cache)
                             .font(bodyFont)
                             .foregroundStyle(resolvedMainColor ?? Color.primary)
                             .textSelection(.enabled)
@@ -280,7 +293,7 @@ public struct RichMessageView: View {
                             .font(bodyFont)
                             .monospacedDigit()
                             .foregroundStyle(.secondary)
-                        styledText(item.text)
+                        styledText(item.text, cache: cache)
                             .font(bodyFont)
                             .foregroundStyle(resolvedMainColor ?? Color.primary)
                             .textSelection(.enabled)
@@ -296,22 +309,22 @@ public struct RichMessageView: View {
     }
 
     @ViewBuilder
-    private func blockquoteChildView(_ child: MarkdownBlock) -> some View {
+    private func blockquoteChildView(_ child: MarkdownBlock, cache: Bool) -> some View {
         switch child {
         case .paragraph(let content):
-            styledText(content)
+            styledText(content, cache: cache)
                 .font(bodyFont)
                 .foregroundStyle(resolvedMainColor?.opacity(0.85) ?? Color.secondary)
                 .textSelection(.enabled)
         default:
             // Type-erased: blockView renders blockquotes through this function,
             // and an opaque type cannot be defined in terms of itself.
-            AnyView(blockView(child))
+            AnyView(blockView(child, cache: cache))
         }
     }
 
-    private func styledText(_ content: String) -> Text {
-        Text(MessageStyle.attributed(content, quoteColor: quoteColor, italicColor: italicColor))
+    private func styledText(_ content: String, cache: Bool = true) -> Text {
+        Text(MessageStyle.attributed(content, quoteColor: quoteColor, italicColor: italicColor, cache: cache))
     }
 }
 

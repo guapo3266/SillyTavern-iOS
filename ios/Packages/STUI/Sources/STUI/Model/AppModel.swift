@@ -695,7 +695,7 @@ public final class AppModel {
 
     private func upsert(_ imported: [TavernCharacter]) {
         guard !imported.isEmpty else { return }
-        var byAvatar = Dictionary(uniqueKeysWithValues: characters.map { ($0.avatar, $0) })
+        var byAvatar = Dictionary(characters.map { ($0.avatar, $0) }, uniquingKeysWith: { first, _ in first })
         for character in imported { byAvatar[character.avatar] = character }
         characters = byAvatar.values.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }

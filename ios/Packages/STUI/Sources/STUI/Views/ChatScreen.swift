@@ -283,6 +283,7 @@ struct ChatScreen: View {
                                 if let index = editingIndex { model.edit(at: index, text: editText) }
                                 editingIndex = nil
                             } label: { Image(systemName: "checkmark") }
+                            .disabled(model.isGenerating)
                         }
                     }
             }
@@ -361,7 +362,7 @@ struct MessageRow: View {
                     if isStreaming, message.text.isEmpty || message.text == "..." {
                         ProgressView().controlSize(.small)
                     } else if !message.text.isEmpty {
-                        RichMessageView(model.displayText(at: index), theme: theme, hasBackground: hasBackground)
+                        RichMessageView(model.displayText(at: index), theme: theme, hasBackground: hasBackground, isStreaming: isStreaming)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     MessageAttachmentsView(message: message, store: model.app.store)
@@ -376,7 +377,10 @@ struct MessageRow: View {
 
     @ViewBuilder private var menu: some View {
         Button("Copiar", systemImage: "doc.on.doc") { UIPasteboard.general.string = message.text }
+        // While generating, each streamed frame replaces the chat with the
+        // generation's copy, so an edit made now would be lost.
         Button("Editar", systemImage: "pencil", action: onEdit)
+            .disabled(model.isGenerating)
         Button("Crear rama", systemImage: "arrow.triangle.branch") {
             Task { await model.createBranch(at: index) }
         }
@@ -386,6 +390,7 @@ struct MessageRow: View {
             Button("Continuar", systemImage: "text.append") { model.continueLast() }
         }
         Button("Borrar", systemImage: "trash", role: .destructive) { model.delete(at: index) }
+            .disabled(model.isGenerating)
     }
 }
 

@@ -804,7 +804,8 @@ public struct TagLibrary: Sendable, Equatable {
     }
 
     public func tags(for avatar: String) -> [TavernTag] {
-        let byID = Dictionary(uniqueKeysWithValues: tags.map { ($0.id, $0) })
+        // A settings.json can hold two tags with one id; keep the first instead of trapping.
+        let byID = Dictionary(tags.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return Self.sorted(tagIDs(for: avatar).compactMap { byID[$0] })
     }
 

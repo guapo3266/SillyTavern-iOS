@@ -519,7 +519,8 @@ public struct WorldInfoBook: Sendable, Equatable {
 
     public mutating func reorderEntries(uids: [Int]) {
         let current = entries
-        let byUID = Dictionary(uniqueKeysWithValues: current.map { ($0.uid, $0) })
+        // Hand-edited or imported books can repeat a uid; keep the first instead of trapping.
+        let byUID = Dictionary(current.map { ($0.uid, $0) }, uniquingKeysWith: { first, _ in first })
         var ordered: [WorldInfoEditableEntry] = []
         var seen = Set<Int>()
         for uid in uids where seen.insert(uid).inserted {
