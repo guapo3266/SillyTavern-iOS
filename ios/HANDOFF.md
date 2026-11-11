@@ -157,6 +157,17 @@ El usuario ya prueba en iPhone un build reciente (número sin confirmar) y dice 
 - Las filas del editor de personaje muestran el comienzo de cada campo (`FieldPreview`), así se ve cuáles tienen texto antes de abrirlos.
 - `editorPlaceholder` en los editores dentro de formularios (comando de respuesta rápida, documento del Data Bank, resumen y su prompt) y «Vacío» como marcador de los campos multilínea que no tenían (nota del autor, descripción de persona, prompt de Presets, contenido de entrada de World Info).
 
+## Menús inservibles mientras el personaje escribe (escrito, sin build)
+
+Probado por el usuario en iPhone: con una respuesta en curso, el menú «···» del chat no se podía desplazar y volvía a su inicio una y otra vez. Causa: `ChatModel.file` era una sola propiedad observada y el streaming la reescribe en cada fotograma, así que `ChatScreen.body` (que leía `model.messages` y `model.file.metadata`) se recalculaba entero y SwiftUI reconstruía el menú abierto.
+
+- `ChatModel.file` es ahora una propiedad calculada sobre `fileStorage` que se observa en dos partes: los mensajes (`messages`) y la cabecera con los metadatos del chat (`chatMetadata`, nuevo). Escribir mensajes ya no invalida a quien solo lee los metadatos; cambiar la cabecera invalida ambas. Los `init` asignan `fileStorage` directamente.
+- `ChatScreen` deja la lista en `ChatMessageList` y el fondo en `ChatBackgroundLayer`; el cuerpo de la pantalla (barra superior, menús, hojas) ya no lee los mensajes.
+- `MessageRow` recibe `displayText`, `isLast` e `isStreaming` como valores y es `Equatable` (sin contar el cierre de edición; `==` es `nonisolated`) con `.equatable()`: las filas que no cambian no se redibujan mientras otra recibe texto, y su menú contextual sigue abierto.
+- Las hojas que leían `chat.file.metadata` (Fondo y Apariencia, Data Bank, respuestas rápidas y su barra, Inspector) leen `chatMetadata`, y `metadataValue` también: dejan de redibujarse con cada fotograma. En Resumen, los botones que dependen de los mensajes pasan a `SummaryChatButtons`, así sus selectores de posición y rol no se cierran.
+- Queda redibujándose con el streaming, sin menús afectados: la búsqueda del chat (vuelve a buscar en cada fotograma si hay texto en el campo).
+- Verificado solo con el comprobador de llaves y cadenas; pendiente de compilar (puntos a vigilar: `access`/`withMutation` con rutas a propiedades calculadas y el `==` `nonisolated` de `MessageRow`).
+
 ## Siguiente paso
 
 1. **Compilar en Codemagic:** lanzar a mano el workflow «iOS (IPA sin firmar)» sobre `ios-native` para comprobar el glosario, la importación y el pulido visual (incluido el catálogo de assets: icono y acento). Si falla, el usuario pega el log.

@@ -515,7 +515,7 @@ extension ChatModel {
 
     /// A `chat_metadata` value (Author's Note fields use SillyTavern's keys).
     public func metadataValue(_ key: String) -> JSONValue? {
-        file.metadata[key]
+        chatMetadata[key]
     }
 
     public func setMetadata(_ key: String, _ value: JSONValue) {

@@ -31,47 +31,12 @@ struct ChatScreen: View {
     @State private var scriptInputDraft = ""
 
     var body: some View {
-        let messages = model.messages
-        let theme = model.app.themeSettings
-        let backgroundSettings = model.app.backgroundSettings
-        let backgroundURL = model.app.effectiveBackgroundURL(chatMetadata: model.file.metadata)
-        let hasBackground = backgroundURL != nil
-        // Light theme text gets a dark shade over the picture, dark text a light one.
-        let lightText = theme.mainTextColor.relativeLuminance > 0.55
-
-        ScrollViewReader { scrollProxy in
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 22) {
-                    ForEach(messages.indices, id: \.self) { index in
-                        // Retiring rows may render after a failed stream removes
-                        // its placeholder. Read the row's snapshot, not a live index.
-                        MessageRow(
-                            model: model,
-                            index: index,
-                            message: messages[index],
-                            theme: theme,
-                            hasBackground: hasBackground
-                        ) {
-                            guard model.messages.indices.contains(index) else { return }
-                            editText = model.messages[index].text
-                            editingIndex = index
-                        }
-                        .id(index)
-                    }
-                }
-                .padding(.horizontal)
-                .padding(.vertical, 16)
-            }
-            .defaultScrollAnchor(.bottom)
-            .scrollDismissesKeyboard(.interactively)
-            .modifier(ReadingScheme(isActive: hasBackground, lightText: lightText))
-            .onChange(of: scrollTarget) { _, target in
-                guard let target else { return }
-                withAnimation(.snappy) {
-                    scrollProxy.scrollTo(target, anchor: .center)
-                }
-                scrollTarget = nil
-            }
+        // The messages change with every streamed frame. Only the list reads
+        // them, so the rest of the screen, its menus included, stays put.
+        ChatMessageList(model: model, scrollTarget: $scrollTarget) { index in
+            guard model.messages.indices.contains(index) else { return }
+            editText = model.messages[index].text
+            editingIndex = index
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             // Everything floats on glass over the chat, which scrolls behind it.
@@ -111,20 +76,7 @@ struct ChatScreen: View {
             .padding(.bottom, 6)
         }
         .background {
-            if let backgroundURL {
-                GeometryReader { proxy in
-                    ChatBackgroundView(
-                        url: backgroundURL,
-                        fitting: backgroundSettings.fitting,
-                        blurRadius: CGFloat(min(max(theme.blurStrength, 0), 30)),
-                        tint: theme.chatTintColor ?? theme.blurTintColor,
-                        prefersDarkScrim: lightText,
-                        app: model.app,
-                        size: proxy.size
-                    )
-                }
-                .ignoresSafeArea()
-            }
+            ChatBackgroundLayer(model: model)
         }
         .navigationTitle(model.displayTitle)
         .navigationBarTitleDisplayMode(.inline)
@@ -364,18 +316,109 @@ struct ChatScreen: View {
     }
 }
 
+/// The messages, in their own view: they change with every streamed frame,
+/// and redrawing the whole chat screen that often reset its open menus.
+private struct ChatMessageList: View {
+    let model: ChatModel
+    @Binding var scrollTarget: Int?
+    let onEdit: (Int) -> Void
+
+    var body: some View {
+        let messages = model.messages
+        let streamingIndex = model.streamingIndex
+        let theme = model.app.themeSettings
+        let hasBackground = model.app.effectiveBackgroundURL(chatMetadata: model.chatMetadata) != nil
+        // Light theme text gets a dark shade over the picture, dark text a light one.
+        let lightText = theme.mainTextColor.relativeLuminance > 0.55
+
+        ScrollViewReader { scrollProxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 22) {
+                    ForEach(messages.indices, id: \.self) { index in
+                        // Retiring rows may render after a failed stream removes
+                        // its placeholder. Read the row's snapshot, not a live index.
+                        MessageRow(
+                            model: model,
+                            index: index,
+                            message: messages[index],
+                            displayText: model.displayText(at: index),
+                            isLast: index == messages.count - 1,
+                            isStreaming: index == streamingIndex,
+                            theme: theme,
+                            hasBackground: hasBackground
+                        ) {
+                            onEdit(index)
+                        }
+                        .equatable()
+                        .id(index)
+                    }
+                }
+                .padding(.horizontal)
+                .padding(.vertical, 16)
+            }
+            .defaultScrollAnchor(.bottom)
+            .scrollDismissesKeyboard(.interactively)
+            .modifier(ReadingScheme(isActive: hasBackground, lightText: lightText))
+            .onChange(of: scrollTarget) { _, target in
+                guard let target else { return }
+                withAnimation(.snappy) {
+                    scrollProxy.scrollTo(target, anchor: .center)
+                }
+                scrollTarget = nil
+            }
+        }
+    }
+}
+
+/// The chat's background picture, apart from the screen like the list: it
+/// depends on the chat metadata.
+private struct ChatBackgroundLayer: View {
+    let model: ChatModel
+
+    var body: some View {
+        let app = model.app
+        if let url = app.effectiveBackgroundURL(chatMetadata: model.chatMetadata) {
+            let theme = app.themeSettings
+            GeometryReader { proxy in
+                ChatBackgroundView(
+                    url: url,
+                    fitting: app.backgroundSettings.fitting,
+                    blurRadius: CGFloat(min(max(theme.blurStrength, 0), 30)),
+                    tint: theme.chatTintColor ?? theme.blurTintColor,
+                    // Light theme text gets a dark shade, dark text a light one.
+                    prefersDarkScrim: theme.mainTextColor.relativeLuminance > 0.55,
+                    app: app,
+                    size: proxy.size
+                )
+            }
+            .ignoresSafeArea()
+        }
+    }
+}
+
 /// One message. Replies sit on the background with the character's picture;
 /// the user's own messages are bubbles on the right.
-struct MessageRow: View {
+///
+/// Equal while its message and place are unchanged, so a reply streaming into
+/// another row does not redraw it (and close its context menu).
+struct MessageRow: View, Equatable {
     let model: ChatModel
     let index: Int
     let message: ChatMessage
+    /// The text as shown (macros, display regex), worked out by the list.
+    let displayText: String
+    let isLast: Bool
+    let isStreaming: Bool
     let theme: ThemeSettings
     let hasBackground: Bool
     let onEdit: () -> Void
 
-    private var isLast: Bool { index == model.messages.count - 1 }
-    private var isStreaming: Bool { model.streamingIndex == index }
+    /// Everything but the edit action, a new closure on every redraw.
+    nonisolated static func == (lhs: MessageRow, rhs: MessageRow) -> Bool {
+        lhs.model === rhs.model && lhs.index == rhs.index && lhs.isLast == rhs.isLast
+            && lhs.isStreaming == rhs.isStreaming && lhs.hasBackground == rhs.hasBackground
+            && lhs.displayText == rhs.displayText && lhs.message == rhs.message && lhs.theme == rhs.theme
+    }
 
     var body: some View {
         if message.isUser {
@@ -384,7 +427,7 @@ struct MessageRow: View {
                 VStack(alignment: .trailing, spacing: 6) {
                     MessageAttachmentsView(message: message, store: model.app.store)
                     if !message.text.isEmpty {
-                        RichMessageView(model.displayText(at: index), theme: theme, hasBackground: hasBackground)
+                        RichMessageView(displayText, theme: theme, hasBackground: hasBackground)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 10)
                             .background(Color.accentColor.opacity(0.18), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -407,7 +450,7 @@ struct MessageRow: View {
                     if isStreaming, message.text.isEmpty || message.text == "..." {
                         ProgressView().controlSize(.small)
                     } else if !message.text.isEmpty {
-                        RichMessageView(model.displayText(at: index), theme: theme, hasBackground: hasBackground, isStreaming: isStreaming)
+                        RichMessageView(displayText, theme: theme, hasBackground: hasBackground, isStreaming: isStreaming)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     MessageAttachmentsView(message: message, store: model.app.store)

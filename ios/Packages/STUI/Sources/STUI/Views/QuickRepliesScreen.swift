@@ -90,12 +90,12 @@ public struct QuickRepliesScreen: View {
             }
 
             if let chat {
-                let chatConfig = QuickReplyLibrary.chatConfig(in: chat.file.metadata)
+                let chatConfig = QuickReplyLibrary.chatConfig(in: chat.chatMetadata)
                 Section {
                     scopeSetRows(
                         links: chatConfig.setList,
                         onToggleVisibility: { name, visible in
-                            var meta = chat.file.metadata
+                            var meta = chat.chatMetadata
                             var cfg = QuickReplyLibrary.chatConfig(in: meta)
                             cfg.setVisibility(visible, for: name)
                             QuickReplyLibrary.setChatConfig(cfg, in: &meta)
@@ -104,7 +104,7 @@ public struct QuickRepliesScreen: View {
                             }
                         },
                         onRemove: { offsets in
-                            var meta = chat.file.metadata
+                            var meta = chat.chatMetadata
                             var cfg = QuickReplyLibrary.chatConfig(in: meta)
                             cfg.setList.remove(atOffsets: offsets)
                             QuickReplyLibrary.setChatConfig(cfg, in: &meta)
@@ -113,7 +113,7 @@ public struct QuickRepliesScreen: View {
                             }
                         },
                         onMove: { offsets, dest in
-                            var meta = chat.file.metadata
+                            var meta = chat.chatMetadata
                             var cfg = QuickReplyLibrary.chatConfig(in: meta)
                             cfg.setList.move(fromOffsets: offsets, toOffset: dest)
                             QuickReplyLibrary.setChatConfig(cfg, in: &meta)
@@ -122,7 +122,7 @@ public struct QuickRepliesScreen: View {
                             }
                         },
                         onAdd: { name in
-                            var meta = chat.file.metadata
+                            var meta = chat.chatMetadata
                             QuickReplyLibrary.applyChatSet(name, visible: true, enable: true, in: &meta)
                             if let value = meta["quickReply"] {
                                 chat.setMetadata("quickReply", value)
@@ -398,7 +398,7 @@ public struct QuickRepliesScreen: View {
                     lib.characterConfigs = charMap
                 }
                 if let chat {
-                    var meta = chat.file.metadata
+                    var meta = chat.chatMetadata
                     QuickReplyLibrary.applyChatSet(name, enable: false, in: &meta)
                     if let value = meta["quickReply"] {
                         chat.setMetadata("quickReply", value)
@@ -679,7 +679,7 @@ public struct QuickReplyBar: View {
         let avatar = model.isGroup ? nil : model.character.avatar
         return library.visibleButtons(
             setsByName: setsByName,
-            chatMetadata: model.file.metadata,
+            chatMetadata: model.chatMetadata,
             characterAvatar: avatar
         )
     }
@@ -688,7 +688,7 @@ public struct QuickReplyBar: View {
         let ext = model.app.settings["extension_settings"]?["quickReplyV2"]?.description
             ?? model.app.settings["extension_settings"]?["quickReply"]?.description
             ?? ""
-        let chatQR = model.file.metadata["quickReply"]?.description ?? ""
+        let chatQR = model.chatMetadata["quickReply"]?.description ?? ""
         return "\(model.app.reloadGeneration)#\(model.character.avatar)#\(reloadTick)#\(ext.hashValue)#\(chatQR.hashValue)"
     }
 
@@ -798,15 +798,15 @@ public struct QuickReplyBar: View {
 
     private func substituteText(_ text: String) -> String {
         let state = MacroState(
-            localVariables: VariableScope(values: STScriptEngine.localVariables(in: model.file.metadata)),
+            localVariables: VariableScope(values: STScriptEngine.localVariables(in: model.chatMetadata)),
             globalVariables: VariableScope(values: STScriptEngine.globalVariables(in: model.app.settings))
         )
         state.chat = model.messages
-        state.chatMetadata = model.file.metadata
+        state.chatMetadata = model.chatMetadata
         state.chatID = model.chatName
         state.inputText = model.draft
         state.powerUser = model.app.settings["power_user"]?.objectValue ?? JSONObject()
-        var cardSource = CharacterCardSource(character: model.character, chatMetadata: model.file.metadata)
+        var cardSource = CharacterCardSource(character: model.character, chatMetadata: model.chatMetadata)
         cardSource.personaDescription = PersonaSettings(settings: model.app.settings).description
         let macros = MacroContext(
             engine: model.app.engine,
@@ -826,7 +826,7 @@ public struct QuickReplyBar: View {
             defer { isExecutingScript = false }
             var context = STScriptContext(
                 settings: chat.app.settings,
-                chatMetadata: chat.file.metadata,
+                chatMetadata: chat.chatMetadata,
                 character: chat.character,
                 chat: chat.messages,
                 chatID: chat.chatName,
@@ -902,7 +902,7 @@ public struct QuickReplyBar: View {
                                 raw = lib.settings
                             }
                         case .chat:
-                            var meta = chat.file.metadata
+                            var meta = chat.chatMetadata
                             QuickReplyLibrary.applyChatSet(name, visible: visible, enable: enable, in: &meta)
                             if let value = meta["quickReply"] {
                                 chat.setMetadata("quickReply", value)
@@ -925,9 +925,9 @@ public struct QuickReplyBar: View {
             )
             do {
                 let result = try await STScriptEngine.execute(script, context: &context, actions: actions)
-                if context.chatMetadata != chat.file.metadata {
+                if context.chatMetadata != chat.chatMetadata {
                     for key in [AuthorsNote.Key.prompt, AuthorsNote.Key.depth, AuthorsNote.Key.role, AuthorsNote.Key.interval] {
-                        if let value = context.chatMetadata[key], value != chat.file.metadata[key] {
+                        if let value = context.chatMetadata[key], value != chat.chatMetadata[key] {
                             chat.setMetadata(key, value)
                         }
                     }

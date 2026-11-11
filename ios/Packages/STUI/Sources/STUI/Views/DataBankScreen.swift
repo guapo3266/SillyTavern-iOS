@@ -36,7 +36,7 @@ public struct DataBankScreen: View {
 
     private var chatDocs: [DataBankAttachment] {
         guard let chat else { return [] }
-        return DataBankLibrary.chatAttachments(in: chat.file.metadata, settings: app.settings, includeDisabled: true)
+        return DataBankLibrary.chatAttachments(in: chat.chatMetadata, settings: app.settings, includeDisabled: true)
     }
 
     private var vectorSettings: VectorSettings {
@@ -451,7 +451,7 @@ public struct DataBankScreen: View {
             }
         case .chat:
             guard let chat else { return }
-            var metadata = chat.file.metadata
+            var metadata = chat.chatMetadata
             for attachment in attachments {
                 DataBankLibrary.addChatAttachment(attachment, in: &metadata)
             }
@@ -480,7 +480,7 @@ public struct DataBankScreen: View {
                 }
             case .chat:
                 guard let chat else { return }
-                var metadata = chat.file.metadata
+                var metadata = chat.chatMetadata
                 app.updateSettings { settings in
                     DataBankLibrary.removeChatAttachment(url: attachment.url, in: &metadata, settings: &settings)
                 }
@@ -503,7 +503,7 @@ public struct DataBankScreen: View {
             return true
         }
         if let chat,
-           DataBankLibrary.chatAttachments(in: chat.file.metadata, settings: app.settings, includeDisabled: true)
+           DataBankLibrary.chatAttachments(in: chat.chatMetadata, settings: app.settings, includeDisabled: true)
             .contains(where: { $0.url == url }) {
             return true
         }
@@ -542,7 +542,7 @@ public struct DataBankScreen: View {
                 let active = DataBankLibrary.activeAttachments(
                     settings: app.settings,
                     character: chat?.character,
-                    chatMetadata: chat?.file.metadata ?? [:]
+                    chatMetadata: chat?.chatMetadata ?? [:]
                 )
                 for (_, item) in active {
                     let text = try await Task.detached(priority: .userInitiated) {

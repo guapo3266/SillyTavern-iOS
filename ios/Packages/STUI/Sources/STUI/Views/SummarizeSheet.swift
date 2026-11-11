@@ -31,27 +31,13 @@ public struct SummarizeSheet: View {
                             scheduleDraftSave(newValue, for: chat)
                         }
 
-                    Button {
-                        summarizeNow(chat: chat)
-                    } label: {
-                        HStack {
-                            Label("Resumir ahora", systemImage: "sparkles")
-                            Spacer()
-                            if isSummarizing {
-                                ProgressView()
-                            }
-                        }
-                    }
-                    .disabled(isSummarizing || !hasSummarizableMessages(in: chat))
-
-                    if let previous = previousHistoryCandidate(for: chat) {
-                        Button {
-                            restoreSummary(previous, for: chat)
-                        } label: {
-                            Label("Restaurar anterior", systemImage: "arrow.uturn.backward")
-                        }
-                        .disabled(isSummarizing)
-                    }
+                    SummaryChatButtons(
+                        chat: chat,
+                        summaryDraft: summaryDraft,
+                        isSummarizing: isSummarizing,
+                        onSummarize: { summarizeNow(chat: chat) },
+                        onRestore: { restoreSummary($0, for: chat) }
+                    )
 
                     if !summaryDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         Button(role: .destructive) {
@@ -129,7 +115,7 @@ public struct SummarizeSheet: View {
         }
         .onAppear {
             if let chat {
-                let loaded = SummarizeLibrary.currentSummary(in: chat.file.metadata, chat: chat.messages)
+                let loaded = SummarizeLibrary.currentSummary(in: chat.chatMetadata, chat: chat.messages)
                 summaryDraft = loaded
                 lastSavedDraft = loaded
             }
@@ -193,20 +179,6 @@ public struct SummarizeSheet: View {
         summaryDraft = previous
         lastSavedDraft = previous
         chat.setMetadata(SummarizeLibrary.metadataKey, .string(previous))
-    }
-
-    private func previousHistoryCandidate(for chat: ChatModel) -> String? {
-        let currentTrimmed = jsTrim(summaryDraft)
-        let history = chat.messages.compactMap { msg -> String? in
-            guard let text = msg.extra[SummarizeLibrary.metadataKey]?.stringValue else { return nil }
-            let trimmed = jsTrim(text)
-            return trimmed.isEmpty ? nil : trimmed
-        }
-        return history.last { $0 != currentTrimmed }
-    }
-
-    private func hasSummarizableMessages(in chat: ChatModel) -> Bool {
-        chat.messages.contains { !$0.isSystem && !jsTrim($0.text).isEmpty }
     }
 
     private func summarizeNow(chat: ChatModel) {
@@ -275,5 +247,52 @@ public struct SummarizeSheet: View {
                 errorMessage = error.localizedDescription
             }
         }
+    }
+}
+
+/// "Resumir ahora" and "Restaurar anterior", which depend on the chat's
+/// messages. Apart from the form: the messages change with every streamed
+/// frame, and redrawing the whole form that often closed its open pickers.
+private struct SummaryChatButtons: View {
+    let chat: ChatModel
+    let summaryDraft: String
+    let isSummarizing: Bool
+    let onSummarize: () -> Void
+    let onRestore: (String) -> Void
+
+    var body: some View {
+        Button(action: onSummarize) {
+            HStack {
+                Label("Resumir ahora", systemImage: "sparkles")
+                Spacer()
+                if isSummarizing {
+                    ProgressView()
+                }
+            }
+        }
+        .disabled(isSummarizing || !hasSummarizableMessages)
+
+        if let previous = previousHistoryCandidate {
+            Button {
+                onRestore(previous)
+            } label: {
+                Label("Restaurar anterior", systemImage: "arrow.uturn.backward")
+            }
+            .disabled(isSummarizing)
+        }
+    }
+
+    private var previousHistoryCandidate: String? {
+        let currentTrimmed = jsTrim(summaryDraft)
+        let history = chat.messages.compactMap { msg -> String? in
+            guard let text = msg.extra[SummarizeLibrary.metadataKey]?.stringValue else { return nil }
+            let trimmed = jsTrim(text)
+            return trimmed.isEmpty ? nil : trimmed
+        }
+        return history.last { $0 != currentTrimmed }
+    }
+
+    private var hasSummarizableMessages: Bool {
+        chat.messages.contains { !$0.isSystem && !jsTrim($0.text).isEmpty }
     }
 }

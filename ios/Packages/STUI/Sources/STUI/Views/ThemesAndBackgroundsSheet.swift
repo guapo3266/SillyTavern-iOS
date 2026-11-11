@@ -70,11 +70,11 @@ public struct ThemesAndBackgroundsSheet: View {
 
     private var lockedChatBackground: String? {
         guard let chat else { return nil }
-        return BackgroundSettings.chatBackground(in: chat.file.metadata)
+        return BackgroundSettings.chatBackground(in: chat.chatMetadata)
     }
 
     private var effectiveBackground: String? {
-        backgroundSettings.effectiveBackground(chatMetadata: chat?.file.metadata)
+        backgroundSettings.effectiveBackground(chatMetadata: chat?.chatMetadata)
     }
 
     public var body: some View {

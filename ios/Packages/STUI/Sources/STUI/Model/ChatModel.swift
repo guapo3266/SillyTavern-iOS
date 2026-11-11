@@ -34,7 +34,29 @@ public final class ChatModel {
     public internal(set) var group: TavernGroup?
     public internal(set) var activeSpeakerAvatar: String?
     public internal(set) var chatName: String
-    public internal(set) var file: ChatFile
+    /// The chat file, observed in two parts: the messages, which change with
+    /// every streamed frame, and the header with the chat metadata, which
+    /// rarely does. A view that reads only the metadata (`chatMetadata`) is
+    /// then not redrawn while a reply streams; redrawn that often, an open
+    /// menu snapped back to its top and stopped scrolling.
+    public internal(set) var file: ChatFile {
+        get {
+            access(keyPath: \.messages)
+            access(keyPath: \.chatMetadata)
+            return fileStorage
+        }
+        set {
+            let headerChanged = newValue.header != fileStorage.header
+            withMutation(keyPath: \.messages) {
+                if headerChanged {
+                    withMutation(keyPath: \.chatMetadata) { fileStorage = newValue }
+                } else {
+                    fileStorage = newValue
+                }
+            }
+        }
+    }
+    @ObservationIgnored var fileStorage: ChatFile
     public var draft = ""
     public var pendingAttachments: [ChatAttachment] = []
     public internal(set) var isGenerating = false
@@ -90,7 +112,16 @@ public final class ChatModel {
         let disabledMembers: [String]
     }
 
-    public var messages: [ChatMessage] { file.messages }
+    public var messages: [ChatMessage] {
+        access(keyPath: \.messages)
+        return fileStorage.messages
+    }
+
+    /// The chat metadata. Reading it does not tie a view to the streamed messages.
+    public var chatMetadata: JSONObject {
+        access(keyPath: \.chatMetadata)
+        return fileStorage.metadata
+    }
 
     public init(app: AppModel, character: TavernCharacter) {
         self.app = app
@@ -104,10 +135,10 @@ public final class ChatModel {
         if let store, let chatID = store.chatToOpen(avatar: character.avatar, preferred: character.currentChat),
            let loaded = try? store.loadChat(avatar: character.avatar, chat: chatID) {
             chatName = chatID
-            file = loaded
+            fileStorage = loaded
         } else {
             chatName = ChatFactory.newChatName(characterName: character.name)
-            file = ChatFactory.newChat(for: character)
+            fileStorage = ChatFactory.newChat(for: character)
             save()
         }
         displayMacros.state.chatMetadata = file.metadata
@@ -130,7 +161,7 @@ public final class ChatModel {
         if !candidateID.isEmpty, let store, let loaded = try? store.loadGroupChat(id: candidateID) {
             self.group = resolvedGroup
             chatName = candidateID
-            file = loaded
+            fileStorage = loaded
         } else {
             let newID = !candidateID.isEmpty ? candidateID : String(STFormat.milliseconds(of: Date()))
             resolvedGroup.chatID = newID
@@ -142,7 +173,7 @@ public final class ChatModel {
             let extSettings = app.settings["extension_settings"]?.objectValue ?? JSONObject()
             let presetName = app.activePresetName
             let presetObj = app.activePresetForRegex
-            file = GroupLibrary.newGroupChatFile(for: resolvedGroup, members: members, userName: app.userName) { text, member in
+            fileStorage = GroupLibrary.newGroupChatFile(for: resolvedGroup, members: members, userName: app.userName) { text, member in
                 let scripts = RegexScriptRunner.collectScripts(
                     extensionSettings: extSettings,
                     presetAPI: RegexLibrary.defaultPresetAPI,

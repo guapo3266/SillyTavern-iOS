@@ -348,7 +348,7 @@ public struct PromptInspectorSheet: View {
         var input = GenerationInput(
             character: resolvedCharacter,
             chat: model.file.messages,
-            chatMetadata: model.file.metadata,
+            chatMetadata: model.chatMetadata,
             userName: app.userName,
             settings: app.settings,
             chatCompletion: settings,
