@@ -170,7 +170,7 @@ Probado por el usuario en iPhone: con una respuesta en curso, el menú «···�
 
 ## Ir al último mensaje (escrito, sin build)
 
-- Pedido por el usuario. Al subir más de media pantalla por encima del final del chat aparece un botón redondo de cristal con una flecha abajo, en la esquina inferior derecha sobre la barra de escritura; lo lleva al último mensaje. Sin texto visible; VoiceOver dice «Ir al último mensaje».
+- Pedido por el usuario. Al subir más de media pantalla por encima del final del chat aparece un botón redondo de cristal con una flecha abajo, centrado justo encima de la barra de escritura (el usuario lo pidió en el medio); lo lleva al último mensaje. Sin texto visible; VoiceOver dice «Ir al último mensaje».
 - En `ChatMessageList` (`ChatScreen.swift`): `onScrollGeometryChange` calcula la distancia al final (tamaño del contenido más el margen inferior, menos el borde inferior visible) y solo cambia el estado al cruzar el umbral, así no redibuja la lista al desplazarse.
 - Verificado solo con el comprobador de llaves y cadenas; pendiente de compilar y de probar en iPhone (sobre todo que el botón quede justo encima de la barra de escritura).
 

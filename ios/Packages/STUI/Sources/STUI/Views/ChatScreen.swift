@@ -367,7 +367,7 @@ private struct ChatMessageList: View {
             } action: { _, isAway in
                 withAnimation(.snappy) { isAwayFromEnd = isAway }
             }
-            .overlay(alignment: .bottomTrailing) {
+            .overlay(alignment: .bottom) {
                 if isAwayFromEnd, !messages.isEmpty {
                     Button {
                         withAnimation(.snappy) {
@@ -381,7 +381,6 @@ private struct ChatMessageList: View {
                     }
                     .buttonStyle(.plain)
                     .glassEffect(.regular.interactive(), in: .circle)
-                    .padding(.trailing, 16)
                     .padding(.bottom, 8)
                     .transition(.scale.combined(with: .opacity))
                     .accessibilityLabel(Text("Ir al último mensaje"))
