@@ -100,10 +100,10 @@ public final class ChatModel {
         let store = app.store
         chatWriter = store.map { ChatWriter(store: $0) }
         groupChatWriter = store.map { GroupChatWriter(store: $0) }
-        let chats = store?.listChats(avatar: character.avatar) ?? []
-        let preferred = character.currentChat.flatMap { name in chats.first { $0.fileName == name || $0.fileName == "\(name).jsonl" } }
-        if let info = preferred ?? chats.first, let store, let loaded = try? store.loadChat(avatar: character.avatar, chat: info.fileID) {
-            chatName = info.fileID
+        // Only the chosen chat is read: listing parses every chat of the character.
+        if let store, let chatID = store.chatToOpen(avatar: character.avatar, preferred: character.currentChat),
+           let loaded = try? store.loadChat(avatar: character.avatar, chat: chatID) {
+            chatName = chatID
             file = loaded
         } else {
             chatName = ChatFactory.newChatName(characterName: character.name)
@@ -722,14 +722,19 @@ public final class ChatModel {
     }
 
     public func open(_ info: ChatInfo) {
+        open(chatID: info.fileID)
+    }
+
+    /// Opens one of this character's (or group's) chats by its file id.
+    public func open(chatID: String) {
         guard !isGenerating, let store = app.store else { return }
         if var currentGroup = group {
-            guard let loaded = try? store.loadGroupChat(id: info.fileID) else { return }
-            chatName = info.fileID
+            guard let loaded = try? store.loadGroupChat(id: chatID) else { return }
+            chatName = chatID
             file = loaded
-            currentGroup.chatID = info.fileID
-            if !currentGroup.chats.contains(info.fileID) {
-                currentGroup.chats.append(info.fileID)
+            currentGroup.chatID = chatID
+            if !currentGroup.chats.contains(chatID) {
+                currentGroup.chats.append(chatID)
             }
             group = currentGroup
             displayCache.removeAll()
@@ -742,8 +747,8 @@ public final class ChatModel {
             }
             return
         }
-        guard let loaded = try? store.loadChat(avatar: character.avatar, chat: info.fileID) else { return }
-        chatName = info.fileID
+        guard let loaded = try? store.loadChat(avatar: character.avatar, chat: chatID) else { return }
+        chatName = chatID
         file = loaded
         displayCache.removeAll()
         activatePersona()

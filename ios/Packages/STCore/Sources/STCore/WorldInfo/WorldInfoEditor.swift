@@ -35,8 +35,8 @@ public struct WorldInfoEditableEntry: Sendable, Equatable, Identifiable {
     public var uid: Int {
         get {
             if let int = raw["uid"]?.intValue { return int }
-            if let value = raw["uid"], !value.isNull, value.jsNumber.isFinite {
-                return Int(value.jsNumber)
+            if let value = raw["uid"], !value.isNull, value.jsNumber.isFinite, let int = value.jsNumber.clampedInt {
+                return int
             }
             return 0
         }
@@ -45,8 +45,8 @@ public struct WorldInfoEditableEntry: Sendable, Equatable, Identifiable {
 
     public var displayIndex: Int {
         get {
-            if let value = raw["displayIndex"], !value.isNull, value.jsNumber.isFinite {
-                return Int(value.jsNumber)
+            if let value = raw["displayIndex"], !value.isNull, value.jsNumber.isFinite, let int = value.jsNumber.clampedInt {
+                return int
             }
             return uid
         }
@@ -320,13 +320,13 @@ public struct WorldInfoEditableEntry: Sendable, Equatable, Identifiable {
     private func intValue(_ key: String, default fallback: Int) -> Int {
         guard let value = raw[key], !value.isNull else { return fallback }
         let number = value.jsNumber
-        return number.isFinite ? Int(number.rounded()) : fallback
+        return number.isFinite ? (number.rounded().clampedInt ?? fallback) : fallback
     }
 
     private func optionalIntValue(_ key: String) -> Int? {
         guard let value = raw[key], !value.isNull else { return nil }
         let number = value.jsNumber
-        return number.isFinite ? Int(number.rounded()) : nil
+        return number.isFinite ? number.rounded().clampedInt : nil
     }
 
     private func optionalBoolValue(_ key: String) -> Bool? {
@@ -576,7 +576,7 @@ public struct WorldInfoBook: Sendable, Equatable {
         let existingUIDs = entriesObject.entries.compactMap { key, value -> Int? in
             if let uid = value["uid"]?.intValue { return uid }
             if let valueUID = value["uid"], !valueUID.isNull, valueUID.jsNumber.isFinite {
-                return Int(valueUID.jsNumber)
+                return valueUID.jsNumber.clampedInt
             }
             return Int(key)
         }
@@ -591,7 +591,7 @@ public struct WorldInfoBook: Sendable, Equatable {
         let existingIndices = entriesObject.entries.compactMap { key, value -> Int? in
             guard let object = value.objectValue else { return nil }
             if let di = object["displayIndex"], !di.isNull, di.jsNumber.isFinite {
-                return Int(di.jsNumber)
+                return di.jsNumber.clampedInt
             }
             if let uid = object["uid"]?.intValue { return uid }
             return Int(key)

@@ -28,9 +28,9 @@ public final class VariableScope {
                 var element: JSONValue?
                 switch parsed {
                 case .array(let array):
-                    if !numericIndex.isNaN, numericIndex >= 0, numericIndex.rounded(.towardZero) == numericIndex,
-                       Int(numericIndex) < array.count {
-                        element = array[Int(numericIndex)]
+                    if numericIndex.rounded(.towardZero) == numericIndex, let at = numericIndex.clampedInt,
+                       at >= 0, at < array.count {
+                        element = array[at]
                     } else if numericIndex.isNaN, index == "length" {
                         element = .number(Double(array.count))
                     }
@@ -38,8 +38,8 @@ public final class VariableScope {
                     element = object[numericIndex.isNaN ? index : JSNumberFormat.string(from: numericIndex)]
                 case .string(let text):
                     let units = Array(text.utf16)
-                    if !numericIndex.isNaN, numericIndex >= 0, Int(numericIndex) < units.count {
-                        element = .string(String(decoding: [units[Int(numericIndex)]], as: UTF16.self))
+                    if let at = numericIndex.clampedInt, at >= 0, at < units.count {
+                        element = .string(String(decoding: [units[at]], as: UTF16.self))
                     } else if numericIndex.isNaN, index == "length" {
                         element = .number(Double(units.count))
                     }
@@ -99,8 +99,9 @@ public final class VariableScope {
                 values[name] = .string(JSON.stringify(.object(object)))
             case (.null?, false), (.array?, false):
                 var array = stored?.arrayValue ?? []
-                let position = Int(numericIndex)
-                if position >= 0 {
+                // A far index would fill millions of nulls (SillyTavern makes a sparse array).
+                let position = numericIndex.clampedInt ?? -1
+                if position >= 0, position <= array.count + maxIndexGap {
                     while array.count <= position {
                         array.append(.null)
                     }

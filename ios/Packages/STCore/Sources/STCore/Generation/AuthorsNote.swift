@@ -101,10 +101,10 @@ public enum AuthorsNote {
         }
         let extensionPrompt = ExtensionPrompt(
             value: prompt,
-            position: Int(metadata[Key.position].jsNumber.finiteOr(1)),
+            position: metadata[Key.position].jsNumber.finiteOr(1).clampedInt ?? 1,
             depth: metadata[Key.depth].jsNumber,
             scan: settings.allowWIScan,
-            role: Int(metadata[Key.role].jsNumber.finiteOr(0))
+            role: metadata[Key.role].jsNumber.finiteOr(0).clampedInt ?? 0
         )
         return (extensionPrompt, shouldAdd)
     }

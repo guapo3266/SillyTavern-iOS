@@ -406,3 +406,25 @@ extension JSONObject {
         return removed
     }
 }
+
+extension Double {
+    /// `Int(self)` without trapping. Imported files can hold NaN (a text read as
+    /// a number) or numbers past `Int`'s range, where `Int(_:)` stops the app.
+    /// NaN gives nil; anything beyond the range clamps to its end.
+    public var clampedInt: Int? {
+        guard !isNaN else { return nil }
+        if self >= 9.2e18 { return Int.max }
+        if self <= -9.2e18 { return Int.min }
+        return Int(self)
+    }
+}
+
+/// How far past an array's end a script or macro may write (`/setvar index=`,
+/// `{{setvar}}`). The gap is filled with nulls, so a huge index would freeze.
+let maxIndexGap = 100_000
+
+/// `{{space::N}}` and `{{newline::N}}`: N as SillyTavern reads it, but capped so
+/// a typo like 100000000 does not build a 100 MB string.
+func repeatCount(_ argument: String?) -> Int {
+    min(max(0, JSNumberFormat.parse(argument ?? "1").clampedInt ?? 0), 10_000)
+}

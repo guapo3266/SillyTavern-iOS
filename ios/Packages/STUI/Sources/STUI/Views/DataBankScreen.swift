@@ -8,6 +8,7 @@ public struct DataBankScreen: View {
     private var chat: ChatModel?
 
     @State private var importerScope: DataBankScope?
+    @State private var liveThreshold: Double?
     @State private var isImportingFile = false
     @State private var editorDraft: DataBankEditorDraft?
     @State private var isIndexing = false
@@ -265,8 +266,8 @@ public struct DataBankScreen: View {
 
             LabeledContent("Umbral") {
                 HStack(spacing: 8) {
-                    Slider(value: vectorBinding(\.scoreThreshold), in: 0...1, step: 0.05)
-                    Text(vectorSettings.scoreThreshold.formatted(.number.precision(.fractionLength(2))))
+                    DeferredSlider(value: vectorBinding(\.scoreThreshold), range: 0...1, step: 0.05) { liveThreshold = $0 }
+                    Text((liveThreshold ?? vectorSettings.scoreThreshold).formatted(.number.precision(.fractionLength(2))))
                         .monospacedDigit()
                         .frame(width: 44, alignment: .trailing)
                 }

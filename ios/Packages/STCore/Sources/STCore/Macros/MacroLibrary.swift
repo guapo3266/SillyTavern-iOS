@@ -16,10 +16,10 @@ public enum MacroLibrary {
 
     static func registerCore(_ registry: MacroRegistry) {
         registry.register(MacroDefinition(name: "space", optional: 1, types: [[.integer]]) { call in
-            String(repeating: " ", count: max(0, Int(JSNumberFormat.parse(call.argument(0) ?? "1"))))
+            String(repeating: " ", count: repeatCount(call.argument(0)))
         })
         registry.register(MacroDefinition(name: "newline", optional: 1, types: [[.integer]]) { call in
-            String(repeating: "\n", count: max(0, Int(JSNumberFormat.parse(call.argument(0) ?? "1"))))
+            String(repeating: "\n", count: repeatCount(call.argument(0)))
         })
         registry.register(MacroDefinition(name: "noop") { _ in "" })
         registry.register(MacroDefinition(name: "trim", optional: 1) { call in
@@ -177,7 +177,7 @@ public enum MacroLibrary {
         })
 
         registry.register(MacroDefinition(name: "charFirstMessage", aliases: ["greeting"], optional: 1, types: [[.integer]]) { call in
-            let index = Int(JSNumberFormat.parse(call.argument(0) ?? "0"))
+            let index = JSNumberFormat.parse(call.argument(0) ?? "0").clampedInt ?? 0
             guard let fields = call.env.character else {
                 return ""
             }

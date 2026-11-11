@@ -1537,6 +1537,7 @@ public struct WorldInfoScanSettingsSheet: View {
     @Bindable var app: AppModel
     @Environment(\.dismiss) private var dismiss
     @State private var budgetCapText = ""
+    @State private var liveBudget: Double?
 
     public init(app: AppModel) {
         self._app = Bindable(wrappedValue: app)
@@ -1554,8 +1555,8 @@ public struct WorldInfoScanSettingsSheet: View {
                         LabeledContent { Text(verbatim: "\(current.depth)") } label: { HelpLabel("Profundidad de escaneo", help: .wiScanDepth) }
                     }
                     VStack(alignment: .leading, spacing: 4) {
-                        LabeledContent { Text(verbatim: "\(Int(current.budget.rounded()))%") } label: { HelpLabel("Presupuesto", help: .wiBudget) }
-                        Slider(value: budgetBinding, in: 1...100, step: 1)
+                        LabeledContent { Text(verbatim: "\((liveBudget ?? current.budget).rounded().clampedInt ?? 0)%") } label: { HelpLabel("Presupuesto", help: .wiBudget) }
+                        DeferredSlider(value: budgetBinding, range: 1...100, step: 1) { liveBudget = $0 }
                     }
                     LabeledContent("Tope de tokens") {
                         TextField("0", text: $budgetCapText)

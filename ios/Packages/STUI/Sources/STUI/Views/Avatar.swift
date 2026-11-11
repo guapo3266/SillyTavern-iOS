@@ -5,7 +5,13 @@ import UIKit
 /// Downsampled images, decoded off the main thread and cached.
 final class ThumbnailCache: @unchecked Sendable {
     static let shared = ThumbnailCache()
-    private let cache = NSCache<NSString, UIImage>()
+    /// Weighed by decoded bytes: without a limit, scrolling hundreds of
+    /// avatars and library cards keeps them all in memory until iOS stops the app.
+    private let cache: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.totalCostLimit = 96 * 1024 * 1024
+        return cache
+    }()
 
     func cached(_ url: URL, pixels: Int, revision: Int) -> UIImage? {
         cache.object(forKey: key(url, pixels, revision))
@@ -27,7 +33,7 @@ final class ThumbnailCache: @unchecked Sendable {
             return Handoff(value: UIImage(cgImage: image))
         }.value.value
         if let image {
-            cache.setObject(image, forKey: key(url, pixels, revision))
+            cache.setObject(image, forKey: key(url, pixels, revision), cost: image.decodedByteCount)
         }
         return image
     }
@@ -79,7 +85,8 @@ struct Avatar: View {
 /// face stays in view (the library's portrait tiles).
 struct PortraitImage: View {
     let url: URL?
-    var pixels = 720
+    /// Longest side decoded: a card is at most ~200 pt tall, 600 px at 3x.
+    var pixels = 600
     var revision = 0
 
     @State private var image: UIImage?
@@ -106,5 +113,13 @@ struct PortraitImage: View {
                 }
             }
             .accessibilityHidden(true)
+    }
+}
+
+extension UIImage {
+    /// Decoded size in bytes: what an image costs in an image cache.
+    var decodedByteCount: Int {
+        guard let cgImage else { return 0 }
+        return cgImage.bytesPerRow * cgImage.height
     }
 }

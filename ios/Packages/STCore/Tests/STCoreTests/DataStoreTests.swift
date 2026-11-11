@@ -51,6 +51,16 @@ struct DataStoreTests {
 
         let chats = store.listChats(avatar: seraphina.avatar, includeMetadata: true)
         #expect(chats.map(\.fileID) == ["Test chat"])
+        // Opening a character reads names and dates only: the card's chat if it
+        // exists, else the newest file.
+        try store.saveChat(ChatFile(), avatar: seraphina.avatar, chat: "Older")
+        let older = store.directories.chats.appendingPathComponent("default_Seraphina/Older.jsonl")
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1_000)], ofItemAtPath: older.path)
+        #expect(store.chatToOpen(avatar: seraphina.avatar, preferred: "Older") == "Older")
+        #expect(store.chatToOpen(avatar: seraphina.avatar, preferred: "Older.jsonl") == "Older")
+        #expect(store.chatToOpen(avatar: seraphina.avatar, preferred: "Missing") == "Test chat")
+        #expect(store.chatToOpen(avatar: seraphina.avatar, preferred: nil) == "Test chat")
+        try store.deleteChat(avatar: seraphina.avatar, chat: "Older")
         #expect(chats.first?.messageCount == 2)
         #expect(chats.first?.lastMessage == "Hola")
         #expect(try store.loadChat(avatar: seraphina.avatar, chat: "Test chat") == chat)

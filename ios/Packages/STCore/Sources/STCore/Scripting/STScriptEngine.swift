@@ -332,8 +332,8 @@ public struct STScriptContext: Sendable, Equatable {
         let globalVars = STScriptEngine.globalVariables(in: settings)
         let powerUser = settings["power_user"]?.objectValue ?? JSONObject()
         let oai = settings["oai_settings"]?.objectValue ?? JSONObject()
-        let maxCtx = Int(oai["openai_max_context"].coalesce(4096).jsNumber.finiteOr(4096))
-        let maxTok = Int(oai["openai_max_tokens"].coalesce(512).jsNumber.finiteOr(512))
+        let maxCtx = oai["openai_max_context"].coalesce(4096).jsNumber.finiteOr(4096).clampedInt ?? 4096
+        let maxTok = oai["openai_max_tokens"].coalesce(512).jsNumber.finiteOr(512).clampedInt ?? 512
         let resolvedUser = userName ?? settings["username"]?.stringValue ?? settings["name"]?.stringValue ?? "User"
         let resolvedChar = characterName ?? character?.name ?? ""
         let personaDesc = powerUser["persona_description"].map { $0.isNull ? "" : $0.jsString } ?? ""
@@ -1185,8 +1185,8 @@ private func indexLookup(_ rawText: String, index: String) -> String {
         // String UTF-16 indexing / length fallback matching VariableScope.get.
         let units = Array(rawText.utf16)
         let numIndex = JSNumberFormat.parse(index)
-        if !numIndex.isNaN, numIndex >= 0, Int(numIndex) < units.count {
-            return String(decoding: [units[Int(numIndex)]], as: UTF16.self)
+        if let at = numIndex.clampedInt, at >= 0, at < units.count {
+            return String(decoding: [units[at]], as: UTF16.self)
         }
         if numIndex.isNaN, index == "length" {
             return String(units.count)
@@ -1197,8 +1197,8 @@ private func indexLookup(_ rawText: String, index: String) -> String {
     let element: JSONValue?
     switch parsed {
     case .array(let array):
-        if !numIndex.isNaN, numIndex >= 0, numIndex.rounded(.towardZero) == numIndex, Int(numIndex) < array.count {
-            element = array[Int(numIndex)]
+        if numIndex.rounded(.towardZero) == numIndex, let at = numIndex.clampedInt, at >= 0, at < array.count {
+            element = array[at]
         } else if numIndex.isNaN, index == "length" {
             element = .number(Double(array.count))
         } else {
@@ -1231,8 +1231,10 @@ private func updateIndexedJSON(_ existingText: String, index: String, newValue: 
         return JSON.stringify(.object(object))
     case (.null, false), (.array, false):
         var array = parsed.arrayValue ?? []
-        let pos = Int(numIndex)
-        if pos >= 0 {
+        // Past the end SillyTavern grows a sparse array; here the gap is
+        // filled with nulls, so a far index is refused rather than freezing.
+        let pos = numIndex.clampedInt ?? -1
+        if pos >= 0, pos <= array.count + maxIndexGap {
             while array.count <= pos {
                 array.append(.null)
             }
@@ -1690,7 +1692,7 @@ private struct RuntimeEnvironment {
 
         case "del", "delete", "delmode":
             let trimmed = jsTrim(singleText)
-            let count = trimmed.isEmpty ? nil : Int(JSNumberFormat.parse(trimmed))
+            let count = trimmed.isEmpty ? nil : JSNumberFormat.parse(trimmed).clampedInt
             return await actions.deleteMessages?(count) ?? ""
 
         case "edit", "message-edit", "mes-edit":
@@ -1714,7 +1716,7 @@ private struct RuntimeEnvironment {
 
         case "depth", "note-depth":
             let trimmed = jsTrim(singleText)
-            let parsedDepth: Int? = trimmed.isEmpty ? nil : Int(abs(JSNumberFormat.parse(trimmed)))
+            let parsedDepth: Int? = trimmed.isEmpty ? nil : abs(JSNumberFormat.parse(trimmed)).clampedInt
             if let parsedDepth {
                 context.chatMetadata[AuthorsNote.Key.depth] = .number(Double(parsedDepth))
             }
@@ -1726,7 +1728,7 @@ private struct RuntimeEnvironment {
 
         case "freq", "note-frequency", "note-freq":
             let trimmed = jsTrim(singleText)
-            let parsedFreq: Int? = trimmed.isEmpty ? nil : Int(abs(JSNumberFormat.parse(trimmed)))
+            let parsedFreq: Int? = trimmed.isEmpty ? nil : abs(JSNumberFormat.parse(trimmed)).clampedInt
             if let parsedFreq {
                 context.chatMetadata[AuthorsNote.Key.interval] = .number(Double(parsedFreq))
             }
@@ -2189,7 +2191,7 @@ private struct RuntimeEnvironment {
 
         let guardOff = named["guard"].map { isFalseBoolean($0.asString) } ?? false
         let cap = guardOff ? STScriptEngine.unguardedLoopSafetyLimit : STScriptEngine.defaultLoopGuardLimit
-        let iterations = min(Int(repeatsRaw), cap)
+        let iterations = min(repeatsRaw.clampedInt ?? 0, cap)
 
         var lastPipe = ""
         for i in 0..<iterations {
@@ -2244,7 +2246,7 @@ private struct RuntimeEnvironment {
         let trimmed = jsTrim(raw)
         guard !trimmed.isEmpty else { return nil }
         let num = JSNumberFormat.parse(trimmed)
-        return num.isFinite ? Int(num) : nil
+        return num.isFinite ? num.clampedInt : nil
     }
 
     private static func noteRoleNumber(for role: String) -> Int? {

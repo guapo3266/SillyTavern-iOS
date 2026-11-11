@@ -120,9 +120,8 @@ public struct ChatSearchSheet: View {
     }
 
     private func select(_ hit: ChatSearchHit) {
-        if hit.chatID != model.chatName,
-           let info = model.chatList().first(where: { $0.fileID == hit.chatID }) {
-            model.open(info)
+        if hit.chatID != model.chatName {
+            model.open(chatID: hit.chatID)
         }
         onSelectHit(hit)
         dismiss()
@@ -591,7 +590,13 @@ public struct MessageAttachmentsView: View {
 
 private final class MessageImageCache: @unchecked Sendable {
     static let shared = MessageImageCache()
-    private let cache = NSCache<NSString, UIImage>()
+    /// Weighed by decoded bytes: without a limit, scrolling hundreds of
+    /// images attached to messages keeps them all in memory until iOS stops the app.
+    private let cache: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.totalCostLimit = 48 * 1024 * 1024
+        return cache
+    }()
 
     func cached(_ url: URL, pixels: Int) -> UIImage? {
         cache.object(forKey: key(url, pixels))
@@ -617,7 +622,7 @@ private final class MessageImageCache: @unchecked Sendable {
             return Handoff(value: UIImage(cgImage: cgImage))
         }.value.value
         if let image {
-            cache.setObject(image, forKey: key(url, pixels))
+            cache.setObject(image, forKey: key(url, pixels), cost: image.decodedByteCount)
         }
         return image
     }

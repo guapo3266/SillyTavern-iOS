@@ -225,9 +225,13 @@ public final class AppModel {
     /// How much the chat background is shaded for reading, 0…0.9. Native
     /// only: SillyTavern does not read this `power_user` key and keeps it.
     public var backgroundDim: Double {
+        if let previewBackgroundDim { return previewBackgroundDim }
         let value = settings["power_user"]?["ios_background_dim"]?.doubleValue ?? 0.45
         return value.isFinite ? min(max(value, 0), 0.9) : 0.45
     }
+
+    /// The shade while its slider moves: shown at once, saved on release.
+    public var previewBackgroundDim: Double?
 
     public func setBackgroundDim(_ value: Double) {
         updatePowerUser { $0["ios_background_dim"] = .number(min(max(value, 0), 0.9)) }
@@ -235,6 +239,14 @@ public final class AppModel {
 
     /// The model the active provider uses.
     public var currentModel: String { provider.model(in: chatSettings) }
+
+    /// The provider's models, with the current one first when the list lacks it
+    /// (typed by hand or retired), so a picker never shows an empty selection.
+    public var modelChoices: [String] {
+        let current = currentModel
+        guard !current.isEmpty, !models.contains(current) else { return models }
+        return [current] + models
+    }
 
     public func setModel(_ name: String) {
         let key = provider.modelKey
@@ -633,7 +645,9 @@ public final class AppModel {
             let loaded = try await client.models(wire: wire, apiKey: apiKey(for: provider))
             // The provider may have changed while the request was out.
             guard provider == self.provider else { return }
-            models = loaded
+            // Pickers key rows by name: a repeated id would confuse them.
+            var seen = Set<String>()
+            models = loaded.filter { seen.insert($0).inserted }
             connectionCheck = .ok
         } catch {
             guard provider == self.provider else { return }

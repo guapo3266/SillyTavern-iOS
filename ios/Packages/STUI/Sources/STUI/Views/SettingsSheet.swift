@@ -1,5 +1,6 @@
 import STCore
 import SwiftUI
+import UIKit
 
 /// Connection, generation and persona, without explanations: icons and values speak.
 struct SettingsSheet: View {
@@ -70,6 +71,16 @@ struct SettingsSheet: View {
             .navigationTitle("Ajustes")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                // The number pad has no return key.
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button {
+                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                    } label: {
+                        Image(systemName: "keyboard.chevron.compact.down")
+                    }
+                    .accessibilityLabel(Text("Ocultar teclado"))
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button {
                         app.setAPIKey(key, for: app.provider)
@@ -131,7 +142,7 @@ struct SettingsSheet: View {
                             .autocorrectionDisabled()
                     } else {
                         Picker(selection: oaiText(app.provider.modelKey)) {
-                            ForEach(app.models, id: \.self) { Text($0).tag($0) }
+                            ForEach(app.modelChoices, id: \.self) { Text($0).tag($0) }
                         } label: {
                             EmptyView()
                         }
@@ -274,6 +285,7 @@ struct SliderRow: View {
     let range: ClosedRange<Double>
     let step: Double
     var help: GlossaryKey? = nil
+    @State private var live: Double?
 
     var body: some View {
         HStack(spacing: 10) {
@@ -283,11 +295,8 @@ struct SliderRow: View {
                     HelpMark(help)
                 }
             }
-            Slider(value: Binding(
-                get: { min(max(value, range.lowerBound), range.upperBound) },
-                set: { value = $0 }
-            ), in: range, step: step)
-            Text(verbatim: String(format: "%.2f", value))
+            DeferredSlider(value: $value, range: range, step: step) { live = $0 }
+            Text(verbatim: String(format: "%.2f", live ?? value))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
                 .frame(minWidth: 36, alignment: .trailing)
@@ -319,5 +328,45 @@ struct IntegerRow: View {
                 }
             }
         }
+    }
+}
+
+/// A slider that saves when released, not on every step: each write to the
+/// settings re-renders every view that reads them, the open chat included.
+/// `onDrag` gets the value while it moves (nil on release), for a live label.
+struct DeferredSlider: View {
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    let step: Double
+    var onDrag: ((Double?) -> Void)? = nil
+
+    @State private var draft: Double?
+    @State private var isEditing = false
+
+    var body: some View {
+        Slider(
+            value: Binding(
+                get: { draft ?? min(max(value, range.lowerBound), range.upperBound) },
+                set: { newValue in
+                    if isEditing {
+                        draft = newValue
+                        onDrag?(newValue)
+                    } else {
+                        // VoiceOver adjusts without a drag: save at once.
+                        value = newValue
+                    }
+                }
+            ),
+            in: range,
+            step: step,
+            onEditingChanged: { editing in
+                isEditing = editing
+                if !editing, let pending = draft {
+                    value = pending
+                    draft = nil
+                    onDrag?(nil)
+                }
+            }
+        )
     }
 }

@@ -119,7 +119,7 @@ struct ChatScreen: View {
                         blurRadius: CGFloat(min(max(theme.blurStrength, 0), 30)),
                         tint: theme.chatTintColor ?? theme.blurTintColor,
                         prefersDarkScrim: lightText,
-                        dim: model.app.backgroundDim,
+                        app: model.app,
                         size: proxy.size
                     )
                 }
@@ -128,10 +128,11 @@ struct ChatScreen: View {
         }
         .navigationTitle(model.displayTitle)
         .navigationBarTitleDisplayMode(.inline)
-        .task(id: model.app.provider) {
-            // Fills the model menu and the connection dot without bothering anyone.
+        .task(id: "\(model.app.provider.rawValue)#\(model.app.connectionCheck == .unknown)") {
+            // Fills the model menu and the connection dot without bothering
+            // anyone; again after a new key or provider resets the check.
             let app = model.app
-            if app.models.isEmpty, !app.isLoadingModels, app.connectionCheck == .unknown {
+            if app.connectionCheck == .unknown, !app.isLoadingModels {
                 await app.loadModels(quiet: true)
             }
         }
@@ -448,7 +449,7 @@ struct ReasoningBlock: View {
     private var reasoning: String { message.extra["reasoning"]?.stringValue ?? "" }
     private var seconds: Int? {
         guard let duration = message.extra["reasoning_duration"]?.doubleValue, duration > 0 else { return nil }
-        return Int((duration / 1000).rounded())
+        return (duration / 1000).rounded().clampedInt
     }
 
     var body: some View {
@@ -679,11 +680,13 @@ struct Composer: View {
 struct GroupChatListSheet: View {
     let model: ChatModel
     @Environment(\.dismiss) private var dismiss
+    /// Read off the main thread: listing parses every chat file.
+    @State private var chats: [ChatInfo] = []
 
     var body: some View {
         NavigationStack {
             List {
-                ForEach(model.chatList()) { info in
+                ForEach(chats) { info in
                     Button {
                         model.open(info)
                         dismiss()
@@ -700,7 +703,10 @@ struct GroupChatListSheet: View {
                     }
                     .swipeActions {
                         Button("Borrar", systemImage: "trash", role: .destructive) {
-                            Task { await model.deleteGroupChat(info) }
+                            Task {
+                                await model.deleteGroupChat(info)
+                                await reload()
+                            }
                         }
                         .disabled(model.isGenerating)
                     }
@@ -708,6 +714,7 @@ struct GroupChatListSheet: View {
             }
             .navigationTitle("Chats")
             .navigationBarTitleDisplayMode(.inline)
+            .task { await reload() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { dismiss() } label: { Image(systemName: "xmark") }
@@ -724,11 +731,24 @@ struct GroupChatListSheet: View {
         }
         .presentationDetents([.medium, .large])
     }
+
+    private func reload() async {
+        guard let store = model.app.store, let group = model.group else { return }
+        chats = await Task.detached(priority: .userInitiated) {
+            store.listGroupChats(group: group)
+        }.value
+    }
 }
 
 private final class ChatBackgroundCache: @unchecked Sendable {
     static let shared = ChatBackgroundCache()
-    private let cache = NSCache<NSString, UIImage>()
+    /// Weighed by decoded bytes: without a limit, scrolling hundreds of
+    /// chat backgrounds, a few screens worth keeps them all in memory until iOS stops the app.
+    private let cache: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.totalCostLimit = 64 * 1024 * 1024
+        return cache
+    }()
 
     func cached(_ url: URL, pixels: Int) -> UIImage? {
         cache.object(forKey: key(url, pixels))
@@ -752,7 +772,7 @@ private final class ChatBackgroundCache: @unchecked Sendable {
             return Handoff(value: UIImage(cgImage: cgImage))
         }.value.value
         if let image {
-            cache.setObject(image, forKey: key(url, pixels))
+            cache.setObject(image, forKey: key(url, pixels), cost: image.decodedByteCount)
         }
         return image
     }
@@ -768,8 +788,9 @@ private struct ChatBackgroundView: View {
     let blurRadius: CGFloat
     let tint: ThemeColor?
     let prefersDarkScrim: Bool
-    /// The user's shade, 0…0.9: how much the picture fades behind the text.
-    let dim: Double
+    /// Read here, not passed in: moving the shade slider then redraws only the
+    /// background, not the chat.
+    let app: AppModel
     let size: CGSize
 
     @Environment(\.displayScale) private var scale
@@ -787,7 +808,8 @@ private struct ChatBackgroundView: View {
     /// Heavier at the bottom, where the newest messages and the composer sit,
     /// and at the top under the title.
     private var scrim: some View {
-        LinearGradient(
+        let dim = app.backgroundDim
+        return LinearGradient(
             stops: [
                 .init(color: shade.opacity(dim * 0.9), location: 0),
                 .init(color: shade.opacity(dim * 0.7), location: 0.35),
@@ -901,14 +923,12 @@ private struct ScriptEchoBanner: View {
 private struct ReadingScheme: ViewModifier {
     let isActive: Bool
     let lightText: Bool
+    @Environment(\.colorScheme) private var scheme
 
-    @ViewBuilder
+    /// One branch, so adding or removing a background keeps the message list
+    /// (and its scroll position) instead of rebuilding it.
     func body(content: Content) -> some View {
-        if isActive {
-            content.environment(\.colorScheme, lightText ? .dark : .light)
-        } else {
-            content
-        }
+        content.environment(\.colorScheme, isActive ? (lightText ? .dark : .light) : scheme)
     }
 }
 
@@ -975,7 +995,7 @@ struct ModelMenu: View {
         Menu {
             if !app.models.isEmpty {
                 Picker(selection: Binding(get: { app.currentModel }, set: { app.setModel($0) })) {
-                    ForEach(app.models, id: \.self) { Text(verbatim: $0).tag($0) }
+                    ForEach(app.modelChoices, id: \.self) { Text(verbatim: $0).tag($0) }
                 } label: {
                     EmptyView()
                 }

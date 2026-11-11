@@ -306,7 +306,7 @@ public enum WorldInfoScanner {
             buffer.addInject(prompt)
         }
 
-        var budget = Int((settings.budget * Double(context.maxContext) / 100).rounded())
+        var budget = (settings.budget * Double(context.maxContext) / 100).rounded().clampedInt ?? 0
         if budget == 0 { budget = 1 }
         if settings.budgetCap > 0, budget > settings.budgetCap {
             budget = settings.budgetCap

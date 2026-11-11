@@ -23,6 +23,21 @@ extension DataStore {
             }
     }
 
+    /// The chat to open for a character: `preferred` (the card's `chat`) when
+    /// that file exists, otherwise the most recently written one. Only names and
+    /// dates are read, unlike `listChats`, which parses every file.
+    public func chatToOpen(avatar: String, preferred: String?) -> String? {
+        let files = contents(of: chatFolder(forAvatar: avatar), withExtension: "jsonl")
+            .filter { $0.lastPathComponent.hasSuffix(".jsonl") }
+        let ids = files.map { String($0.lastPathComponent.dropLast(6)) }
+        if let preferred {
+            let name = preferred.hasSuffix(".jsonl") ? String(preferred.dropLast(6)) : preferred
+            if ids.contains(name) { return name }
+        }
+        let dated = zip(ids, files.map { attributes(of: $0).modified ?? .distantPast })
+        return dated.max { $0.1 < $1.1 }?.0
+    }
+
     /// Loads a chat, like `/api/chats/get`. A chat that does not exist yet is empty.
     public func loadChat(avatar: String, chat: String) throws -> ChatFile {
         let url = chatURL(avatar: avatar, chat: chat)

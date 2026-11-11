@@ -17,6 +17,8 @@ public struct RootView: View {
     @State private var current: ChatModel?
     @State private var chats: [String: ChatModel] = [:]
     @State private var groupChats: [String: ChatModel] = [:]
+    /// Open chats, least recent first ("c:" + avatar, "g:" + group id).
+    @State private var recentChatKeys: [String] = []
     @State private var compactColumn = NavigationSplitViewColumn.sidebar
     @State private var showsSettings = false
     @State private var showsPersonas = false
@@ -382,6 +384,7 @@ public struct RootView: View {
         }
         current?.activatePersona()
         compactColumn = .detail
+        keepRecentChats(opening: "c:" + avatar)
     }
 
     private func openGroup(_ group: TavernGroup) {
@@ -397,6 +400,33 @@ public struct RootView: View {
         }
         current?.activatePersona()
         compactColumn = .detail
+        keepRecentChats(opening: "g:" + group.id)
+    }
+
+    /// Open chats stay loaded so a reply can finish while another chat is on
+    /// screen, but each holds its whole history: past a few, the least recent
+    /// idle ones are let go (they reload from disk when opened again).
+    private func keepRecentChats(opening key: String) {
+        let limit = 4
+        recentChatKeys.removeAll { $0 == key }
+        recentChatKeys.append(key)
+        var excess = chats.count + groupChats.count - limit
+        for candidate in recentChatKeys where excess > 0 {
+            let id = String(candidate.dropFirst(2))
+            let isGroup = candidate.hasPrefix("g:")
+            guard let model = isGroup ? groupChats[id] : chats[id] else {
+                recentChatKeys.removeAll { $0 == candidate }
+                continue
+            }
+            guard model !== current, !model.isGenerating else { continue }
+            if isGroup {
+                groupChats.removeValue(forKey: id)
+            } else {
+                chats.removeValue(forKey: id)
+            }
+            recentChatKeys.removeAll { $0 == candidate }
+            excess -= 1
+        }
     }
 }
 
@@ -475,6 +505,8 @@ struct CharacterGrid: View {
     }
 
     var body: some View {
+        // Filtered and sorted once per render.
+        let characters = self.characters
         ScrollView {
             if !filterTags.isEmpty || favoritesOnly || !selectedTagIDs.isEmpty {
                 filterBar

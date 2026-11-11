@@ -74,7 +74,7 @@ struct AuthorsNoteSheet: View {
             get: {
                 guard let value = model.metadataValue(key), !value.isNull else { return fallback }
                 let number = value.jsNumber
-                return number.isFinite ? Int(number) : fallback
+                return number.isFinite ? (number.clampedInt ?? fallback) : fallback
             },
             set: { model.setMetadata(key, .number(Double($0))) }
         )

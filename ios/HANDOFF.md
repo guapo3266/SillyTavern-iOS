@@ -131,6 +131,15 @@ Petición del usuario, decidida pregunta a pregunta con él:
 - **Arreglo de paso:** `QuickReplyBar` envolvía su contenido en un `Group` que, sin botones, no tenía vista donde ejecutar `.task`, así que los sets podían no cargarse nunca. Ahora es un `VStack`.
 - Comprobado solo con un verificador de llaves y cadenas sobre los archivos tocados; nada compilado. APIs de iOS 26 usadas por primera vez: `glassEffect`, `.buttonStyle(.glass/.glassProminent)`.
 
+## Segunda revisión de rendimiento y fallos, toda la app (escrito, sin build)
+
+- **Cierres por números:** `Int(_:)` para la app con NaN o con valores fuera de rango. Pasaba con datos importados (un `uid` o `displayIndex` enorme en un lorebook, ajustes raros) y con lo que escribe el usuario: `{{space::99999999999999999999}}`, `/depth abc`, `/freq abc`, `/del abc`, índices de variables (`{{getvar::x::1e30}}`). Nuevo `Double.clampedInt` (NaN → nil, satura en los extremos) en STCore, usado en World Info, nota del autor, STscript, macros y vistas. `{{space}}`/`{{newline}}` limitados a 10 000 y las escrituras de variables por índice a 100 000 posiciones tras el final (antes podían congelar la app rellenando nulos).
+- **Abrir un personaje:** `ChatModel.init` llamaba a `listChats`, que lee y analiza todos sus chats en el hilo principal solo para elegir cuál abrir. Ahora `DataStore.chatToOpen` mira nombres y fechas (el chat de la tarjeta, o el más reciente) y se lee solo ese archivo. La lista de chats de grupo se carga fuera del hilo principal, y la búsqueda abre el chat por id sin listar.
+- **Memoria:** las cachés de imágenes (avatares y tarjetas, fondos, adjuntos, miniaturas de fondos) no tenían límite; ahora pesan bytes decodificados (96/64/48/32 MB). Las tarjetas se decodifican a 600 px. De los chats abiertos se conservan los 4 más recientes; el visible y los que generan nunca se descartan.
+- **Deslizadores:** temperatura, tamaño de letra, desenfoque, presupuesto de World Info, umbral de vectores y oscurecido escribían en los ajustes a cada paso y re-renderizaban toda la app. `DeferredSlider` guarda al soltar (VoiceOver guarda al momento). El oscurecido se ve en vivo con `previewBackgroundDim`, que solo redibuja el fondo.
+- **Del pulido visual:** `ReadingScheme` reconstruía la lista de mensajes al poner o quitar un fondo (ahora una sola rama); el selector de modelo quedaba en blanco si el modelo actual no estaba en la lista (`modelChoices`) y se deduplican los modelos; el punto de conexión se vuelve a comprobar tras cambiar clave o proveedor; Ajustes tiene botón para cerrar el teclado numérico; la biblioteca filtra y ordena una vez por render.
+- Test nuevo de `chatToOpen` en `DataStoreTests` (sin ejecutar). Verificado solo con el comprobador de llaves y cadenas.
+
 ## Siguiente paso
 
 1. **Compilar en Codemagic:** lanzar a mano el workflow «iOS (IPA sin firmar)» sobre `ios-native` para comprobar el glosario, la importación y el pulido visual (incluido el catálogo de assets: icono y acento). Si falla, el usuario pega el log.

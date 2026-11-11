@@ -319,7 +319,7 @@ public struct PresetsScreen: View {
                 let value = app.chatSettings.value(key)
                 guard !value.isNull else { return fallback }
                 let number = value.jsNumber
-                return number.isFinite ? Int(number) : fallback
+                return number.isFinite ? (number.clampedInt ?? fallback) : fallback
             },
             set: { newValue in app.updateChatCompletion { $0[key] = .number(Double(newValue)) } }
         )
@@ -330,7 +330,7 @@ public struct PresetsScreen: View {
             get: {
                 let number = app.chatSettings.seed
                 guard number.isFinite else { return -1 }
-                return min(2_147_483_647, max(-1, Int(number)))
+                return min(2_147_483_647, max(-1, number.clampedInt ?? -1))
             },
             set: { newValue in
                 let clamped = min(2_147_483_647, max(-1, newValue))
@@ -538,7 +538,7 @@ private struct PromptManagerRow: View {
                 .lineLimit(1)
             Spacer(minLength: 4)
             if prompt["injection_position"]?.intValue == PromptInjectionPosition.absolute.rawValue {
-                let depth = Int(prompt["injection_depth"]?.doubleValue ?? 4)
+                let depth = (prompt["injection_depth"]?.doubleValue ?? 4).clampedInt ?? 4
                 Text("@\(depth)")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
@@ -848,7 +848,7 @@ private struct PresetNumberRow: View {
             HStack {
                 HelpLabel(title, systemImage: symbol, help: help)
                 Spacer()
-                Text(integer ? String(Int(value)) : String(format: "%.2f", value))
+                Text(integer ? String(value.clampedInt ?? 0) : String(format: "%.2f", value))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
             }

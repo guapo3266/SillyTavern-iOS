@@ -30,6 +30,8 @@ public struct ThemesAndBackgroundsSheet: View {
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var isImportingPhoto = false
     @State private var errorMessage: String?
+    @State private var liveFontScale: Double?
+    @State private var liveBlur: Double?
 
     private enum ImportMode {
         case theme
@@ -211,15 +213,17 @@ public struct ThemesAndBackgroundsSheet: View {
                     HStack {
                         HelpLabel("Oscurecer", systemImage: "circle.lefthalf.filled", help: .backgroundDim)
                         Spacer()
-                        Text(verbatim: "\(Int((app.backgroundDim * 100).rounded()))%")
+                        Text(verbatim: "\((app.backgroundDim * 100).rounded().clampedInt ?? 0)%")
                             .monospacedDigit()
                             .foregroundStyle(.secondary)
                     }
-                    Slider(
+                    // The chat behind the sheet follows the thumb; settings.json
+                    // is written once, on release.
+                    DeferredSlider(
                         value: Binding(get: { app.backgroundDim }, set: { app.setBackgroundDim($0) }),
-                        in: 0...0.9,
+                        range: 0...0.9,
                         step: 0.05
-                    )
+                    ) { app.previewBackgroundDim = $0 }
                 }
             }
         }
@@ -276,36 +280,36 @@ public struct ThemesAndBackgroundsSheet: View {
                 HStack {
                     HelpLabel("Tamaño", systemImage: "textformat.size", help: .fontSize)
                     Spacer()
-                    Text("\(Int((themeSettings.fontScale * 100).rounded()))%")
+                    Text(verbatim: "\(((liveFontScale ?? themeSettings.fontScale) * 100).rounded().clampedInt ?? 100)%")
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
                 }
-                Slider(
+                DeferredSlider(
                     value: Binding(
-                        get: { min(max(themeSettings.fontScale, 0.7), 1.6) },
+                        get: { themeSettings.fontScale },
                         set: { value in app.updatePowerUser { $0["font_scale"] = .number(value) } }
                     ),
-                    in: 0.7...1.6,
+                    range: 0.7...1.6,
                     step: 0.05
-                )
+                ) { liveFontScale = $0 }
             }
 
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     HelpLabel("Desenfoque", systemImage: "aqi.medium", help: .blur)
                     Spacer()
-                    Text("\(Int(themeSettings.blurStrength.rounded()))")
+                    Text(verbatim: "\((liveBlur ?? themeSettings.blurStrength).rounded().clampedInt ?? 0)")
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
                 }
-                Slider(
+                DeferredSlider(
                     value: Binding(
-                        get: { min(max(themeSettings.blurStrength, 0), 30) },
+                        get: { themeSettings.blurStrength },
                         set: { value in app.updatePowerUser { $0["blur_strength"] = .number(value) } }
                     ),
-                    in: 0...30,
+                    range: 0...30,
                     step: 1
-                )
+                ) { liveBlur = $0 }
             }
 
             Picker(selection: Binding(
@@ -931,7 +935,13 @@ private struct JSONDataDocument: FileDocument {
 
 private final class BackgroundThumbnailCache: @unchecked Sendable {
     static let shared = BackgroundThumbnailCache()
-    private let cache = NSCache<NSString, UIImage>()
+    /// Weighed by decoded bytes: without a limit, scrolling hundreds of
+    /// background thumbnails keeps them all in memory until iOS stops the app.
+    private let cache: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.totalCostLimit = 32 * 1024 * 1024
+        return cache
+    }()
 
     func cached(_ url: URL, pixels: Int, revision: Int) -> UIImage? {
         cache.object(forKey: key(url, pixels, revision))
@@ -955,7 +965,7 @@ private final class BackgroundThumbnailCache: @unchecked Sendable {
             return Handoff(value: UIImage(cgImage: cgImage))
         }.value.value
         if let image {
-            cache.setObject(image, forKey: key(url, pixels, revision))
+            cache.setObject(image, forKey: key(url, pixels, revision), cost: image.decodedByteCount)
         }
         return image
     }
