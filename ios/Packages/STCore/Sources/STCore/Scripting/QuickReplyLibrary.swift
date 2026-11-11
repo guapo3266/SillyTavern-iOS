@@ -328,7 +328,7 @@ public struct QuickReplySet: Sendable, Equatable, Identifiable {
 
 /// One active set reference (`set` name + `isVisible`).
 public struct QuickReplySetLink: Sendable, Equatable, Identifiable {
-    public var id: String { set }
+    public var id: String { self.set }
     public var set: String
     public var isVisible: Bool
 

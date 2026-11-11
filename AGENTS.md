@@ -8,7 +8,7 @@ Actualiza estas líneas junto con `ios/HANDOFF.md` al terminar cada sesión.
 
 - **Fase:** F4–F8 escritos e integrados (sin compilar todavía en Codemagic ni probar en dispositivo; auditoría estática en curso sin toolchain Swift local).
 - **Último build verificado:** `8725785ed`, Codemagic #15 (`6af396f46f37641a001789fb`), con archive e IPA correctos (anterior a los cambios F4–F8). En ese build, antes de quitar los tests de Codemagic, pasaron 144 tests de STCore y seis de interfaz.
-- **Pendiente al retomar:** lanzar el workflow «iOS (IPA sin firmar)» en Codemagic para verificar compilación y empaquetar IPA tras F4–F8, ejecutar `swift test` donde haya toolchain Swift y probar en iPhone la generación real y los nuevos flujos F4–F8.
+- **Pendiente al retomar:** el primer build de F4–F8 (`2516fecb6`) falló en STCore por un error de sintaxis, ya corregido; seguir lanzando el workflow «iOS (IPA sin firmar)» y corrigiendo errores hasta que compile y empaquete la IPA, ejecutar `swift test` donde haya toolchain Swift y probar en iPhone la generación real y los nuevos flujos F4–F8.
 - **Actualizado:** 2026-11-10.
 
 ## Obligatorio en cada sesión

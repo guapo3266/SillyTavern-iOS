@@ -5,6 +5,7 @@ Estado del port para quien siga. **Actualízalo al terminar cada sesión** (ver 
 ## Dónde estamos
 
 - **Fase actual: F4–F8 escritos e integrados (pendientes de compilación en Codemagic y prueba en dispositivo).** Todo el código nuevo se escribió en Windows sin toolchain local de Swift; pendiente pasar por el workflow «iOS (IPA sin firmar)» de Codemagic y verificar en iPhone. Actualizado el 2026-11-10.
+- **Primer build de F4–F8 (`2516fecb6`): falló en STCore** con un error de sintaxis (`QuickReplyLibrary.swift:331`, `{ set }` se leía como setter). El error de sintaxis paró la compilación antes de comprobar tipos, así que los demás errores aún no se conocen. Corregido junto con el `Hashable` de `DataBankAttachment` (su `JSONObject` no es `Hashable`); falta el build que lo confirme y los siguientes, módulo a módulo (STCore → STPlatform → STUI).
 - Último build verificado en Codemagic: **`8725785ed`**, **#15** (`6af396f46f37641a001789fb`), **10m 7s** (base previa a las oleadas F4–F8). **144/144 tests en 17 suites**, `ARCHIVE SUCCEEDED`, IPA publicada y **6/6 tests de interfaz**, `TEST SUCCEEDED`. [Resultado de Codemagic](https://codemagic.io/app/6af28270ebc43fbcec66adc9/build/6af396f46f37641a001789fb).
 - Por instrucción del usuario, Codemagic queda reservado para generar y publicar la IPA. Se quitaron los tests de STCore y la opción de simulador del workflow. Se revisó el YAML localmente sin lanzar un build.
 - IPA #15 previa: **`C:\Users\guapo\Downloads\SillyTavern-envio-8725785ed.ipa`** (18,123,577 bytes; `0.1.0 (2)`, `app.stnative.SillyTavern`, arm64).

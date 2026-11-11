@@ -71,6 +71,15 @@ public struct DataBankAttachment: Identifiable, Hashable, Sendable {
         object.removeValue(forKey: "disabled")
         return object
     }
+
+    // `JSONObject` is not Hashable, so hash the fields that identify the file.
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(url)
+        hasher.combine(name)
+        hasher.combine(size)
+        hasher.combine(created)
+        hasher.combine(isDisabled)
+    }
 }
 
 /// Pure helpers for reading and mutating Data Bank attachments across global,
