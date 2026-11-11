@@ -126,18 +126,23 @@ private struct PersonaPhotoPicker: View {
     @State private var loading: Task<Void, Never>?
 
     var body: some View {
+        // PhotosPicker builds its label outside the main actor: read the
+        // main-actor state here and hand the label plain values.
+        let shownPreview = preview
+        let avatarURL = avatar.flatMap { app.personaAvatarURL($0) }
+        let avatarRevision = avatar.map { app.personaAvatarRevision($0) } ?? 0
+        let showsProgress = isLoading
         PhotosPicker(selection: $photo, matching: .images) {
             ZStack(alignment: .bottomTrailing) {
-                if let preview {
-                    Image(uiImage: preview).resizable().scaledToFill()
+                if let shownPreview {
+                    Image(uiImage: shownPreview).resizable().scaledToFill()
                         .frame(width: 80, height: 80).clipShape(Circle())
                 } else {
-                    Avatar(url: avatar.flatMap { app.personaAvatarURL($0) }, size: 80,
-                           revision: avatar.map { app.personaAvatarRevision($0) } ?? 0)
+                    Avatar(url: avatarURL, size: 80, revision: avatarRevision)
                 }
                 Image(systemName: "camera.fill").font(.caption).padding(6).background(.regularMaterial, in: Circle())
             }
-            .overlay { if isLoading { ProgressView() } }
+            .overlay { if showsProgress { ProgressView() } }
         }
         .buttonStyle(.borderless)
         .accessibilityLabel(Text("Cambiar avatar"))

@@ -541,7 +541,7 @@ private struct PromptManagerRow: View {
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
-            Toggle("", isOn: Binding(get: { entry.enabled }, set: onToggle))
+            Toggle("", isOn: Binding(get: { entry.enabled }, set: { onToggle($0) }))
                 .labelsHidden()
         }
         .contentShape(Rectangle())

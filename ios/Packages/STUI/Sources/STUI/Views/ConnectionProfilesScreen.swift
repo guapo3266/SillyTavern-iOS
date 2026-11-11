@@ -188,7 +188,7 @@ public struct ConnectionProfilesScreen: View {
                 }
             }
             Spacer()
-            if let chat, chatBoundProfileID == profile.id {
+            if chat != nil, chatBoundProfileID == profile.id {
                 Image(systemName: "pin.fill")
                     .foregroundStyle(.secondary)
                     .accessibilityLabel(Text("Fijado a este chat"))

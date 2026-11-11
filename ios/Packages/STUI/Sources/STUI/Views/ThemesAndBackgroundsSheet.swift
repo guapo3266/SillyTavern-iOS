@@ -312,10 +312,12 @@ public struct ThemesAndBackgroundsSheet: View {
     }
 
     private var backgroundsSection: some View {
-        Section {
+        // PhotosPicker's label closure is Sendable: give it a plain value, not @State.
+        let importing = isImportingPhoto
+        return Section {
             HStack(spacing: 12) {
                 PhotosPicker(selection: $selectedPhoto, matching: .images) {
-                    if isImportingPhoto {
+                    if importing {
                         ProgressView()
                     } else {
                         Label("Fotos", systemImage: "photo.badge.plus")
