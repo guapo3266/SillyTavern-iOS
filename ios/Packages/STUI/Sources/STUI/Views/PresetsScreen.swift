@@ -292,7 +292,15 @@ public struct PresetsScreen: View {
                 let value = app.chatSettings.value(key)
                 return value.isNull ? "" : value.jsString
             },
-            set: { newValue in app.updateChatCompletion { $0[key] = .string(newValue) } }
+            set: { newValue in
+                app.updateChatCompletion { raw in
+                    raw[key] = .string(newValue)
+                    // Headers written now are for the server in use now.
+                    if key == "custom_include_headers" {
+                        ChatCompletionSettings.bindIncludeHeaders(in: &raw)
+                    }
+                }
+            }
         )
     }
 

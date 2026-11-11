@@ -75,6 +75,8 @@ public final class AppModel {
     @ObservationIgnored private var connectionProfileRequest = 0
     /// The profile an opened chat is still applying while its preset loads.
     @ObservationIgnored private var pendingBoundProfile: (request: Int, id: String)?
+    /// The chat the connection settings follow: the one opened last.
+    @ObservationIgnored private weak var connectionOwner: ChatModel?
     /// False for the test fixture, whose keys are injected.
     @ObservationIgnored private var readsKeychain = true
     @ObservationIgnored let client: ChatHTTPClient
@@ -345,25 +347,51 @@ public final class AppModel {
 
     public func applyBoundConnectionProfileIfNeeded(characterAvatar: String?, chatMetadata: JSONObject?) async {
         let request = beginConnectionProfileRequest()
-        await applyBoundConnectionProfileIfNeeded(characterAvatar: characterAvatar, chatMetadata: chatMetadata, request: request)
+        await beginBoundConnectionProfile(characterAvatar: characterAvatar, chatMetadata: chatMetadata, request: request)?.value
     }
 
-    func applyBoundConnectionProfileIfNeeded(characterAvatar: String?, chatMetadata: JSONObject?, request: Int) async {
-        guard connectionProfileRequest == request else { return }
+    /// Starts applying the profile bound to a chat that was just opened. It is
+    /// decided now, so a send right after already goes to its server
+    /// (`pendingConnectionProfileID`); the task ends once its preset is in.
+    @discardableResult
+    func beginBoundConnectionProfile(characterAvatar: String?, chatMetadata: JSONObject?, request: Int) -> Task<Void, Never>? {
+        guard connectionProfileRequest == request else { return nil }
         let library = connectionProfileLibrary
         guard let target = library.boundProfile(forCharacter: characterAvatar, chatMetadata: chatMetadata) else {
-            return
+            return nil
         }
         // The selected ID survives manual adjustments. Compare what the profile
         // actually sets before deciding that there is nothing to reapply.
         var resolved = settings
         ConnectionProfileLibrary.apply(profile: target, to: &resolved)
-        guard resolved != settings else { return }
+        guard resolved != settings else { return nil }
         pendingBoundProfile = (request, target.id)
-        defer {
-            if pendingBoundProfile?.request == request { pendingBoundProfile = nil }
+        return Task { [weak self] in
+            guard let self else { return }
+            await self.applyConnectionProfile(target, request: request)
+            if self.pendingBoundProfile?.request == request { self.pendingBoundProfile = nil }
         }
-        await applyConnectionProfile(target, request: request)
+    }
+
+    /// Makes `chat` the one the connection settings follow. The chat it
+    /// replaces keeps the connection it had, for what it still sends from the
+    /// background (a Quick Reply after its reply, a script still running).
+    func takeConnection(for chat: ChatModel) {
+        guard connectionOwner !== chat else { return }
+        if let previous = connectionOwner {
+            var kept = settings
+            // Its profile may still be loading: its server and key are already its own.
+            if let pendingID = pendingConnectionProfileID, let profile = connectionProfileLibrary.profile(withID: pendingID) {
+                ConnectionProfileLibrary.apply(profile: profile, to: &kept)
+            }
+            previous.backgroundSettings = kept
+        }
+        connectionOwner = chat
+        chat.backgroundSettings = nil
+    }
+
+    func ownsConnection(_ chat: ChatModel) -> Bool {
+        connectionOwner === chat
     }
 
     /// The bound profile an opened chat is still applying, nil once it is
@@ -696,13 +724,9 @@ public final class AppModel {
     }
 
     nonisolated static func customKeySlot(for urlString: String) -> String? {
-        guard let url = URL(string: jsTrim(urlString)),
-              let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
-              let host = url.host?.lowercased(), !host.isEmpty else { return nil }
-        let port = url.port.map { ":\($0)" } ?? ""
         // Earlier slots may contain keys assigned from the URL active at upgrade.
         // Only use keys explicitly saved for a server in this namespace.
-        return "\(Provider.custom.secretKey).v2@\(scheme)://\(host)\(port)"
+        ChatCompletionSettings.serverOrigin(of: urlString).map { "\(Provider.custom.secretKey).v2@\($0)" }
     }
 
     public func apiKey(for provider: Provider) -> String {

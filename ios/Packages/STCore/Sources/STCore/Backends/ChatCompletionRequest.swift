@@ -109,7 +109,9 @@ public enum ChatCompletionRequestBuilder {
             data["custom_url"] = .string(settings.customURL)
             data["custom_include_body"] = .string(context.substitute(settings.value("custom_include_body").jsString))
             data["custom_exclude_body"] = .string(context.substitute(settings.value("custom_exclude_body").jsString))
-            data["custom_include_headers"] = .string(context.substitute(settings.value("custom_include_headers").jsString))
+            // Only to the server they were written for: they can hold credentials.
+            let headers = settings.sendsIncludeHeaders ? settings.value("custom_include_headers").jsString : ""
+            data["custom_include_headers"] = .string(context.substitute(headers))
         }
         if source == "deepseek" {
             // DeepSeek rejects a top_p of 0.

@@ -90,6 +90,38 @@ public struct ChatCompletionSettings: Sendable {
     public var deepSeekModel: String { string("deepseek_model") }
     public var customModel: String { string("custom_model") }
     public var customURL: String { string("custom_url") }
+
+    /// The server `custom_include_headers` were written for (a key of the
+    /// port; SillyTavern ignores it). Headers can carry credentials, such as
+    /// an `Authorization` that replaces the key, so they go to that server only.
+    public static let includeHeadersServerKey = "custom_include_headers_server"
+
+    /// Whether `custom_include_headers` were written for the server `custom_url` points at.
+    public var sendsIncludeHeaders: Bool {
+        guard let origin = Self.serverOrigin(of: customURL) else { return false }
+        return value(Self.includeHeadersServerKey).stringValue == origin
+    }
+
+    /// `scheme://host[:port]` of an http(s) URL, lowercased; nil for anything else.
+    public static func serverOrigin(of urlString: String) -> String? {
+        guard let url = URL(string: jsTrim(urlString)),
+              let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
+              let host = url.host?.lowercased(), !host.isEmpty else { return nil }
+        let port = url.port.map { ":\($0)" } ?? ""
+        return "\(scheme)://\(host)\(port)"
+    }
+
+    /// Ties the headers in `oaiSettings` to `urlString`'s server, `custom_url`'s
+    /// by default. Without headers or a valid server, they are tied to none.
+    public static func bindIncludeHeaders(in oaiSettings: inout JSONObject, to urlString: String? = nil) {
+        let headers = oaiSettings["custom_include_headers"]?.stringValue ?? ""
+        let url = urlString ?? oaiSettings["custom_url"]?.stringValue ?? ""
+        if !jsTrim(headers).isEmpty, let origin = serverOrigin(of: url) {
+            oaiSettings[includeHeadersServerKey] = .string(origin)
+        } else {
+            oaiSettings.removeValue(forKey: includeHeadersServerKey)
+        }
+    }
     public var biasPresetSelected: String { string("bias_preset_selected") }
 
     /// The subset of `default_settings` in openai.js that the app reads.

@@ -124,6 +124,9 @@ public final class ChatModel {
     /// The running generation was started by such a Quick Reply: its own user
     /// and reply events run none either, even after the Quick Reply returned.
     @ObservationIgnored var generationPreventsAutoExecute = false
+    /// The settings this chat had when another chat was opened: what it sends
+    /// from the background goes to its own server, not the open chat's.
+    @ObservationIgnored var backgroundSettings: JSONObject?
     @ObservationIgnored var chatWriter: ChatWriter?
     @ObservationIgnored var groupWriter: GroupWriter?
     @ObservationIgnored var saveRevision = 0

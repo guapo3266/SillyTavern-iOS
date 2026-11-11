@@ -153,6 +153,36 @@ struct GenerationTests {
         #expect(plan.body["top_p"] == 0.9)
     }
 
+    @Test func includeHeadersGoOnlyToTheirServer() {
+        var raw: JSONObject = [
+            "chat_completion_source": "custom",
+            "custom_url": "https://A.example:8443/v1",
+            "custom_include_headers": "Authorization: Bearer secret-a",
+        ]
+        ChatCompletionSettings.bindIncludeHeaders(in: &raw)
+        #expect(raw["custom_include_headers_server"] == "https://a.example:8443")
+
+        func headers(_ raw: JSONObject) -> [String: String] {
+            let context = ChatCompletionRequestContext(settings: ChatCompletionSettings(raw), model: "m", type: "normal", messages: [["role": "user", "content": "Hi"]], names: PromptNames(charName: "C", userName: "U"))
+            return ChatCompletionRequestBuilder.build(context).headers
+        }
+        #expect(headers(raw)["Authorization"] == "Bearer secret-a")
+
+        raw["custom_url"] = "https://b.example/v1"
+        #expect(headers(raw).isEmpty, "another server gets none")
+        raw.removeValue(forKey: "custom_include_headers_server")
+        raw["custom_url"] = "https://a.example:8443/v1"
+        #expect(headers(raw).isEmpty, "headers tied to no server go nowhere")
+
+        // SillyTavern's headers stay with SillyTavern's server, not the app's.
+        let merged = SillyTavernImport.mergeSettings(
+            imported: ["oai_settings": ["custom_url": "https://st.example/v1", "custom_include_headers": "X-Key: 1"]],
+            current: ["oai_settings": ["custom_url": "https://app.example/v1"]]
+        )
+        #expect(merged["oai_settings"]?["custom_url"] == "https://app.example/v1")
+        #expect(merged["oai_settings"]?["custom_include_headers_server"] == "https://st.example")
+    }
+
     @Test func customEndpointsApplyYAMLAndPostProcessing() {
         let custom = settings([
             "chat_completion_source": "custom",
@@ -161,6 +191,7 @@ struct GenerationTests {
             "custom_include_body": "top_k: 20",
             "custom_exclude_body": "- frequency_penalty",
             "custom_include_headers": "X-Test: \"{{char}}\"",
+            "custom_include_headers_server": "https://example.test",
             "custom_prompt_post_processing": "strict",
             "seed": 7,
         ])

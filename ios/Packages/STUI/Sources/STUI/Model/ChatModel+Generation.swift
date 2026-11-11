@@ -32,11 +32,14 @@ extension ChatModel {
     }
 
     func generationConnection(reportValidationError: Bool = true) -> GenerationConnection? {
-        // A chat opened a moment ago can still be loading its bound profile's
-        // preset: its server and key apply already. Once the profile is in the
-        // settings, what changed since (a model picked in the chat) stands.
-        var effectiveSettings = app.settings
-        if let pendingID = app.pendingConnectionProfileID,
+        // A chat replying in the background keeps the connection it had when
+        // another chat was opened. The open one uses the settings, and while
+        // its bound profile still loads a preset, that profile's server and
+        // key. Once the profile is in, what changed since (a model picked in
+        // the chat) stands.
+        let isOpen = app.ownsConnection(self)
+        var effectiveSettings = isOpen ? app.settings : (backgroundSettings ?? app.settings)
+        if isOpen, let pendingID = app.pendingConnectionProfileID,
            let profile = app.connectionProfileLibrary.boundProfile(
                forCharacter: isGroup ? nil : character.avatar, chatMetadata: chatMetadata
            ), profile.id == pendingID {

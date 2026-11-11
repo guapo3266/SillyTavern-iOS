@@ -12,9 +12,15 @@ extension ChatModel {
     public var personaAvatar: String { app.personaLibrary.selectedAvatar }
 
     public func activatePersona() {
+        app.takeConnection(for: self)
         let profileRequest = app.beginConnectionProfileRequest()
+        let boundAvatar = isGroup ? nil : character.avatar
         if isGenerating {
             if let generatingPersonaAvatar { app.selectPersona(generatingPersonaAvatar) }
+            // The reply keeps the connection it started with, so the chat's
+            // own profile applies now. Coming back mid-reply from a chat with
+            // another profile would otherwise leave its server for the next message.
+            app.beginBoundConnectionProfile(characterAvatar: boundAvatar, chatMetadata: file.metadata, request: profileRequest)
             return
         }
         var metadata = file.metadata
@@ -23,23 +29,15 @@ extension ChatModel {
         if metadata != file.metadata { file.metadata = metadata; save() }
         refreshPersonaDisplay()
 
-        let boundAvatar = isGroup ? nil : character.avatar
-        let boundMetadata = file.metadata
         let boundChatID = chatName
-        let shouldActivateSession = !hasActivatedSession
-        if shouldActivateSession {
-            hasActivatedSession = true
-        }
+        let applying = app.beginBoundConnectionProfile(
+            characterAvatar: boundAvatar, chatMetadata: file.metadata, request: profileRequest
+        )
+        guard !hasActivatedSession else { return }
+        hasActivatedSession = true
         Task { [weak self] in
-            guard let self else { return }
-            if !self.isGenerating, self.chatName == boundChatID {
-                await self.app.applyBoundConnectionProfileIfNeeded(
-                    characterAvatar: boundAvatar, chatMetadata: boundMetadata, request: profileRequest
-                )
-            }
-            if shouldActivateSession {
-                await self.runInitialSessionQuickReplies(in: boundChatID)
-            }
+            await applying?.value
+            await self?.runInitialSessionQuickReplies(in: boundChatID)
         }
     }
 

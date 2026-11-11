@@ -4,7 +4,7 @@ Estado del port para quien siga. **Actualízalo al terminar cada sesión** (ver 
 
 ## Dónde estamos
 
-- **Fase actual: F4–F8 integradas.** Quedan por compilar y probar en iPhone los diez cambios de la revisión de la IPA 6. Actualizado el 2026-11-11.
+- **Fase actual: F4–F8 integradas.** Quedan por compilar y probar en iPhone los diez cambios de la revisión de la IPA 6 y los dos arreglos de privacidad de la conexión. Actualizado el 2026-11-11.
 - **Último artefacto verificado:** `C:\Users\guapo\Downloads\SillyTavern-unsigned (6).ipa` contiene el lote de 13 cambios de `80184025c`. Se comprobó en el binario y en el registro de descarga. Pendiente de verificar en iPhone. [Build de Codemagic](https://codemagic.io/app/6af28270ebc43fbcec66adc9/build/6af3f8b66f37641a0017a359).
 - **Build #18: F4–F8 compilan.** Archive correcto e IPA de 18,88 MB (`SillyTavern-unsigned.ipa`); el zip de artefactos solo trae `xcodebuild.log`. Construido tras los arreglos de `f366e990b`, `aa3002c67`, `f0dca151c` y `99b7595f5`: confirmar en Codemagic el commit exacto. Pendiente de probar en iPhone.
 - **Primer build de F4–F8 (`2516fecb6`): falló en STCore** con un error de sintaxis (`QuickReplyLibrary.swift:331`, `{ set }` se leía como setter). El error de sintaxis paró la compilación antes de comprobar tipos, así que los demás errores aún no se conocen. Corregido junto con el `Hashable` de `DataBankAttachment` (su `JSONObject` no es `Hashable`).
@@ -217,10 +217,19 @@ El usuario pegó 13 hallazgos de una revisión por lectura del código; se confi
 - **Rutas dentro de la carpeta de datos:** `DataStore.staysInsideRoot` resuelve los enlaces solo en la parte de la ruta que existe. `resolvingSymlinksInPath` quita `/private` únicamente de rutas existentes, y en iOS `/var` enlaza a `/private/var`, así que un archivo nuevo parecía estar fuera de la carpeta. La comprobación anterior habría rechazado todo archivo nuevo al importar desde SillyTavern y al restaurar una copia. Se usa en ambas.
 - Revisión estática y simulaciones en Python de las rutas y del perfil pendiente. Pendientes de compilar y verificar en un iPhone.
 
+## Privacidad de la conexión (escrito, sin build)
+
+Una revisión estática de `a6e6209a2` encontró dos maneras de enviar datos a un servidor ajeno; las dos se confirmaron en el código.
+
+- **Chat que vuelve mientras responde:** `activatePersona` salía antes de aplicar el perfil vinculado si el chat estaba generando, así que al volver a A desde B (con otro perfil) seguía activo el servidor de B para el siguiente mensaje de A. Ahora el perfil se aplica también a mitad de respuesta, ya que cada generación conserva su conexión. `AppModel.beginBoundConnectionProfile` decide al abrir el chat, sin esperar a una tarea, y marca el perfil pendiente mientras carga el preset.
+- **Chat en segundo plano:** la app sigue la conexión del chat abierto (`AppModel.takeConnection`, llamado desde `activatePersona`). El chat que deja de estar abierto guarda los ajustes que tenía (`ChatModel.backgroundSettings`), con su perfil pendiente si lo había. Así, lo que envía después desde segundo plano (una respuesta rápida tras su respuesta, un script en curso) va a su servidor y no al del chat abierto.
+- **Cabeceras personalizadas:** `custom_include_headers` queda ligada al servidor para el que se escribió (`custom_include_headers_server`, clave propia del port que SillyTavern ignora) y solo se envía a ese servidor. Ni los perfiles ni la importación las cambiaban, y una cabecera `Authorization` sustituía la clave. Editarlas en Presets las liga al servidor en uso. Las importadas desde SillyTavern quedan ligadas al servidor de SillyTavern. Las escritas antes de este cambio no tienen servidor y no se envían hasta guardarlas de nuevo una vez.
+- Verificado con el comprobador de llaves, `git diff --check` y simulaciones en Python; test nuevo `includeHeadersGoOnlyToTheirServer` sin ejecutar. Pendiente de compilar.
+
 ## Siguiente paso
 
 1. **Generar la próxima IPA:** lanzar a mano el workflow «iOS (IPA sin firmar)» sobre `ios-native` cuando los cambios estén en la rama remota.
-2. **Verificar en iPhone:** introducir de nuevo una clave compatible con OpenAI, comprobar el perfil de un chat después de editar la URL y el destino del resumen al cambiar de chat. Con datos de prueba, repetir la secuencia de respuestas rápidas, usar `/del` y `/cut` fuera de rango y borrar un grupo durante una respuesta. Probar una restauración válida y un ZIP conflictivo, una importación con una entrada dañada, un ajuste de World Info fuera de rango y una exportación grande.
+2. **Verificar en iPhone:** introducir de nuevo una clave compatible con OpenAI, comprobar el perfil de un chat después de editar la URL y el destino del resumen al cambiar de chat. Con datos de prueba, repetir la secuencia de respuestas rápidas, usar `/del` y `/cut` fuera de rango y borrar un grupo durante una respuesta. Probar una restauración válida y un ZIP conflictivo, una importación con una entrada dañada, un ajuste de World Info fuera de rango y una exportación grande. Con dos personajes vinculados a perfiles de servidores distintos, abrir el segundo mientras el primero responde, volver al primero antes de que termine y comprobar a qué servidor va su siguiente mensaje.
 
 ## Cómo verificar
 

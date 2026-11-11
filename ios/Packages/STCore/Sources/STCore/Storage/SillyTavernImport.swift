@@ -195,6 +195,13 @@ public enum SillyTavernImport {
             }
             result["power_user"] = .object(power)
         }
+        // SillyTavern's extra headers were written for its own server, which
+        // the app's connection may replace: they stay tied to that server.
+        if var oai = result["oai_settings"]?.objectValue {
+            let importedURL = imported["oai_settings"]?["custom_url"]?.stringValue ?? ""
+            ChatCompletionSettings.bindIncludeHeaders(in: &oai, to: importedURL)
+            result["oai_settings"] = .object(oai)
+        }
         return result
     }
 
