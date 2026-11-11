@@ -123,7 +123,7 @@ enum GlossaryKey: String, CaseIterable, Identifiable, Sendable {
     // Appearance
     case theme, themeColors, blur, fontSize, portraitMode, backgroundFit, backgroundPin, tags
     // Backups
-    case backupZip, backupRestoreMode, chatBackups, sideloadExpiry
+    case backupZip, backupRestoreMode, chatBackups, sideloadExpiry, sillyTavernImport
     // Prompt inspector
     case inspector, inspectorMetrics
 
@@ -616,6 +616,9 @@ enum GlossaryKey: String, CaseIterable, Identifiable, Sendable {
         case .sideloadExpiry:
             GlossaryEntry(.backup, "calendar", "Caducidad de la app",
                           "Instalada con un Apple ID gratuito, la app caduca a los 7 días. Reinstalarla conserva los datos, pero conviene exportar una copia de vez en cuando.")
+        case .sillyTavernImport:
+            GlossaryEntry(.backup, "square.and.arrow.down.on.square", "Importar desde SillyTavern",
+                          "Elige un .zip con tu carpeta data/default-user de SillyTavern, entera o solo una parte (por ejemplo, personajes y lorebooks). Los .zip que copies a la carpeta de la app aparecen arriba. Encuentra los datos aunque el zip tenga carpetas de más; deja fuera las claves de API, las copias automáticas, las miniaturas y los .bak. Si un archivo ya existe, se queda el más reciente. Los ajustes conservan tu conexión actual, y los lorebooks incrustados en las tarjetas se importan y se vinculan.")
 
         // MARK: Prompt inspector
         case .inspector:

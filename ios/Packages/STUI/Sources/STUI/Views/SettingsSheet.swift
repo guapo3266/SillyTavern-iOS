@@ -7,6 +7,7 @@ struct SettingsSheet: View {
     var chat: ChatModel? = nil
     @Environment(\.dismiss) private var dismiss
     @State private var key = ""
+    @State private var showsSillyTavernImport = false
 
     private var settings: ChatCompletionSettings { app.chatSettings }
 
@@ -131,6 +132,11 @@ struct SettingsSheet: View {
                     NavigationLink {
                         BackupSheet(app: app, chat: chat)
                     } label: { Label("Copias de seguridad", systemImage: "archivebox") }
+                    Button {
+                        showsSillyTavernImport = true
+                    } label: {
+                        Label("Importar desde SillyTavern", systemImage: "square.and.arrow.down.on.square")
+                    }
                 }
 
                 Section {
@@ -146,6 +152,9 @@ struct SettingsSheet: View {
                         dismiss()
                     } label: { Image(systemName: "checkmark") }
                 }
+            }
+            .sheet(isPresented: $showsSillyTavernImport) {
+                SillyTavernImportSheet(app: app)
             }
             .onAppear { key = app.apiKey(for: app.provider) }
             .onChange(of: app.provider) { _, provider in key = app.apiKey(for: provider) }

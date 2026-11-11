@@ -160,7 +160,9 @@ public enum ZipArchive {
         return output
     }
 
-    public static func decode(_ data: Data) throws -> [ZipEntry] {
+    /// Reads every file entry. `include` sees each path first: entries it rejects
+    /// are skipped without being decompressed (useful for large archives).
+    public static func decode(_ data: Data, include: (String) -> Bool = { _ in true }) throws -> [ZipEntry] {
         guard data.count >= 22 else {
             throw ZipError.invalidArchive
         }
@@ -224,6 +226,9 @@ public enum ZipArchive {
 
             // Skip directory entries after validating path safety.
             if safePath.hasSuffix("/") {
+                continue
+            }
+            guard include(safePath) else {
                 continue
             }
 

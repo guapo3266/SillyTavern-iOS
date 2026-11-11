@@ -107,6 +107,16 @@ Petición del usuario: explicar cada función sin romper la regla de oro (nada d
 - Los pickers segmentados ocultan su etiqueta: el «!» va al lado, en un `HStack` (ver nota del autor y prompts de presets).
 - «Modo retrato» solo guarda `waifuMode` para SillyTavern; la app aún no cambia la vista (el glosario lo dice).
 
+## Importar desde SillyTavern (escrito, sin build)
+
+Petición del usuario: traer sus personajes y lorebooks desde su SillyTavern de PC.
+
+- `STCore/Storage/SillyTavernImport.swift`: `SillyTavernImport.plan(zip:)` encuentra la carpeta de datos dentro del zip (vale `default-user/…`, `data/default-user/…` o la carpeta SillyTavern entera: gana la ruta con más entradas), y `classify` solo acepta lo que la app lee (tarjetas `.png`, chats `.jsonl`, `worlds`, `User Avatars`, fondos, presets, Quick Replies, temas, `user/files` y `user/images`, `settings.json`). Nunca entran `secrets.json`, `backups`, `thumbnails`, copias `.bak` ni extensiones. `DataStore.importSillyTavern` añade lo que falta y sustituye solo por copias más nuevas; `settings.json` se fusiona conservando la conexión de la app (`chat_completion_source`, `custom_url`, `deepseek_model`, `custom_model`).
+- `ZipArchive.decode(_:include:)`: filtro para no descomprimir lo que no se importa.
+- `STUI/Views/SillyTavernImportSheet.swift`: ofrece los `.zip` que haya en la carpeta de la app (Documents) o uno de Archivos; muestra por categorías lo que trae, con interruptores; importa, recarga y, para cada tarjeta con lorebook incrustado cuyo libro vinculado falte, lo importa y lo vincula (lo que en SillyTavern se acepta a mano). Entradas: menú + de la biblioteca y Ajustes. Glosario: `.sillyTavernImport`.
+- Probado con un espejo en Python de `dataRoot`/`classify` sobre los datos reales del usuario: su zip de personajes (9 + 8 lorebooks), su `default-user` por dentro y envuelto, y la carpeta SillyTavern entera; en todos se detecta bien la raíz y no entra nada de lo excluido. `SillyTavernImportTests` documenta las reglas (sin ejecutar: no hay toolchain y Codemagic no corre tests).
+- El usuario tiene `C:\Users\guapo\Downloads\SillyTavern-personajes.zip` (sus 9 personajes actuales y 8 lorebooks V4) para probarlo.
+
 ## Siguiente paso
 
 1. **Compilar en Codemagic:** subir commit a `ios-native` (`private`) y lanzar a mano el workflow «iOS (IPA sin firmar)» para comprobar que `STCore`, `STPlatform`, `STUI` y `App` compilan sin errores ni avisos de Swift 6 y generan la nueva IPA.

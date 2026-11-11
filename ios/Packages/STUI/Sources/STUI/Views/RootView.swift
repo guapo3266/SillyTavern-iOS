@@ -24,6 +24,7 @@ public struct RootView: View {
     @State private var editor: CharacterEditorTarget?
     @State private var tagTarget: TagManagerTarget?
     @State private var showsImporter = false
+    @State private var showsSillyTavernImport = false
     @State private var showsExporter = false
     @State private var exportTarget: CharacterExportTarget?
     @State private var deletingCharacter: TavernCharacter?
@@ -112,6 +113,9 @@ public struct RootView: View {
                                     editor = CharacterEditorTarget(character: nil)
                                 }
                                 Button("Importar", systemImage: "square.and.arrow.down") { showsImporter = true }
+                                Button("Importar desde SillyTavern", systemImage: "square.and.arrow.down.on.square") {
+                                    showsSillyTavernImport = true
+                                }
                             } label: {
                                 if app.isWritingCharacter { ProgressView() } else { Image(systemName: "plus") }
                             }
@@ -188,6 +192,9 @@ public struct RootView: View {
                     open(saved.avatar)
                 }
             }
+        }
+        .sheet(isPresented: $showsSillyTavernImport) {
+            SillyTavernImportSheet(app: app)
         }
         .fileImporter(isPresented: $showsImporter, allowedContentTypes: [.png, .json], allowsMultipleSelection: true) { result in
             switch result {
