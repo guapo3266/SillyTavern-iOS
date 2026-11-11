@@ -515,18 +515,9 @@ public struct DataBankScreen: View {
 
     // MARK: - Vector Actions
 
+    /// The same address and key the chat uses for its vectors.
     private func resolvedEmbeddingCredentials(for settings: VectorSettings) -> (baseURL: URL?, apiKey: String?) {
-        guard settings.isOpenAISource else { return (nil, nil) }
-        let trimmedOverride = settings.endpointURL.trimmingCharacters(in: .whitespacesAndNewlines)
-        let customBase = URL(string: app.chatSettings.customURL.trimmingCharacters(in: .whitespacesAndNewlines))
-        let baseURL = URL(string: trimmedOverride)
-            ?? (app.provider == .custom ? app.provider.wire(settings: app.chatSettings, sessionID: "")?.baseURL : nil)
-            ?? customBase
-            ?? URL(string: "https://api.openai.com/v1")
-
-        let customKey = app.apiKey(for: .custom)
-        let key = customKey.isEmpty ? app.apiKey(for: app.provider) : customKey
-        return (baseURL, key)
+        app.resolvedEmbeddingCredentials(for: settings)
     }
 
     private func reindexVectors() async {

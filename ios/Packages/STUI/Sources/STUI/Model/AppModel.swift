@@ -369,8 +369,12 @@ public final class AppModel {
             ?? customBase
             ?? URL(string: "https://api.openai.com/v1")
 
-        let customKey = apiKey(for: .custom)
-        let key = customKey.isEmpty ? apiKey(for: provider) : customKey
+        // A key goes only to its own address: the active provider's key when
+        // the vectors use that provider's URL, the custom key everywhere else.
+        // Falling back to the provider's key sent, say, the DeepSeek key to
+        // api.openai.com or to a typed endpoint.
+        let providerBase = provider.wire(settings: chatSettings, sessionID: "")?.baseURL
+        let key = baseURL != nil && baseURL == providerBase ? apiKey(for: provider) : apiKey(for: .custom)
         return (baseURL, key)
     }
 

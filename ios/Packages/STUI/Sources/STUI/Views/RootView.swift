@@ -288,6 +288,11 @@ public struct RootView: View {
         .onChange(of: app.reloadGeneration) { _, _ in
             let activeCharacterAvatar = current?.isGroup == false ? current?.character.avatar : nil
             let activeGroupID = current?.group?.id
+            // These copies predate the reload and no longer save: stop what
+            // they are still generating instead of paying for it.
+            for model in Array(chats.values) + Array(groupChats.values) where model.isGenerating {
+                model.stop()
+            }
             chats.removeAll()
             groupChats.removeAll()
             current = nil
@@ -405,7 +410,8 @@ public struct RootView: View {
 
     /// Open chats stay loaded so a reply can finish while another chat is on
     /// screen, but each holds its whole history: past a few, the least recent
-    /// idle ones are let go (they reload from disk when opened again).
+    /// idle ones without unsent text are let go (they reload from disk when
+    /// opened again).
     private func keepRecentChats(opening key: String) {
         let limit = 4
         recentChatKeys.removeAll { $0 == key }
@@ -418,7 +424,10 @@ public struct RootView: View {
                 recentChatKeys.removeAll { $0 == candidate }
                 continue
             }
-            guard model !== current, !model.isGenerating else { continue }
+            // Not the visible chat, one still at work, or one holding a draft
+            // or attachments: those live only in memory.
+            guard model !== current, !model.isGenerating, !model.isExecutingScript, !model.isSummarizing,
+                  model.draft.isEmpty, model.pendingAttachments.isEmpty else { continue }
             if isGroup {
                 groupChats.removeValue(forKey: id)
             } else {

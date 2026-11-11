@@ -88,16 +88,23 @@ extension ChatModel {
         }
     }
 
+    /// - Parameter connection: checked before the generation started. Each
+    ///   turn reads the connection again, whole, when it builds its request.
     func executeSingleGeneration(
         type: String,
-        connection: GenerationConnection,
+        connection _: GenerationConnection,
         userInput: String,
         groupSpeaker: TavernCharacter?
     ) async {
         await runAutoQuickRepliesIfNeeded(for: .beforeGeneration)
         guard !Task.isCancelled else { return }
 
-        let settings = app.chatSettings
+        // URL, model and key from one reading of the settings, taken now: a
+        // profile switched since the start (by a Quick Reply that just ran, or
+        // between a group's speakers) applies whole. Mixing readings could send
+        // the old key to the new URL.
+        guard let connection = generationConnection() else { return }
+        let settings = connection.settings
         let wire = connection.wire
         let apiKey = connection.apiKey
         let resolvedCharacter: TavernCharacter

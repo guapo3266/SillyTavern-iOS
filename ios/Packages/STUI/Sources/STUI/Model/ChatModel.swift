@@ -57,6 +57,10 @@ public final class ChatModel {
         }
     }
     @ObservationIgnored var fileStorage: ChatFile
+    /// `app.reloadGeneration` when this chat was opened. A backup restore or a
+    /// SillyTavern import reloads everything and reopens the chats; a copy
+    /// from before must not write over the new files.
+    @ObservationIgnored let openedAtReload: Int
     public var draft = ""
     public var pendingAttachments: [ChatAttachment] = []
     public internal(set) var isGenerating = false
@@ -125,6 +129,7 @@ public final class ChatModel {
 
     public init(app: AppModel, character: TavernCharacter) {
         self.app = app
+        openedAtReload = app.reloadGeneration
         self.character = character
         self.group = nil
         displayMacros = MacroContext(engine: app.engine, state: MacroState(), userName: app.userName, characterName: character.name, cardSource: CharacterCardSource(character: character))
@@ -146,6 +151,7 @@ public final class ChatModel {
 
     public init(app: AppModel, group: TavernGroup) {
         self.app = app
+        openedAtReload = app.reloadGeneration
         var resolvedGroup = group
         let members = resolvedGroup.memberCharacters(from: app.characters)
         let primary = members.first ?? TavernCharacter(avatar: "", card: ["name": .string(group.name)], rawJSON: "{}")
@@ -230,6 +236,9 @@ public final class ChatModel {
     // MARK: Saving
 
     func save() {
+        // Replaced on disk since it opened: a reply that was still streaming
+        // would otherwise save its old copy over the imported chat.
+        guard app.reloadGeneration == openedAtReload else { return }
         saveRevision += 1
         let revision = saveRevision
         let file = self.file

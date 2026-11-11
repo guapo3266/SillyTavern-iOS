@@ -174,6 +174,16 @@ Probado por el usuario en iPhone: con una respuesta en curso, el menú «···�
 - En `ChatMessageList` (`ChatScreen.swift`): `onScrollGeometryChange` calcula la distancia al final (tamaño del contenido más el margen inferior, menos el borde inferior visible) y solo cambia el estado al cruzar el umbral, así no redibuja la lista al desplazarse.
 - Verificado solo con el comprobador de llaves y cadenas; pendiente de compilar y de probar en iPhone (sobre todo que el botón quede justo encima de la barra de escritura).
 
+## Revisión: claves, importación y borradores (escrito, sin build)
+
+El usuario pegó tres hallazgos de una revisión; los tres se confirmaron en el código.
+
+- **P1, clave con otra URL:** en cada turno, `executeSingleGeneration` volvía a leer `app.chatSettings` (URL personalizada y modelo), pero usaba la clave y el *wire* tomados al empezar. Si se cambiaba de perfil durante una respuesta grupal (o lo hacía una respuesta rápida automática previa a la generación), el siguiente turno enviaba la clave anterior a la URL nueva. Ahora cada turno vuelve a resolver la conexión completa con `generationConnection()` después de las respuestas rápidas previas; el parámetro `connection` solo sirve para la comprobación inicial.
+- **Mismo problema en los vectores remotos (no estaba en la lista):** sin clave personalizada, `resolvedEmbeddingCredentials` usaba la clave del proveedor activo con la dirección de los vectores (la escrita, la personalizada o `api.openai.com`). Ahora la clave del proveedor solo se usa con la URL de ese proveedor y, en cualquier otro caso, la personalizada. `DataBankScreen` tenía una copia de la función: ahora llama a la de `AppModel`.
+- **P2, chat importado sobrescrito:** al importar un ZIP o restaurar una copia, `RootView` descartaba los chats abiertos, pero una respuesta en curso mantenía vivo su `ChatModel`, que al terminar guardaba su copia antigua encima del chat importado. Cada `ChatModel` recuerda `app.reloadGeneration` al abrirse (`openedAtReload`) y `save()` no escribe si hubo una recarga después. `RootView` además detiene las respuestas de esos chats al recargar. Consecuencia: importar o restaurar durante una respuesta la descarta.
+- **P2, borrador perdido:** `keepRecentChats` liberaba el chat inactivo más antiguo aunque tuviera texto escrito o adjuntos sin enviar, que solo viven en memoria. Ahora tampoco libera chats con borrador, adjuntos, un script en curso o un resumen en curso; puede haber más de cuatro abiertos mientras existan.
+- Verificado solo con el comprobador de llaves y cadenas; pendiente de compilar.
+
 ## Siguiente paso
 
 1. **Compilar en Codemagic:** lanzar a mano el workflow «iOS (IPA sin firmar)» sobre `ios-native` para comprobar el glosario, la importación y el pulido visual (incluido el catálogo de assets: icono y acento). Si falla, el usuario pega el log.
