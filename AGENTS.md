@@ -6,9 +6,9 @@ Esta rama (`ios-native`) es el port nativo de SillyTavern a iOS. Todo el trabajo
 
 Actualiza estas líneas junto con `ios/HANDOFF.md` al terminar cada sesión.
 
-- **Fase:** F4–F8 escritos e integrados (sin compilar todavía en Codemagic ni probar en dispositivo; auditoría estática en curso sin toolchain Swift local).
-- **Último build verificado:** `8725785ed`, Codemagic #15 (`6af396f46f37641a001789fb`), con archive e IPA correctos (anterior a los cambios F4–F8). En ese build, antes de quitar los tests de Codemagic, pasaron 144 tests de STCore y seis de interfaz.
-- **Pendiente al retomar:** los builds de F4–F8 fallaron primero en STCore (`2516fecb6`) y luego en STUI (`f366e990b`; STCore y STPlatform ya compilan), con los errores corregidos después; seguir lanzando el workflow «iOS (IPA sin firmar)» y corrigiendo errores hasta que compile y empaquete la IPA, ejecutar `swift test` donde haya toolchain Swift y probar en iPhone la generación real y los nuevos flujos F4–F8.
+- **Fase:** F4–F8 escritos e integrados; ya compilan (Codemagic #18). Sin probar en dispositivo y sin tests ejecutados desde #15.
+- **Último build verificado:** Codemagic #18 compiló y generó la IPA (18,88 MB) tras los arreglos de `f366e990b`…`99b7595f5`; confirmar en Codemagic qué commit exacto construyó. Último con tests: `8725785ed`, Codemagic #15 (`6af396f46f37641a001789fb`), con archive e IPA correctos (anterior a los cambios F4–F8). En ese build, antes de quitar los tests de Codemagic, pasaron 144 tests de STCore y seis de interfaz.
+- **Pendiente al retomar:** resultado de la prueba en iPhone de la IPA #18 (generación real y flujos F4–F8; si se cierra, pedir el `.ips`), ejecutar `swift test` donde haya toolchain Swift y revisar los avisos del log de #18 (`xcodebuild.log` en el zip de artefactos).
 - **Actualizado:** 2026-11-10.
 
 ## Obligatorio en cada sesión
