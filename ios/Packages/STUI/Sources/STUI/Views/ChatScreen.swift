@@ -322,6 +322,8 @@ private struct ChatMessageList: View {
     let model: ChatModel
     @Binding var scrollTarget: Int?
     let onEdit: (Int) -> Void
+    /// Reading older messages: the way back to the last one shows.
+    @State private var isAwayFromEnd = false
 
     var body: some View {
         let messages = model.messages
@@ -358,6 +360,33 @@ private struct ChatMessageList: View {
             }
             .defaultScrollAnchor(.bottom)
             .scrollDismissesKeyboard(.interactively)
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                // More than half a screen above the end.
+                let end = geometry.contentSize.height + geometry.contentInsets.bottom
+                return end - geometry.visibleRect.maxY > geometry.containerSize.height / 2
+            } action: { _, isAway in
+                withAnimation(.snappy) { isAwayFromEnd = isAway }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if isAwayFromEnd, !messages.isEmpty {
+                    Button {
+                        withAnimation(.snappy) {
+                            scrollProxy.scrollTo(messages.count - 1, anchor: .bottom)
+                        }
+                    } label: {
+                        Image(systemName: "arrow.down")
+                            .font(.system(size: 15, weight: .semibold))
+                            .frame(width: 40, height: 40)
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: .circle)
+                    .padding(.trailing, 16)
+                    .padding(.bottom, 8)
+                    .transition(.scale.combined(with: .opacity))
+                    .accessibilityLabel(Text("Ir al último mensaje"))
+                }
+            }
             .modifier(ReadingScheme(isActive: hasBackground, lightText: lightText))
             .onChange(of: scrollTarget) { _, target in
                 guard let target else { return }
