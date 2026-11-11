@@ -58,8 +58,16 @@ extension ChatModel {
         return GenerationConnection(chatID: chatID, settings: settings, wire: wire, apiKey: apiKey, model: provider.model(in: settings))
     }
 
+    /// Keeps the app running for the time iOS allows if the user leaves it
+    /// while the reply is on its way.
+    func holdGenerationTime() {
+        generationTime?.end()
+        generationTime = BackgroundTime("Reply")
+    }
+
     func generate(type: String, connection: GenerationConnection, userInput: String = "") {
         isGenerating = true
+        holdGenerationTime()
         generationPreventsAutoExecute = preventAutoExecuteStack.last == true
         generatingPersonaAvatar = personaAvatar
         errorMessage = nil
@@ -79,6 +87,7 @@ extension ChatModel {
     ) {
         guard !speakers.isEmpty else { return }
         isGenerating = true
+        holdGenerationTime()
         generationPreventsAutoExecute = preventAutoExecuteStack.last == true
         generatingPersonaAvatar = personaAvatar
         errorMessage = nil
@@ -408,10 +417,17 @@ extension ChatModel {
         activeSpeakerAvatar = nil
         streamingIndex = nil
         generation = nil
+        // Quick Replies and the summary that follow the reply keep its time.
+        let time = generationTime
+        generationTime = nil
         guard let connection, !Task.isCancelled, errorMessage == nil, type != "impersonate",
-              chatName == connection.chatID, app.reloadGeneration == openedAtReload else { return }
+              chatName == connection.chatID, app.reloadGeneration == openedAtReload else {
+            time?.end()
+            return
+        }
         let summaryAnchor = max(0, file.messages.count - 1)
         Task { [weak self] in
+            defer { time?.end() }
             guard let self, self.chatName == connection.chatID,
                   self.app.reloadGeneration == self.openedAtReload else { return }
             if runsQuickReplies {

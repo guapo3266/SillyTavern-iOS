@@ -206,6 +206,7 @@ extension ChatModel {
                 save()
                 if hasConfiguredQuickReplySets {
                     isGenerating = true
+                    holdGenerationTime()
                     generationPreventsAutoExecute = preventAutoExecuteStack.last == true
                     generatingPersonaAvatar = personaAvatar
                     errorMessage = nil
@@ -242,6 +243,7 @@ extension ChatModel {
         }
 
         isGenerating = true
+        holdGenerationTime()
         generationPreventsAutoExecute = preventAutoExecuteStack.last == true
         generatingPersonaAvatar = personaAvatar
         errorMessage = nil

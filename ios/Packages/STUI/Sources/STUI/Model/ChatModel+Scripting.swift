@@ -40,7 +40,11 @@ extension ChatModel {
     ) async -> STScriptResult? {
         guard !isExecutingScript else { return nil }
         isExecutingScript = true
-        defer { isExecutingScript = false }
+        let time = BackgroundTime("Script")
+        defer {
+            isExecutingScript = false
+            time.end()
+        }
         return await executeScriptCore(script, initialPipe: initialPipe, arguments: arguments, depth: 0)
     }
 

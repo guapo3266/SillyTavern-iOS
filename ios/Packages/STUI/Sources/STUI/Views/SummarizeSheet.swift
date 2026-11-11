@@ -230,9 +230,13 @@ public struct SummarizeSheet: View {
         let client = app.client
         let source = chatSettings.source
         isSummarizing = true
+        let time = BackgroundTime("Summary")
 
         Task {
-            defer { isSummarizing = false }
+            defer {
+                isSummarizing = false
+                time.end()
+            }
             do {
                 let result = try await client.complete(spec, source: source)
                 let cleaned = SummarizeLibrary.cleanSummarizedResponse(result.text)

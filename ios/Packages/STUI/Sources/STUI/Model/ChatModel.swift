@@ -102,6 +102,8 @@ public final class ChatModel {
     public var displayTitle: String { group?.name ?? character.name }
 
     @ObservationIgnored var generation: Task<Void, Never>?
+    /// Background time for the running reply and what runs after it.
+    @ObservationIgnored var generationTime: BackgroundTime?
     @ObservationIgnored let displayMacros: MacroContext
     @ObservationIgnored var displayCache: [Int: (source: String, display: String)] = [:] {
         // Every full reset means scripts, macros or the character may have

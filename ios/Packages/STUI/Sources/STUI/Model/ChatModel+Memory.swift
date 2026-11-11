@@ -45,7 +45,11 @@ extension ChatModel {
     ) async -> String? {
         guard !isSummarizing, chatName == connection.chatID, app.reloadGeneration == openedAtReload else { return nil }
         isSummarizing = true
-        defer { isSummarizing = false }
+        let time = BackgroundTime("Summary")
+        defer {
+            isSummarizing = false
+            time.end()
+        }
         let chatSettings = connection.settings
 
         var memSettings = app.summarizeSettings

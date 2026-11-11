@@ -6,9 +6,9 @@ Esta rama (`ios-native`) es el port nativo de SillyTavern a iOS. Todo el trabajo
 
 Actualiza estas líneas junto con `ios/HANDOFF.md` al terminar cada sesión.
 
-- **Fase:** F4–F8 integradas. Los diez hallazgos de la revisión de la IPA 6 y los dos arreglos de privacidad de la conexión (perfil al volver a un chat que responde, cabeceras por servidor) tienen cambios en el código y quedan pendientes de compilar y probar en iPhone.
-- **Último build verificado:** el artefacto `SillyTavern-unsigned (6).ipa` de Codemagic (`6af3f8b66f37641a0017a359`) contiene los 13 cambios de `80184025c`, comprobados por inspección del binario. Último build con tests verificados: `8725785ed`, Codemagic #15 (`6af396f46f37641a001789fb`), con 144 tests de STCore y seis de interfaz.
-- **Pendiente al retomar:** generar la próxima IPA y verificar en iPhone los flujos de perfiles, claves, grupos, comandos y ZIP descritos en `ios/HANDOFF.md`.
+- **F4–F8 integradas.** Los cambios de la revisión de la IPA 6 y los arreglos de privacidad de la conexión compilaron en el build #25. Queda comprobar su comportamiento en iPhone. El tiempo en segundo plano (unos 30 s para terminar respuestas, scripts y resúmenes al salir de la app) está escrito y sin build.
+- **El último build verificado es Codemagic #25.** Compiló `c36013f11` y publicó la IPA (`6af416706f37641a0017ac0f`), descargada como `SillyTavern-unsigned (7).ipa`. El último build con tests verificados fue #15, con `8725785ed`, 144 tests de STCore y seis de interfaz.
+- **Al retomar**, compilar en Codemagic, instalar la nueva IPA y verificar en iPhone el tiempo en segundo plano y los flujos de perfiles, claves, grupos, comandos y ZIP descritos en `ios/HANDOFF.md`.
 - **Actualizado:** 2026-11-11.
 
 ## Obligatorio en cada sesión

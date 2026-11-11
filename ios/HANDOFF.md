@@ -4,8 +4,8 @@ Estado del port para quien siga. **Actualízalo al terminar cada sesión** (ver 
 
 ## Dónde estamos
 
-- **Fase actual: F4–F8 integradas.** Quedan por compilar y probar en iPhone los diez cambios de la revisión de la IPA 6 y los dos arreglos de privacidad de la conexión. Actualizado el 2026-11-11.
-- **Último artefacto verificado:** `C:\Users\guapo\Downloads\SillyTavern-unsigned (6).ipa` contiene el lote de 13 cambios de `80184025c`. Se comprobó en el binario y en el registro de descarga. Pendiente de verificar en iPhone. [Build de Codemagic](https://codemagic.io/app/6af28270ebc43fbcec66adc9/build/6af3f8b66f37641a0017a359).
+- **F4–F8 integradas.** Los cambios de la revisión de la IPA 6 y los arreglos de privacidad de la conexión compilaron. Queda verificarlos en iPhone. El tiempo en segundo plano para respuestas, scripts y resúmenes está escrito y sin build. Actualizado el 2026-11-11.
+- **Codemagic #25 compiló `c36013f11` y publicó la IPA.** El log registró `ARCHIVE SUCCEEDED`. La descarga `C:\Users\guapo\Downloads\SillyTavern-unsigned (7).ipa` tiene 20 983 215 bytes y contiene `app.stnative.SillyTavern` 0.1.0 (2). [Resultado del build](https://codemagic.io/app/6af28270ebc43fbcec66adc9/build/6af416706f37641a0017ac0f).
 - **Build #18: F4–F8 compilan.** Archive correcto e IPA de 18,88 MB (`SillyTavern-unsigned.ipa`); el zip de artefactos solo trae `xcodebuild.log`. Construido tras los arreglos de `f366e990b`, `aa3002c67`, `f0dca151c` y `99b7595f5`: confirmar en Codemagic el commit exacto. Pendiente de probar en iPhone.
 - **Primer build de F4–F8 (`2516fecb6`): falló en STCore** con un error de sintaxis (`QuickReplyLibrary.swift:331`, `{ set }` se leía como setter). El error de sintaxis paró la compilación antes de comprobar tipos, así que los demás errores aún no se conocen. Corregido junto con el `Hashable` de `DataBankAttachment` (su `JSONObject` no es `Hashable`).
 - **Segundo build (`f366e990b`): STCore y STPlatform compilan; falló en STUI** con tres errores: `ChatMessage(isSystem:)` inexistente en `ChatModel.handleScriptSendSystem`; recursión de tipos opacos en `MessageText` (`blockView` ↔ `blockquoteChildView`, cortada con `AnyView`); y el `body` del editor de World Info, demasiado grande para el comprobador de tipos (partido en piezas). Corregidos en el commit siguiente, pendiente de build. Los diagnósticos de aislamiento del SIL (regiones, `sending`) solo aparecen cuando pasa la comprobación de tipos, así que pueden salir más.
@@ -202,7 +202,7 @@ El usuario pegó 13 hallazgos de una revisión por lectura del código; se confi
 - **13. `/models` tardío:** solo responde la petición más reciente y si el servidor sigue siendo el mismo. Cambiar de servidor vacía la lista de modelos y el estado de conexión.
 - Compilado en la IPA 6. Queda verificar el comportamiento en iPhone.
 
-## Correcciones de la revisión de la IPA 6 (escritas, sin build)
+## Correcciones de la revisión de la IPA 6 (build #25)
 
 - **Resumen automático:** usa la URL, la clave, el modelo y los ajustes de la generación original. Comprueba el chat de origen y la recarga de datos antes de pedir el resumen y antes de guardarlo. El resumen manual resuelve la conexión cuando se solicita, teniendo en cuenta el perfil vinculado al chat.
 - **Claves antiguas:** se quitó la migración automática. Las claves compatibles con OpenAI se guardan en cuentas nuevas del llavero por servidor, ya que las cuentas de versiones anteriores pueden contener asignaciones sin confirmar. Hay que introducir esas claves de nuevo una vez en Ajustes. Al guardar el campo, su texto sigue vinculado al servidor para el que se editó.
@@ -215,21 +215,30 @@ El usuario pegó 13 hallazgos de una revisión por lectura del código; se confi
 - **World Info:** los valores importados inválidos usan los predeterminados. Se aplican los rangos de los controles de SillyTavern y se evitan las conversiones que podían cerrar la app.
 - **Exportar copia:** el ZIP se escribe en un archivo temporal, con un archivo de origen a la vez, y se entrega a Archivos desde ese archivo. `BackupZipFile` es `Sendable` porque vuelve de una tarea separada (Swift 6).
 - **Rutas dentro de la carpeta de datos:** `DataStore.staysInsideRoot` resuelve los enlaces solo en la parte de la ruta que existe. `resolvingSymlinksInPath` quita `/private` únicamente de rutas existentes, y en iOS `/var` enlaza a `/private/var`, así que un archivo nuevo parecía estar fuera de la carpeta. La comprobación anterior habría rechazado todo archivo nuevo al importar desde SillyTavern y al restaurar una copia. Se usa en ambas.
-- Revisión estática y simulaciones en Python de las rutas y del perfil pendiente. Pendientes de compilar y verificar en un iPhone.
+- Revisión estática y simulaciones en Python de las rutas y del perfil pendiente.
 
-## Privacidad de la conexión (escrito, sin build)
+## Privacidad de la conexión (build #25)
 
 Una revisión estática de `a6e6209a2` encontró dos maneras de enviar datos a un servidor ajeno; las dos se confirmaron en el código.
 
 - **Chat que vuelve mientras responde:** `activatePersona` salía antes de aplicar el perfil vinculado si el chat estaba generando, así que al volver a A desde B (con otro perfil) seguía activo el servidor de B para el siguiente mensaje de A. Ahora el perfil se aplica también a mitad de respuesta, ya que cada generación conserva su conexión. `AppModel.beginBoundConnectionProfile` decide al abrir el chat, sin esperar a una tarea, y marca el perfil pendiente mientras carga el preset.
 - **Chat en segundo plano:** la app sigue la conexión del chat abierto (`AppModel.takeConnection`, llamado desde `activatePersona`). El chat que deja de estar abierto guarda los ajustes que tenía (`ChatModel.backgroundSettings`), con su perfil pendiente si lo había. Así, lo que envía después desde segundo plano (una respuesta rápida tras su respuesta, un script en curso) va a su servidor y no al del chat abierto.
 - **Cabeceras personalizadas:** `custom_include_headers` queda ligada al servidor para el que se escribió (`custom_include_headers_server`, clave propia del port que SillyTavern ignora) y solo se envía a ese servidor. Ni los perfiles ni la importación las cambiaban, y una cabecera `Authorization` sustituía la clave. Editarlas en Presets las liga al servidor en uso. Las importadas desde SillyTavern quedan ligadas al servidor de SillyTavern. Las escritas antes de este cambio no tienen servidor y no se envían hasta guardarlas de nuevo una vez.
-- Verificado con el comprobador de llaves, `git diff --check` y simulaciones en Python; test nuevo `includeHeadersGoOnlyToTheirServer` sin ejecutar. Pendiente de compilar.
+- Revisión estática con el comprobador de llaves, `git diff --check` y simulaciones en Python. El test `includeHeadersGoOnlyToTheirServer` sigue pendiente de ejecución.
+
+## Tiempo en segundo plano (escrito, sin build)
+
+Al salir de la app mientras respondía, iOS la suspendía en segundos y se cortaba el stream; quedaba el texto recibido y un error de red.
+
+- **`BackgroundTime`** (`STUI/Model/BackgroundTime.swift`) pide tiempo con `UIApplication.beginBackgroundTask`, unos 30 segundos, sin entitlement, así que vale con la firma de Sideloadly. Al agotarse lo devuelve y la app queda como antes: suspendida, con el texto recibido.
+- **Respuestas:** `ChatModel.holdGenerationTime()` se llama donde `isGenerating` pasa a `true` (cuatro sitios). `finishGeneration` lo pasa a la tarea que sigue a la respuesta (respuestas rápidas automáticas y resumen) y lo devuelve al terminarla.
+- **Scripts y resúmenes:** `executeScript`, `runSummarize` y el resumen manual de `SummarizeSheet` piden su propio tiempo mientras corren.
+- El usuario eligió solo este margen. `BGContinuedProcessingTask` (iOS 26, minutos con progreso del sistema, sin verificar con firma de sideload) queda como opción si 30 segundos no bastan.
+- Revisión estática y comprobador de llaves. Pendiente de compilar y de probar en iPhone: salir durante una respuesta larga y volver a los 20 segundos y después de un minuto.
 
 ## Siguiente paso
 
-1. **Generar la próxima IPA:** lanzar a mano el workflow «iOS (IPA sin firmar)» sobre `ios-native` cuando los cambios estén en la rama remota.
-2. **Verificar en iPhone:** introducir de nuevo una clave compatible con OpenAI, comprobar el perfil de un chat después de editar la URL y el destino del resumen al cambiar de chat. Con datos de prueba, repetir la secuencia de respuestas rápidas, usar `/del` y `/cut` fuera de rango y borrar un grupo durante una respuesta. Probar una restauración válida y un ZIP conflictivo, una importación con una entrada dañada, un ajuste de World Info fuera de rango y una exportación grande. Con dos personajes vinculados a perfiles de servidores distintos, abrir el segundo mientras el primero responde, volver al primero antes de que termine y comprobar a qué servidor va su siguiente mensaje.
+Lanzar «iOS (IPA sin firmar)» en Codemagic sobre `ios-native` para compilar el tiempo en segundo plano. Instalar la IPA con Sideloadly y verificarla en iPhone; incluye el tiempo en segundo plano y lo que estaba pendiente de la IPA 7. Introducir de nuevo una clave compatible con OpenAI y guardar de nuevo las cabeceras extra que se usen. Con dos perfiles de servidores distintos, abrir el segundo chat mientras el primero responde, volver al primero antes de que termine y comprobar el destino de su siguiente mensaje y del resumen. Con datos de prueba, comprobar los comandos fuera de rango, el borrado de grupos durante una respuesta, World Info y los casos de importación, restauración y exportación ZIP de esta revisión.
 
 ## Cómo verificar
 
