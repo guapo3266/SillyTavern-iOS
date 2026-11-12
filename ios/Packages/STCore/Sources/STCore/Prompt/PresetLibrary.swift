@@ -290,6 +290,15 @@ public struct PresetLibrary: Sendable {
         try store.delete(name, from: .chatCompletionPresets)
     }
 
+    /// Makes `name` the active preset in `settings.json`, as choosing it in
+    /// the preset list does. Does nothing before the first settings exist.
+    public static func selectPreset(named name: String, in store: DataStore) throws {
+        guard let settings = try store.loadSettings() else { return }
+        var library = PresetLibrary(settings: settings)
+        library.apply(preset: try loadPreset(named: name, from: store), named: name)
+        try store.saveSettings(library.settings)
+    }
+
     public static func uniquePresetName(base: String, existing: [String]) -> String {
         let trimmed = STFormat.sanitizeFileName(base.trimmingCharacters(in: .whitespacesAndNewlines))
         let stem = trimmed.isEmpty ? "Preset" : trimmed

@@ -4,29 +4,24 @@ Estado del port para quien siga. **Actualízalo al terminar cada sesión** (ver 
 
 ## Dónde estamos
 
-- **F4–F8 integradas.** Los cambios de la revisión de la IPA 6 y los arreglos de privacidad de la conexión compilaron. Queda verificarlos en iPhone. El tiempo en segundo plano para respuestas, scripts y resúmenes está escrito y sin build. Actualizado el 2026-11-11.
+- **F4–F8 compiladas y probadas en iPhone hasta #25.** El usuario confirmó haber instalado y probado en iPhone todas las IPAs publicadas hasta el build #25 (`c36013f11`). Quedan sin compilar ni instalar `5aea88523` (tiempo en segundo plano con `BackgroundTime`) y los presets de rol («Presets de rol», más abajo). Actualizado el 2026-11-12.
 - **Codemagic #25 compiló `c36013f11` y publicó la IPA.** El log registró `ARCHIVE SUCCEEDED`. La descarga `C:\Users\guapo\Downloads\SillyTavern-unsigned (7).ipa` tiene 20 983 215 bytes y contiene `app.stnative.SillyTavern` 0.1.0 (2). [Resultado del build](https://codemagic.io/app/6af28270ebc43fbcec66adc9/build/6af416706f37641a0017ac0f).
-- **Build #18: F4–F8 compilan.** Archive correcto e IPA de 18,88 MB (`SillyTavern-unsigned.ipa`); el zip de artefactos solo trae `xcodebuild.log`. Construido tras los arreglos de `f366e990b`, `aa3002c67`, `f0dca151c` y `99b7595f5`: confirmar en Codemagic el commit exacto. Pendiente de probar en iPhone.
-- **Primer build de F4–F8 (`2516fecb6`): falló en STCore** con un error de sintaxis (`QuickReplyLibrary.swift:331`, `{ set }` se leía como setter). El error de sintaxis paró la compilación antes de comprobar tipos, así que los demás errores aún no se conocen. Corregido junto con el `Hashable` de `DataBankAttachment` (su `JSONObject` no es `Hashable`).
-- **Segundo build (`f366e990b`): STCore y STPlatform compilan; falló en STUI** con tres errores: `ChatMessage(isSystem:)` inexistente en `ChatModel.handleScriptSendSystem`; recursión de tipos opacos en `MessageText` (`blockView` ↔ `blockquoteChildView`, cortada con `AnyView`); y el `body` del editor de World Info, demasiado grande para el comprobador de tipos (partido en piezas). Corregidos en el commit siguiente, pendiente de build. Los diagnósticos de aislamiento del SIL (regiones, `sending`) solo aparecen cuando pasa la comprobación de tipos, así que pueden salir más.
-- Avisos de ese build, corregidos después (pendiente de build): estado `@MainActor` leído en la etiqueta de `PhotosPicker` (`PersonaEditorSheet`, `ThemesAndBackgroundsSheet`; ahora se pasa en constantes locales), `Binding(set:)` no `Sendable` en `PresetsScreen` y una variable sin usar en `ConnectionProfilesScreen`. El log solo mostraba sus últimas 60 líneas, así que puede haber más avisos. `CharacterEditorSheet` usa el mismo patrón de `PhotosPicker` y no se tocó porque compiló en #12.
-- Último build con tests verificados: **`8725785ed`**, **#15** (`6af396f46f37641a001789fb`), **10m 7s** (base previa a las oleadas F4–F8). **144/144 tests en 17 suites**, `ARCHIVE SUCCEEDED`, IPA publicada y **6/6 tests de interfaz**, `TEST SUCCEEDED`. [Resultado de Codemagic](https://codemagic.io/app/6af28270ebc43fbcec66adc9/build/6af396f46f37641a001789fb).
-- Por instrucción del usuario, Codemagic queda reservado para generar y publicar la IPA. Se quitaron los tests de STCore y la opción de simulador del workflow. Se revisó el YAML localmente sin lanzar un build.
-- IPA #15 previa: **`C:\Users\guapo\Downloads\SillyTavern-envio-8725785ed.ipa`** (18,123,577 bytes; `0.1.0 (2)`, `app.stnative.SillyTavern`, arm64).
-- En iPhone con #14 se vieron el chat de Seraphina y los ajustes. El usuario reportó que OpenAI no se podía seleccionar y que la app se cerraba inmediatamente al enviar. En #15 se corrigió el selector y el envío en simulador; falta validar generación real en iPhone.
+- **Deuda de tests automatizados:** el último build con tests ejecutados fue **`8725785ed`**, **#15** (`6af396f46f37641a001789fb`), **10m 7s** (144/144 en 17 suites de `STCore` y 6/6 tests de interfaz). Como `codemagic.yaml` solo ejecuta `xcodebuild archive` sobre la app (sin tests), GitHub Actions está bloqueado por facturación y no hay toolchain Swift en Windows, los **16 archivos de prueba añadidos a `STCoreTests` tras `#15` (+3,665 líneas)** siguen sin compilar ni ejecutarse todavía.
+- **Hallazgos estáticos abiertos (revisión del 2026-11-12):** `STCore` mantiene 0 imports de frameworks de Apple (solo `Foundation`). En `STUI`, la rama con adjuntos de `ChatModel.send` (`ChatModel+Actions.swift`, tras `runAutoQuickRepliesIfNeeded(for: .userMessage)`) omite el `guard !Task.isCancelled` que sí tiene la rama sin adjuntos; y `ChatModel+Generation.swift` congela `connection`, pero todavía lee `app.vectorSettings`, `OutputSettings(settings: app.settings)`, `ReasoningSettings(settings: app.settings)` y `extension_settings` desde `app.settings` aunque un chat responda o ejecute scripts en segundo plano tras abrir otro.
+- **Histórico previo a #25 (conservado como referencia):** `#18` compiló la oleada inicial de F4–F8 (`2516fecb6` falló en `QuickReplyLibrary.swift:331` y `DataBankAttachment`, `f366e990b` falló en tres errores de `STUI` y avisos Swift 6 corregidos en `aa3002c67`/`f0dca151c`/`99b7595f5`). Por instrucción del usuario, Codemagic quedó reservado para generar y publicar la IPA (`e3d4f2947`).
 - `STUI/Skeleton` ya no existe: la app arranca en `RootView`.
 
 | Fase | Estado |
 |---|---|
-| F0 Esqueleto y CI | Hecho (genera IPA; la app abre en iPhone) |
-| F1 Datos | Hecho (incluye backup/restauración ZIP escritos en F5 sin compilar aún) |
-| F2 Motor de prompt | Hecho, verificado contra el código de ST |
-| F3 Generación | Envío, respuestas y gestión de errores verificados en simulador; pendiente generación real en iPhone |
-| F4 Interfaz completa | Escrito (presets/prompts, World Info, Regex, temas/fondos, Markdown completo, tags y exportar/duplicar/borrar tarjetas y personas); personajes/personas/OpenAI compilaron en #15, resto pendiente de Codemagic y dispositivo |
-| F5 Grupos, adjuntos, conexiones y chats | Escrito (Connection Manager, grupos y turnos, adjuntos, ramas, búsqueda/exportación de chats y backup ZIP); pendiente de Codemagic y dispositivo |
-| F6 STscript y Quick Replies | Escrito (`STScriptEngine`, `QuickReplyLibrary`, `QuickRepliesScreen`, `QuickReplyBar`, comandos `/...` y eventos automáticos); pendiente de Codemagic y dispositivo |
-| F7 Vectores, Data Bank y Summarize | Escrito (`SummarizeLibrary`, `SummarizeSheet`, `VectorAndDataBankLibrary`, `EmbeddingClient`, `DataBankScreen` y RAG en generación); pendiente de Codemagic y dispositivo |
-| F8 Rendimiento y pulido | Escrito (`PromptInspector`, `PromptInspectorSheet` y caché de imágenes/fondos `ImageIO`); pendiente de Codemagic y dispositivo |
+| F0 Esqueleto y CI | Hecho (genera IPA; app probada en iPhone) |
+| F1 Datos | Hecho hasta `#25` y probado en iPhone (`ZipBackupTests` y `SillyTavernImportTests` post-`#15` sin ejecutar) |
+| F2 Motor de prompt | Hecho hasta `#25`, verificado en `#15` contra el código de ST (tests post-`#15` sin ejecutar) |
+| F3 Generación | Hecho y probado en iPhone hasta `#25` (incluye claves/cabeceras por servidor; tests post-`#15` sin ejecutar) |
+| F4 Interfaz completa | Compila y probado en iPhone hasta `#25` (presets/prompts, World Info, Regex, temas/fondos, Markdown completo, tags, glosario «!», importar desde SillyTavern y exportar/duplicar/borrar; tests post-`#15` sin ejecutar) |
+| F5 Grupos, adjuntos, conexiones y chats | Compila y probado en iPhone hasta `#25` (Connection Manager, grupos y turnos, adjuntos, ramas, búsqueda/exportación de chats y backup ZIP; tests post-`#15` sin ejecutar) |
+| F6 STscript y Quick Replies | Compila y probado en iPhone hasta `#25` (`STScriptEngine`, `QuickReplyLibrary`, `QuickRepliesScreen`, `QuickReplyBar`, comandos `/...` y eventos automáticos; tests post-`#15` sin ejecutar) |
+| F7 Vectores, Data Bank y Summarize | Compila y probado en iPhone hasta `#25` (`SummarizeLibrary`, `SummarizeSheet`, `VectorAndDataBankLibrary`, `EmbeddingClient`, `DataBankScreen` y RAG en generación; tests post-`#15` sin ejecutar) |
+| F8 Rendimiento y pulido | Compila hasta `#25` y probado en iPhone (`PromptInspector`, caché `ImageIO`, streaming, icono, Liquid Glass y oscurecido); `BackgroundTime` (`5aea88523`) escrito sin build ni dispositivo |
 
 ## Qué hay hecho en F3
 
@@ -75,9 +70,9 @@ En `STCore/Generation` y `STCore/Backends`, con tests en `GenerationTests.swift`
 - Cuatro tests de `STCore` cubren selección y validación. En #15 pasaron las seis pruebas de interfaz: cambio Go → OpenAI, errores HTTP 401 con DeepSeek y Go, clave ausente, respuesta con y sin streaming. Usan una carpeta temporal y respuestas locales, sin claves reales. El fixture solo compila en `RuntimeTests`; `Release` lo excluye.
 - El paso de simulador tomó 7m 29s en #15. `simctl bootstatus` imprimió `Data Migration Failed`, pero continuó y Xcode reportó `Executed 6 tests, with 0 failures` y `TEST SUCCEEDED`. Los seis casos tomaron 128.263s.
 
-## F4–F8: implementación escrita pendiente de compilación y dispositivo
+## F4–F8: implementación compilada hasta #25 y probada en iPhone (tests post-#15 sin ejecutar)
 
-Los cambios posteriores a `#15` (`8725785ed`) aún no se compilan en Mac ni en Codemagic (escritos en Windows y revisados de forma estática):
+Los cambios integrados entre `#18` y `#25` (`c36013f11`) compilaron en Codemagic y el usuario probó sus IPAs en iPhone; quedan sin ejecutar los tests añadidos a `STCoreTests` tras `#15` (`8725785ed`):
 
 - **F4 completo:** `PresetLibrary` + `PresetsScreen` (Prompt Manager, orden, parámetros y regex ligados al preset); `WorldInfoEditor` + `WorldInfoScreen`; `RegexLibrary` + `RegexScriptsScreen`; `ThemeAndBackgroundLibrary` + `ThemesAndBackgroundsSheet` + `RichMessageView` (`MessageText.swift`) + `ChatBackgroundView` (`ImageIO`); `TagLibrary` y filtros de etiquetas + duplicar/exportar PNG-JSON/borrar tarjetas y personas (`RootView`, `PersonasScreen`).
 - **F5:** `ConnectionProfileLibrary` + `ConnectionProfilesScreen` (perfiles de conexión globales y vinculados por personaje o chat); `GroupLibrary` + `GroupsScreen` + modo grupal en `ChatModel`/`ChatScreen`/`GenerationPlanner`; `ChatToolsLibrary` + `ChatToolsSheets` (adjuntos multimedia/texto, ramas, búsqueda y gestión/exportación `.jsonl`/`.txt`); `ZipArchive` + `BackupSheet` (backup/restauración `.zip`).
@@ -85,9 +80,9 @@ Los cambios posteriores a `#15` (`8725785ed`) aún no se compilan en Mac ni en C
 - **F7:** `SummarizeLibrary` + `SummarizeSheet` + auto-resumen tras responder e inyección `1_memory` en `GenerationPlanner`; `VectorAndDataBankLibrary` + `EmbeddingClient` + `DataBankScreen` + recuperación RAG híbrida (coseno + BM25) antes de generar.
 - **F8:** `PromptInspector` + `PromptInspectorSheet` (desglose dry-run, presupuesto de tokens, WI activada y JSON saliente) y caché `ImageIO` de fondos.
 
-## Revisión de rendimiento y fallos tras los builds de F4–F8 (sin build todavía)
+## Revisión de rendimiento y fallos tras los primeros builds de F4–F8 (compilada y en dispositivo hasta #25)
 
-Hecha a mano, sin compilador, tras los errores de `f366e990b`:
+Hecha tras los errores de `f366e990b` e integrada en las IPAs publicadas hasta #25:
 
 - **Chat en streaming:** cada fila visible comparaba en cada fotograma (~30/s) los ajustes ya interpretados (persona, tema, preset) para decidir si el texto mostrado seguía valiendo. Ahora la firma guarda el JSON crudo (`power_user`, `extension_settings`, `oai_settings`, preset activo, metadatos), que al no cambiar se compara por almacenamiento compartido. El `RegexScriptRunner` de visualización se reutiliza por hablante en vez de reconstruirse cada fotograma para el mensaje en curso.
 - **Cachés de Markdown:** el mensaje en streaming metía una entrada por fotograma en las cachés de bloques y de `AttributedString` (400/600 entradas) y expulsaba los mensajes ya renderizados. `RichMessageView(isStreaming:)` ya no guarda su último bloque mientras cambia.
@@ -97,7 +92,7 @@ Hecha a mano, sin compilador, tras los errores de `f366e990b`:
 - **Búsquedas lentas:** el editor de World Info decodificaba y ordenaba todas las entradas varias veces por render y en cada tecla (ahora se guardan al cambiar el libro), y la búsqueda de personajes decodificaba todas las etiquetas por cada personaje.
 - `CharacterEditorSheet` recibe el mismo arreglo de `PhotosPicker` que personas y fondos.
 
-## Glosario y marcas «!» (escrito, sin build)
+## Glosario y marcas «!» (compilado y en dispositivo hasta #25)
 
 Petición del usuario: explicar cada función sin romper la regla de oro (nada de texto en línea).
 
@@ -108,7 +103,7 @@ Petición del usuario: explicar cada función sin romper la regla de oro (nada d
 - Los pickers segmentados ocultan su etiqueta: el «!» va al lado, en un `HStack` (ver nota del autor y prompts de presets).
 - «Modo retrato» solo guarda `waifuMode` para SillyTavern; la app aún no cambia la vista (el glosario lo dice).
 
-## Importar desde SillyTavern (escrito, sin build)
+## Importar desde SillyTavern (compilado y en dispositivo hasta #25; test sin ejecutar)
 
 Petición del usuario: traer sus personajes y lorebooks desde su SillyTavern de PC.
 
@@ -118,7 +113,7 @@ Petición del usuario: traer sus personajes y lorebooks desde su SillyTavern de 
 - Probado con un espejo en Python de `dataRoot`/`classify` sobre los datos reales del usuario: su zip de personajes (9 + 8 lorebooks), su `default-user` por dentro y envuelto, y la carpeta SillyTavern entera; en todos se detecta bien la raíz y no entra nada de lo excluido. `SillyTavernImportTests` documenta las reglas (sin ejecutar: no hay toolchain y Codemagic no corre tests).
 - El usuario tiene `C:\Users\guapo\Downloads\SillyTavern-personajes.zip` (sus 9 personajes actuales y 8 lorebooks V4) para probarlo.
 
-## Icono, color y jerarquía visual (escrito, sin build)
+## Icono, color y jerarquía visual (compilado y en dispositivo hasta #25)
 
 Petición del usuario, decidida pregunta a pregunta con él:
 
@@ -132,7 +127,7 @@ Petición del usuario, decidida pregunta a pregunta con él:
 - **Arreglo de paso:** `QuickReplyBar` envolvía su contenido en un `Group` que, sin botones, no tenía vista donde ejecutar `.task`, así que los sets podían no cargarse nunca. Ahora es un `VStack`.
 - Comprobado solo con un verificador de llaves y cadenas sobre los archivos tocados; nada compilado. APIs de iOS 26 usadas por primera vez: `glassEffect`, `.buttonStyle(.glass/.glassProminent)`.
 
-## Segunda revisión de rendimiento y fallos, toda la app (escrito, sin build)
+## Segunda revisión de rendimiento y fallos, toda la app (compilada y en dispositivo hasta #25; test sin ejecutar)
 
 - **Cierres por números:** `Int(_:)` para la app con NaN o con valores fuera de rango. Pasaba con datos importados (un `uid` o `displayIndex` enorme en un lorebook, ajustes raros) y con lo que escribe el usuario: `{{space::99999999999999999999}}`, `/depth abc`, `/freq abc`, `/del abc`, índices de variables (`{{getvar::x::1e30}}`). Nuevo `Double.clampedInt` (NaN → nil, satura en los extremos) en STCore, usado en World Info, nota del autor, STscript, macros y vistas. `{{space}}`/`{{newline}}` limitados a 10 000 y las escrituras de variables por índice a 100 000 posiciones tras el final (antes podían congelar la app rellenando nulos).
 - **Abrir un personaje:** `ChatModel.init` llamaba a `listChats`, que lee y analiza todos sus chats en el hilo principal solo para elegir cuál abrir. Ahora `DataStore.chatToOpen` mira nombres y fechas (el chat de la tarjeta, o el más reciente) y se lee solo ese archivo. La lista de chats de grupo se carga fuera del hilo principal, y la búsqueda abre el chat por id sin listar.
@@ -141,7 +136,7 @@ Petición del usuario, decidida pregunta a pregunta con él:
 - **Del pulido visual:** `ReadingScheme` reconstruía la lista de mensajes al poner o quitar un fondo (ahora una sola rama); el selector de modelo quedaba en blanco si el modelo actual no estaba en la lista (`modelChoices`) y se deduplican los modelos; el punto de conexión se vuelve a comprobar tras cambiar clave o proveedor; Ajustes tiene botón para cerrar el teclado numérico; la biblioteca filtra y ordena una vez por render.
 - Test nuevo de `chatToOpen` en `DataStoreTests` (sin ejecutar). Verificado solo con el comprobador de llaves y cadenas.
 
-## Archivos grandes partidos (escrito, sin build)
+## Archivos grandes partidos (compilado y en dispositivo hasta #25)
 
 Sin cambios de lógica: el código se movió tal cual y solo se abrió a `internal` lo que pasa a compartirse entre archivos (dentro del paquete; la API pública no cambia).
 
@@ -150,7 +145,7 @@ Sin cambios de lógica: el código se movió tal cual y solo se abrió a `intern
 - `WorldInfoScreen` (1 686): `WorldInfoScreen.swift` + `WorldBookEditorScreen`, `WorldInfoEntrySheet` (con `TriggersPicker` y `CharacterFilterEditor`) y `WorldInfoScanSettingsSheet`.
 - Comprobado con un script: ninguna línea perdida ni duplicada respecto al commit anterior (comparando sin modificadores de acceso), llaves y cadenas cuadradas, sin colisiones de nombres en el módulo ni en los tests, y ningún `private` usado desde otro archivo. Ningún archivo pasa ya de 652 líneas.
 
-## Campos vacíos que parecían no cargar (escrito, sin build)
+## Campos vacíos que parecían no cargar (compilado y en dispositivo hasta #25)
 
 El usuario ya prueba en iPhone un build reciente (número sin confirmar) y dice que todo funciona salvo esto: en el editor de personaje, Personalidad, Sistema, Instrucciones finales y Ejemplos de diálogo abrían una página en blanco. Eran los campos que la tarjeta de ejemplo, Seraphina, trae vacíos; un `TextEditor` vacío no mostraba nada y parecía un fallo de carga. La lectura de tarjetas es correcta (`readFromV2` copia `data` al primer nivel; comprobado con sus tarjetas, que sí tienen esos campos).
 
@@ -158,7 +153,7 @@ El usuario ya prueba en iPhone un build reciente (número sin confirmar) y dice 
 - Las filas del editor de personaje muestran el comienzo de cada campo (`FieldPreview`), así se ve cuáles tienen texto antes de abrirlos.
 - `editorPlaceholder` en los editores dentro de formularios (comando de respuesta rápida, documento del Data Bank, resumen y su prompt) y «Vacío» como marcador de los campos multilínea que no tenían (nota del autor, descripción de persona, prompt de Presets, contenido de entrada de World Info).
 
-## Menús inservibles mientras el personaje escribe (escrito, sin build)
+## Menús inservibles mientras el personaje escribe (compilado y en dispositivo hasta #25)
 
 Probado por el usuario en iPhone: con una respuesta en curso, el menú «···» del chat no se podía desplazar y volvía a su inicio una y otra vez. Causa: `ChatModel.file` era una sola propiedad observada y el streaming la reescribe en cada fotograma, así que `ChatScreen.body` (que leía `model.messages` y `model.file.metadata`) se recalculaba entero y SwiftUI reconstruía el menú abierto.
 
@@ -167,15 +162,15 @@ Probado por el usuario en iPhone: con una respuesta en curso, el menú «···�
 - `MessageRow` recibe `displayText`, `isLast` e `isStreaming` como valores y es `Equatable` (sin contar el cierre de edición; `==` es `nonisolated`) con `.equatable()`: las filas que no cambian no se redibujan mientras otra recibe texto, y su menú contextual sigue abierto.
 - Las hojas que leían `chat.file.metadata` (Fondo y Apariencia, Data Bank, respuestas rápidas y su barra, Inspector) leen `chatMetadata`, y `metadataValue` también: dejan de redibujarse con cada fotograma. En Resumen, los botones que dependen de los mensajes pasan a `SummaryChatButtons`, así sus selectores de posición y rol no se cierran.
 - Queda redibujándose con el streaming, sin menús afectados: la búsqueda del chat (vuelve a buscar en cada fotograma si hay texto en el campo).
-- Verificado solo con el comprobador de llaves y cadenas; pendiente de compilar (puntos a vigilar: `access`/`withMutation` con rutas a propiedades calculadas y el `==` `nonisolated` de `MessageRow`).
+- Compilado e incluido en las IPAs hasta #25 (sin reportes de regresión sobre `access`/`withMutation` ni `MessageRow`).
 
-## Ir al último mensaje (escrito, sin build)
+## Ir al último mensaje (compilado y en dispositivo hasta #25)
 
 - Pedido por el usuario. Al subir más de media pantalla por encima del final del chat aparece un botón redondo de cristal con una flecha abajo, centrado justo encima de la barra de escritura (el usuario lo pidió en el medio); lo lleva al último mensaje. Sin texto visible; VoiceOver dice «Ir al último mensaje».
 - En `ChatMessageList` (`ChatScreen.swift`): `onScrollGeometryChange` calcula la distancia al final (tamaño del contenido más el margen inferior, menos el borde inferior visible) y solo cambia el estado al cruzar el umbral, así no redibuja la lista al desplazarse.
-- Verificado solo con el comprobador de llaves y cadenas; pendiente de compilar y de probar en iPhone (sobre todo que el botón quede justo encima de la barra de escritura).
+- Compilado e incluido en las IPAs hasta #25.
 
-## Revisión: claves, importación y borradores (escrito, sin build)
+## Revisión: claves, importación y borradores (compilado y en dispositivo hasta #25)
 
 El usuario pegó tres hallazgos de una revisión; los tres se confirmaron en el código.
 
@@ -183,7 +178,7 @@ El usuario pegó tres hallazgos de una revisión; los tres se confirmaron en el 
 - **Mismo problema en los vectores remotos (no estaba en la lista):** sin clave personalizada, `resolvedEmbeddingCredentials` usaba la clave del proveedor activo con la dirección de los vectores (la escrita, la personalizada o `api.openai.com`). Ahora la clave del proveedor solo se usa con la URL de ese proveedor y, en cualquier otro caso, la personalizada. `DataBankScreen` tenía una copia de la función: ahora llama a la de `AppModel`.
 - **P2, chat importado sobrescrito:** al importar un ZIP o restaurar una copia, `RootView` descartaba los chats abiertos, pero una respuesta en curso mantenía vivo su `ChatModel`, que al terminar guardaba su copia antigua encima del chat importado. Cada `ChatModel` recuerda `app.reloadGeneration` al abrirse (`openedAtReload`) y `save()` no escribe si hubo una recarga después. `RootView` además detiene las respuestas de esos chats al recargar. Consecuencia: importar o restaurar durante una respuesta la descarta.
 - **P2, borrador perdido:** `keepRecentChats` liberaba el chat inactivo más antiguo aunque tuviera texto escrito o adjuntos sin enviar, que solo viven en memoria. Ahora tampoco libera chats con borrador, adjuntos, un script en curso o un resumen en curso; puede haber más de cuatro abiertos mientras existan.
-- Verificado solo con el comprobador de llaves y cadenas; pendiente de compilar.
+- Compilado e incluido en las IPAs hasta #25.
 
 ## Revisión de 13 problemas (IPA 6)
 
@@ -200,7 +195,7 @@ El usuario pegó 13 hallazgos de una revisión por lectura del código; se confi
 - **10 y 11. Números importados:** `Double.boundedInt` (±1 000 000 000) para contexto, tokens, comportamiento de nombres, posición y profundidad de la persona y nota del autor. `swipeID` trata un valor negativo como ausente y limita el máximo a `swipes.count`. Tests nuevos en `ImportedNumberTests`.
 - **12. RAM al importar:** `ZipArchive.list` lee solo el directorio central; `forEachEntry` descomprime una entrada cada vez y lee el ZIP sin copiarlo (`withUnsafeBytes` sobre el archivo mapeado). El plan de importación ya no guarda datos, solo rutas, fechas y tamaños, y la importación descomprime cada archivo al escribirlo, saltándose los que no son más nuevos. «Restaurar copia» funciona igual.
 - **13. `/models` tardío:** solo responde la petición más reciente y si el servidor sigue siendo el mismo. Cambiar de servidor vacía la lista de modelos y el estado de conexión.
-- Compilado en la IPA 6. Queda verificar el comportamiento en iPhone.
+- Compilado en la IPA 6 (e instalado en iPhone por el usuario; tests añadidos sin ejecutar).
 
 ## Correcciones de la revisión de la IPA 6 (build #25)
 
@@ -236,9 +231,20 @@ Al salir de la app mientras respondía, iOS la suspendía en segundos y se corta
 - El usuario eligió solo este margen. `BGContinuedProcessingTask` (iOS 26, minutos con progreso del sistema, sin verificar con firma de sideload) queda como opción si 30 segundos no bastan.
 - Revisión estática y comprobador de llaves. Pendiente de compilar y de probar en iPhone: salir durante una respuesta larga y volver a los 20 segundos y después de un minuto.
 
+## Presets de rol (escrito, sin build)
+
+El preset por defecto de SillyTavern es genérico (contexto 4095, respuesta 300). El usuario juega con DeepSeek V4.1 Flash y MiMo-V2.6-Flash, los dos sin razonar, quiere respuestas medianas y que el personaje conteste en el idioma en que escribe.
+
+- **Dos presets con las mismas instrucciones** en `ios/App/Resources/PortContent/presets/openai/`, generados por `ios/Tools/presets/make_roleplay_presets.py` (se edita el script y se regenera, no los JSON). «Rol DeepSeek»: temperatura 1.3 (tabla de DeepSeek: 1.3 conversación, 1.5 escritura creativa). «Rol MiMo»: 1.0 y top_p 0.95 (recomendación de Xiaomi). Con razonamiento, ambos modelos ignoran la temperatura.
+- **Prompt Manager:** Main Prompt de rol (en personaje, no escribir por `{{user}}`, iniciativa, continuidad, formato del chat, sin repeticiones) e instrucciones post-historial con un recordatorio corto. Interruptores propios: «Idioma del usuario» (activo) y «Respuestas cortas / medianas / largas» (medianas activo). Contexto 32 768, respuesta 2048, `show_thoughts` en falso.
+- **No tocan la conexión:** no llevan fuente, modelo, URL ni cuerpo o cabeceras personalizadas, así que elegirlos no cambia de API ni borra lo que apaga el razonamiento de MiMo.
+- **Tarjetas:** como en ST, el system prompt y las instrucciones post-historial de una tarjeta sustituyen a los del preset (`prefer_character_prompt` y `prefer_character_jailbreak`), y `{{original}}` inserta los del preset. Los interruptores de idioma y longitud se envían siempre.
+- **Instalación:** `AppDataBootstrap` siembra `PortContent` con `ContentSeeder` (mismo `content.log`). En una carpeta nueva activa «Rol DeepSeek» (`PresetLibrary.selectPreset(named:in:)`); en una carpeta existente solo aparecen en la lista. Test `newDataFolderStartsWithTheRoleplayPreset`, sin ejecutar.
+- Revisión estática, comprobador de llaves y JSON generados. Pendiente de compilar y de probar en iPhone.
+
 ## Siguiente paso
 
-Lanzar «iOS (IPA sin firmar)» en Codemagic sobre `ios-native` para compilar el tiempo en segundo plano. Instalar la IPA con Sideloadly y verificarla en iPhone; incluye el tiempo en segundo plano y lo que estaba pendiente de la IPA 7. Introducir de nuevo una clave compatible con OpenAI y guardar de nuevo las cabeceras extra que se usen. Con dos perfiles de servidores distintos, abrir el segundo chat mientras el primero responde, volver al primero antes de que termine y comprobar el destino de su siguiente mensaje y del resumen. Con datos de prueba, comprobar los comandos fuera de rango, el borrado de grupos durante una respuesta, World Info y los casos de importación, restauración y exportación ZIP de esta revisión.
+En el iPhone, elegir «Rol DeepSeek» o «Rol MiMo» en Presets (o vincular cada uno a su perfil de conexión) y comparar respuestas con el preset anterior. Antes o después según prefieras, cerrar el `guard !Task.isCancelled` ausente tras las Quick Replies de `userMessage` en la rama con adjuntos de `ChatModel+Actions.swift` (y decidir si se congela también el resto de ajustes por chat frente a lecturas en segundo plano en `ChatModel+Generation.swift`). Después, lanzar «iOS (IPA sin firmar)» en Codemagic sobre `ios-native` para compilar `5aea88523` (`BackgroundTime`), instalar la IPA con Sideloadly y probar en iPhone el tiempo en segundo plano (salir durante una respuesta larga y volver a los ~20 s y tras más de 1 minuto), además de cualquier caso borde de #25 que no hayas ejercitado aún (comandos `/del` y `/cut` fuera de rango, borrado de grupo durante una respuesta, reversión ZIP/importación). Cuando haya un entorno con Swift disponible, compilar y ejecutar `STCoreTests` para validar las 3,665 líneas de prueba añadidas tras `#15`.
 
 ## Cómo verificar
 
@@ -248,7 +254,7 @@ Lanzar «iOS (IPA sin firmar)» en Codemagic sobre `ios-native` para compilar el
 
 ## Desviaciones conocidas
 
-- F4–F8 compilan. Queda verificar en dispositivo las funciones incorporadas tras `#15`.
+- F4–F8 compilaron hasta `#25` y se probaron en iPhone en uso real. Queda compilar y probar `BackgroundTime` (`5aea88523`) y compilar/ejecutar las suites de `STCoreTests` posteriores a `#15`.
 - Tokenizadores SentencePiece (Llama 2, Mistral, Gemma…) no se incluyen; esos modelos cuentan con Llama 3.
 - `custom_url` con barra final se normaliza (ST la dejaría y pediría `//chat/completions`).
 - Los comandos STscript de módulos fuera de alcance (TTS, generación de imágenes, expresiones, extensiones de terceros) se ignoran limpiamente sin error.

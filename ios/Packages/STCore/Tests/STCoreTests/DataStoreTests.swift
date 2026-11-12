@@ -32,6 +32,23 @@ struct DataStoreTests {
         #expect(!FileManager.default.fileExists(atPath: store.directories.characters.appendingPathComponent("default_Seraphina.png").path))
     }
 
+    @Test func newDataFolderStartsWithTheRoleplayPreset() throws {
+        let (store, root) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: root) }
+        try ContentSeeder(contentRoot: TestSupport.defaultContent, directories: store.directories).seed()
+        let added = try ContentSeeder(contentRoot: TestSupport.portContent, directories: store.directories).seed()
+        #expect(added == ["presets/openai/Rol DeepSeek.json", "presets/openai/Rol MiMo.json"])
+
+        try PresetLibrary.selectPreset(named: "Rol DeepSeek", in: store)
+        let oai = try #require(try store.loadSettings()?["oai_settings"]?.objectValue)
+        #expect(oai["preset_settings_openai"]?.stringValue == "Rol DeepSeek")
+        #expect(oai["temp_openai"] == .number(1.3))
+        #expect(oai["show_thoughts"] == .bool(false))
+        #expect((oai["prompts"]?.arrayValue ?? []).contains { $0["identifier"]?.stringValue == "rol-idioma" })
+        // Choosing it never changes the connection.
+        #expect(oai["chat_completion_source"]?.stringValue == "openai")
+    }
+
     @Test func charactersAndChatsLifecycle() throws {
         let (store, root) = try makeStore()
         defer { try? FileManager.default.removeItem(at: root) }

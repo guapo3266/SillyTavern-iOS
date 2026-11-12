@@ -28,6 +28,11 @@ enum TestSupport {
         repositoryRoot.appendingPathComponent("default/content")
     }
 
+    /// The port's own bundled content (`ios/App/Resources/PortContent`).
+    static var portContent: URL {
+        repositoryRoot.appendingPathComponent("ios/App/Resources/PortContent")
+    }
+
     /// A fresh, empty folder that is removed when the returned closure runs.
     static func temporaryDirectory() throws -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("stcore-\(UUID().uuidString)", isDirectory: true)

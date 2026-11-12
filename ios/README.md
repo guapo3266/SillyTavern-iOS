@@ -8,21 +8,21 @@ Es un proyecto de uso personal. SillyTavern es AGPL-3.0 y este port es obra deri
 
 El estado detallado, el último build verificado y el siguiente paso están en [`HANDOFF.md`](HANDOFF.md). Las reglas para cualquier agente que trabaje aquí, en [`AGENTS.md`](../AGENTS.md).
 
-La lógica de las fases 1 a 3 está en `STCore` y probada en `#15`. La interfaz real (`STUI`) sustituye al chat de prueba de la fase 0. La IPA #14 abrió chat y ajustes en iPhone y #15 pasó las pruebas de selector y envío en simulador. Todo el código de F4 (presets, World Info, Regex, temas/fondos, tags, exportar/duplicar/borrar) y de F5–F8 quedó escrito e integrado sobre esa base, pendiente de compilación en Codemagic, ejecución de tests de `STCore` y pruebas en iPhone.
+La lógica base de las fases 1 a 3 está en `STCore` y pasó los tests en `#15` (`8725785ed`). Todo el código de F4–F8, las correcciones hasta la revisión de la IPA 6 y los arreglos de privacidad compilaron hasta `#25` (`c36013f11`), y el usuario probó en iPhone todas las IPAs publicadas hasta esa versión. Quedan pendientes: compilar e instalar en iPhone el tiempo en segundo plano (`5aea88523`, escrito tras `#25`), y compilar y ejecutar las 3,665 líneas de pruebas añadidas a `STCoreTests` después de `#15` (sin correr por falta de Swift local, estar desactivado GitHub Actions y no ejecutarse tests en Codemagic).
 
 En Codemagic, `xcode: latest` resuelve hoy a Xcode 26.6, así que la app se compila con el SDK de iOS 26. Las APIs nuevas de iOS 27 necesitarán fijar una imagen de Xcode más reciente cuando esté disponible allí.
 
 | Fase | Contenido | Estado |
 |---|---|---|
-| F0 | Estructura, CI, esqueleto con streaming | Compila y pasa tests; la app abre en iPhone |
-| F1 | Datos: tarjetas PNG, chats JSONL, `settings.json`, llavero, backup | Hecho (85 tests contra fixtures de ST); backup/restauración ZIP añadidos en F5, sin compilar aún |
-| F2 | Motor de prompt: macros, regex, World Info, Prompt Manager, tokenizadores | Hecho: 116 tests en verde. Macros (275 casos de ST), regex (47), World Info (21 escenarios), ensamblado del prompt (21) y post-procesado (48), todos comparados con el código de ST; tokenizadores BPE (cl100k, Llama 3, formato de Hugging Face) y razonamiento |
-| F3 | Backends (DeepSeek, OpenCode Go, OpenAI compatible) y ciclo de generación | #15: 144 tests de núcleo y seis de interfaz en simulador; generación real pendiente en iPhone |
-| F4 | Interfaz completa | Compila (#18): presets/Prompt Manager, World Info, Regex, temas/fondos, Markdown completo, tags y exportar/duplicar/borrar. Sin probar en iPhone. Escritos sin build: glosario «!», importar desde SillyTavern, icono, acento rojo y rediseño de biblioteca, chat y Ajustes |
-| F5 | Grupos, adjuntos, Connection Manager, gestión de chats | Compila (#18); sin probar en iPhone (Connection Manager, grupos y turnos, adjuntos, ramas, búsqueda/exportación de chats y backup ZIP) |
-| F6 | STscript y Quick Replies | Compila (#18); sin probar en iPhone (`STScriptEngine`, `QuickReplyLibrary`, `QuickRepliesScreen`, `QuickReplyBar`, comandos `/...` y eventos automáticos) |
-| F7 | Vectores, Data Bank y Summarize | Compila (#18); sin probar en iPhone (`SummarizeLibrary`, `SummarizeSheet`, `VectorAndDataBankLibrary`, `EmbeddingClient`, `DataBankScreen` y RAG en generación) |
-| F8 | Rendimiento y pulido | Compila (#18): `PromptInspector`, `PromptInspectorSheet`, caché `ImageIO` y la revisión de rendimiento del streaming. Sin probar en iPhone. Pulido visual (Liquid Glass, icono, fondo con oscurecido) escrito sin build |
+| F0 | Estructura, CI, esqueleto con streaming | Hecho (genera IPA; app probada en iPhone) |
+| F1 | Datos: tarjetas PNG, chats JSONL, `settings.json`, llavero, backup | Hecho hasta `#25` y probado en iPhone (85 tests en `#15`; `ZipBackupTests` y `SillyTavernImportTests` añadidos después sin ejecutar) |
+| F2 | Motor de prompt: macros, regex, World Info, Prompt Manager, tokenizadores | Hecho hasta `#25` y probado en iPhone (116 tests en `#15` contra fixtures de ST; tests añadidos después sin ejecutar) |
+| F3 | Backends (DeepSeek, OpenCode Go, OpenAI compatible) y ciclo de generación | Compila y probado en iPhone hasta `#25` (144 tests de núcleo y 6 de UI en `#15`; claves/cabeceras por servidor en uso; tests post-`#15` sin ejecutar) |
+| F4 | Interfaz completa | Compila y probado en iPhone hasta `#25` (presets/Prompt Manager, World Info, Regex, temas/fondos, Markdown completo, tags, exportar/duplicar/borrar, glosario «!» e importación de SillyTavern; tests post-`#15` sin ejecutar). Presets «Rol DeepSeek» y «Rol MiMo» escritos sin build |
+| F5 | Grupos, adjuntos, Connection Manager, gestión de chats | Compila y probado en iPhone hasta `#25` (Connection Manager, grupos y turnos, adjuntos, ramas, búsqueda/exportación de chats y backup ZIP; tests post-`#15` sin ejecutar) |
+| F6 | STscript y Quick Replies | Compila y probado en iPhone hasta `#25` (`STScriptEngine`, `QuickReplyLibrary`, `QuickRepliesScreen`, `QuickReplyBar`, comandos `/...` y eventos automáticos; tests post-`#15` sin ejecutar) |
+| F7 | Vectores, Data Bank y Summarize | Compila y probado en iPhone hasta `#25` (`SummarizeLibrary`, `SummarizeSheet`, `VectorAndDataBankLibrary`, `EmbeddingClient`, `DataBankScreen` y RAG en generación; tests post-`#15` sin ejecutar) |
+| F8 | Rendimiento y pulido | Compila y probado en iPhone hasta `#25` (`PromptInspector`, caché `ImageIO`, fluidez de streaming, Liquid Glass, icono y oscurecido de fondo); `BackgroundTime` (`5aea88523`) escrito sin build ni prueba en iPhone |
 
 ## Estructura
 

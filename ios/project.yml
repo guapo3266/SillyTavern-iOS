@@ -31,6 +31,10 @@ targets:
       - path: ../default/content
         type: folder
         buildPhase: resources
+      # The port's own content (the roleplay presets), built by ios/Tools/presets/.
+      - path: App/Resources/PortContent
+        type: folder
+        buildPhase: resources
       # Avatar for characters created without an image.
       - path: ../public/img/ai4.png
         buildPhase: resources

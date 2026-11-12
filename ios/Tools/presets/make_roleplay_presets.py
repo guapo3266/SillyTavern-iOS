@@ -1,0 +1,145 @@
+"""Builds the roleplay Chat Completion presets bundled with the app.
+
+Two presets share the same prompts and differ only in sampling, because the
+models they target recommend different values:
+
+- Rol DeepSeek: DeepSeek V4/V4.1 Flash without thinking. DeepSeek's table
+  recommends temperature 1.3 for conversation and 1.5 for creative writing;
+  roleplay is mostly conversation, so it uses 1.3. Thinking mode ignores
+  temperature.
+- Rol MiMo: Xiaomi MiMo-V2.6-Flash without thinking. Xiaomi recommends
+  temperature 1.0 and top_p 0.95 (range 0-1.5).
+
+Both turn thinking off (`show_thoughts`), which is how the user plays. They
+leave out every connection key (source, model, URL, custom body and
+headers), so choosing them never changes the API in use.
+
+The files are SillyTavern presets: they load in SillyTavern as they are.
+Other fields come from SillyTavern's own default preset.
+
+Run from the repository root:  py ios/Tools/presets/make_roleplay_presets.py
+"""
+import json
+import pathlib
+
+ROOT = pathlib.Path(__file__).resolve().parents[3]
+DEFAULT = ROOT / 'default' / 'content' / 'presets' / 'openai' / 'Default.json'
+OUT = ROOT / 'ios' / 'App' / 'Resources' / 'PortContent'
+
+MAIN = """You are {{char}} in an immersive, ongoing roleplay with {{user}}. Write {{char}}'s next reply.
+
+- Stay in character. Speak, think and act as {{char}} would, true to their personality, voice, history and world. Never mention being an AI, and don't break the fourth wall unless {{user}} does.
+- {{user}} belongs to the user. Never write {{user}}'s dialogue, thoughts, feelings or decisions, and don't narrate their actions beyond what they wrote.
+- Make {{char}} feel alive: give them their own wants, opinions and moods. Let them take initiative and move the story forward with new details, events or choices instead of only reacting.
+- Show, don't tell: reveal emotion through actions, body language, tone and what {{char}} notices.
+- Keep continuity with everything established so far: facts, relationships, places and what each character knows.
+- Match the narration and formatting already used in the chat: person, tense, *actions in asterisks* or quoted dialogue.
+- Keep every reply fresh. Don't reuse phrases, sentence openings, descriptions or emotional beats from earlier replies.
+- End the reply at a natural point that leaves {{user}} something to respond to."""
+
+LANGUAGE = ("Write in the language of {{user}}'s latest message, even if the character definitions "
+            "or earlier messages are in another language. Keep names unchanged.")
+
+LENGTHS = [
+    ('rol-cortas', 'Respuestas cortas', False,
+     'Keep replies short and conversational: one to three brief paragraphs, mostly dialogue, like a chat message.'),
+    ('rol-medianas', 'Respuestas medianas', True,
+     'Write medium-length replies: about three to five paragraphs that balance dialogue with action and description.'),
+    ('rol-largas', 'Respuestas largas', False,
+     'Write long, rich replies: five or more paragraphs of detailed, novel-like prose with description, '
+     'inner thoughts and dialogue.'),
+]
+
+POST_HISTORY = ("[Reply only as {{char}}. Stay in character, leave {{user}}'s words and actions to the user, "
+                "follow the length and language guidelines, and avoid repeating earlier phrasing.]")
+
+# Keys copied from SillyTavern's default preset. Connection keys (source,
+# models, URLs, custom body and headers) are left out on purpose.
+COPIED = [
+    'top_k', 'top_a', 'min_p', 'repetition_penalty', 'names_behavior', 'send_if_empty',
+    'impersonation_prompt', 'new_chat_prompt', 'new_group_chat_prompt', 'new_example_chat_prompt',
+    'continue_nudge_prompt', 'bias_preset_selected', 'wi_format', 'scenario_format', 'personality_format',
+    'group_nudge_prompt', 'assistant_prefill', 'assistant_impersonation', 'use_sysprompt',
+    'squash_system_messages', 'media_inlining', 'continue_prefill', 'continue_postfix', 'seed', 'n',
+]
+
+
+def custom_prompt(identifier, name, content):
+    """Same fields as a custom prompt made in the Prompt Manager."""
+    return {
+        'identifier': identifier,
+        'name': name,
+        'role': 'system',
+        'content': content,
+        'system_prompt': False,
+        'marker': False,
+        'injection_position': 0,
+        'injection_depth': 4,
+        'injection_order': 100,
+        'forbid_overrides': False,
+        'injection_trigger': [],
+    }
+
+
+def build(default, sampling):
+    prompts = []
+    for prompt in default['prompts']:
+        prompt = dict(prompt)
+        if prompt['identifier'] == 'main':
+            prompt['content'] = MAIN
+        elif prompt['identifier'] == 'jailbreak':
+            prompt['content'] = POST_HISTORY
+        prompts.append(prompt)
+    prompts.append(custom_prompt('rol-idioma', 'Idioma del usuario', LANGUAGE))
+    for identifier, name, _, content in LENGTHS:
+        prompts.append(custom_prompt(identifier, name, content))
+
+    order = [('main', True), ('rol-idioma', True)]
+    order += [(identifier, enabled) for identifier, _, enabled, _ in LENGTHS]
+    order += [
+        ('worldInfoBefore', True), ('personaDescription', True), ('charDescription', True),
+        ('charPersonality', True), ('scenario', True), ('enhanceDefinitions', False), ('nsfw', True),
+        ('worldInfoAfter', True), ('dialogueExamples', True), ('chatHistory', True), ('jailbreak', True),
+    ]
+    identifiers = {p['identifier'] for p in prompts}
+    assert all(i in identifiers for i, _ in order) and len(order) == len(identifiers)
+
+    preset = {
+        **sampling,
+        'openai_max_context': 32768,
+        'openai_max_tokens': 2048,
+        'max_context_unlocked': False,
+        'stream_openai': True,
+        'show_thoughts': False,
+    }
+    for key in COPIED:
+        preset[key] = default[key]
+    preset['prompts'] = prompts
+    preset['prompt_order'] = [{
+        'character_id': 100001,
+        'order': [{'identifier': i, 'enabled': e} for i, e in order],
+    }]
+    return preset
+
+
+def main():
+    default = json.loads(DEFAULT.read_text(encoding='utf-8'))
+    presets = {
+        'Rol DeepSeek': {'temperature': 1.3, 'top_p': 1, 'frequency_penalty': 0, 'presence_penalty': 0},
+        'Rol MiMo': {'temperature': 1.0, 'top_p': 0.95, 'frequency_penalty': 0, 'presence_penalty': 0},
+    }
+    folder = OUT / 'presets' / 'openai'
+    folder.mkdir(parents=True, exist_ok=True)
+    index = []
+    for name, sampling in presets.items():
+        path = folder / f'{name}.json'
+        path.write_text(json.dumps(build(default, sampling), indent=4, ensure_ascii=False) + '\n',
+                        encoding='utf-8', newline='\n')
+        index.append({'filename': f'presets/openai/{name}.json', 'type': 'openai_preset'})
+    (OUT / 'index.json').write_text(json.dumps(index, indent=4, ensure_ascii=False) + '\n',
+                                    encoding='utf-8', newline='\n')
+    print('\n'.join(str(p.relative_to(ROOT)) for p in sorted(OUT.rglob('*.json'))))
+
+
+if __name__ == '__main__':
+    main()
