@@ -243,6 +243,14 @@ El preset por defecto de SillyTavern es genérico (contexto 4095, respuesta 300)
 - **Instalación:** `AppDataBootstrap` siembra `PortContent` con `ContentSeeder` (mismo `content.log`). En una carpeta nueva activa «Rol DeepSeek» (`PresetLibrary.selectPreset(named:in:)`); en una carpeta existente solo aparecen en la lista. Test `newDataFolderStartsWithTheRoleplayPreset`, sin ejecutar.
 - Revisión estática, comprobador de llaves y JSON generados. Pendiente de compilar y de probar en iPhone.
 
+## Razonamiento apagado en OpenCode Go (escrito, sin build)
+
+Antes, con OpenCode Go, la app no enviaba nada para el interruptor de razonamiento (Ajustes, icono de cerebro). Los modelos de Go razonan por defecto, así que con el interruptor apagado seguían pensando. El usuario usa sobre todo DeepSeek V4.1 Flash y Hy4.
+
+- Ahora `ChatCompletionRequestBuilder`, cuando la URL es de OpenCode y `show_thoughts` está apagado, añade `OpenCodeGo.thinkingOff(model:)`: `thinking: {type: disabled}` para todos y además `reasoning_effort: "none"` solo para los modelos `mimo*`. MiMo ignora `thinking`; con `reasoning_effort`, MiniMax deja ver su `<think>` en la respuesta.
+- Va antes de «Incluir en body», que sigue teniendo la última palabra. Con el interruptor encendido no se envía nada y vale el comportamiento por defecto de cada modelo. Otros servidores compatibles con OpenAI no cambian.
+- Probado contra la API real el 2026-11-12: con esos campos, `hy4`, `glm-5.3-flash`, `deepseek-v4.1-flash` y `mimo-v2.6-flash` devolvieron cero razonamiento. Test `openCodeGoTurnsThinkingOffWithTheToggle`, sin ejecutar.
+
 ## Tarjetas de personaje reescritas (fuera del repo)
 
 Se reescribieron las 9 tarjetas del usuario: definiciones concretas, voz propia, saludos alternativos y ejemplos sin frases de `{{user}}`. El system prompt y las instrucciones post-historial empiezan con `{{original}}`. Incluyen reglas contra muletillas de IA y exigen español neutro latinoamericano. Los 6 adultos tienen un bloque de contenido adulto gráfico sin censura; Horikita y las dos Shikimori son menores en el canon y tienen romance sin contenido sexual. El resultado está en `C:\Users\guapo\Downloads\SillyTavern-personajes-2026-11-12.zip` y el respaldo de las anteriores en `SillyTavern-personajes-respaldo-2026-11-12.zip`. Se importan con «Importar desde SillyTavern»; las tarjetas llevan fecha UTC nueva para reemplazar las del iPhone. Probadas con el mismo banco en DeepSeek y MiMo, sin importar todavía en el iPhone.

@@ -224,6 +224,15 @@ public enum ChatCompletionRequestBuilder {
             body["stop"] = data["stop"]
             body["seed"] = data["seed"]
             body["n"] = data["n"]
+            let base = URL(string: trimTrailingSlash(context.settings.customURL))
+            // OpenCode Go's models think unless told not to. With the reasoning
+            // toggle off, say so the way each one reads it; the custom body,
+            // applied next, still has the last word.
+            if let base, OpenCodeGo.serves(base), !data["include_reasoning"].isTruthy {
+                for (key, value) in OpenCodeGo.thinkingOff(model: model).entries {
+                    body[key] = value
+                }
+            }
             for (key, value) in bodyParams.entries {
                 body[key] = value
             }
@@ -233,7 +242,6 @@ public enum ChatCompletionRequestBuilder {
             for (key, value) in headers.entries {
                 headerStrings[key] = value.isNull ? "" : value.jsString
             }
-            let base = URL(string: trimTrailingSlash(context.settings.customURL))
             return ChatCompletionRequestPlan(baseURL: base, body: body, headers: headerStrings, stream: stream, canMultiSwipe: canMultiSwipe)
         }
     }

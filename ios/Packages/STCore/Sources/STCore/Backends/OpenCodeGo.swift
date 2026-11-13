@@ -22,6 +22,20 @@ public enum OpenCodeGo {
     /// prompt caching.
     public static let sessionHeader = "x-opencode-session"
 
+    /// Body fields that turn thinking off for `model`. Most Go models think by
+    /// default and none reads SillyTavern's reasoning toggle. Probed on
+    /// 2026-11-12: DeepSeek V4.1 Flash, Hy4, LongCat, GLM and MiniMax read
+    /// `thinking: {type: disabled}`; MiMo ignores it and reads
+    /// `reasoning_effort: "none"`, which makes MiniMax leak its thinking into
+    /// the reply, so that one goes to MiMo only.
+    public static func thinkingOff(model: String) -> JSONObject {
+        var fields: JSONObject = ["thinking": ["type": "disabled"]]
+        if model.lowercased().hasPrefix("mimo") {
+            fields["reasoning_effort"] = "none"
+        }
+        return fields
+    }
+
     /// Whether a URL points at OpenCode, including when it was typed in as a custom endpoint.
     public static func serves(_ url: URL) -> Bool {
         guard let host = url.host?.lowercased() else {

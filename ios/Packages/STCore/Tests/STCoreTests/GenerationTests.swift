@@ -153,6 +153,31 @@ struct GenerationTests {
         #expect(plan.body["top_p"] == 0.9)
     }
 
+    @Test func openCodeGoTurnsThinkingOffWithTheToggle() {
+        func body(_ values: JSONObject, model: String) -> JSONObject {
+            var values = values
+            values["chat_completion_source"] = "custom"
+            if values["custom_url"] == nil {
+                values["custom_url"] = "https://opencode.ai/inference/go/openai/v1"
+            }
+            let context = ChatCompletionRequestContext(settings: settings(values), model: model, type: "normal", messages: [["role": "user", "content": "Hi"]], names: PromptNames(charName: "C", userName: "U"))
+            return ChatCompletionRequestBuilder.build(context).body
+        }
+        let hy4 = body(["show_thoughts": false], model: "hy4")
+        #expect(hy4["thinking"] == ["type": "disabled"])
+        #expect(hy4["reasoning_effort"] == nil, "MiniMax-style models leak thinking with it")
+        let mimo = body(["show_thoughts": false], model: "mimo-v2.6-flash")
+        #expect(mimo["thinking"] == ["type": "disabled"])
+        #expect(mimo["reasoning_effort"] == "none")
+        #expect(body(["show_thoughts": true], model: "hy4")["thinking"] == nil, "the model's own default")
+        // The custom body still wins.
+        let custom = body(["show_thoughts": false, "custom_include_body": "thinking:\n  type: enabled"], model: "hy4")
+        #expect(custom["thinking"] == ["type": "enabled"])
+        // Other OpenAI-compatible servers get nothing new.
+        let other = body(["show_thoughts": false, "custom_url": "https://example.test/v1"], model: "hy4")
+        #expect(other["thinking"] == nil)
+    }
+
     @Test func includeHeadersGoOnlyToTheirServer() {
         var raw: JSONObject = [
             "chat_completion_source": "custom",
