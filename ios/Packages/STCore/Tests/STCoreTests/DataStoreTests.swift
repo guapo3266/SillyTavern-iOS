@@ -42,7 +42,7 @@ struct DataStoreTests {
         try PresetLibrary.selectPreset(named: "Rol DeepSeek", in: store)
         let oai = try #require(try store.loadSettings()?["oai_settings"]?.objectValue)
         #expect(oai["preset_settings_openai"]?.stringValue == "Rol DeepSeek")
-        #expect(oai["temp_openai"] == .number(1.3))
+        #expect(oai["temp_openai"] == .number(1.0))
         #expect(oai["show_thoughts"] == .bool(false))
         #expect((oai["prompts"]?.arrayValue ?? []).contains { $0["identifier"]?.stringValue == "rol-idioma" })
         // Choosing it never changes the connection.

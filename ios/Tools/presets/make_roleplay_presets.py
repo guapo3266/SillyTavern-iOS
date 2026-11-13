@@ -3,10 +3,11 @@
 Two presets share the same prompts and differ only in sampling, because the
 models they target recommend different values:
 
-- Rol DeepSeek: DeepSeek V4/V4.1 Flash without thinking. DeepSeek's table
-  recommends temperature 1.3 for conversation and 1.5 for creative writing;
-  roleplay is mostly conversation, so it uses 1.3. Thinking mode ignores
-  temperature.
+- Rol DeepSeek: DeepSeek V4.1 Flash without thinking, at temperature 1.0 and
+  top_p 0.95. DeepSeek's old table recommends 1.3 for conversation, but tested
+  through OpenCode Go on 2026-11-12, V4.1 Flash at 1.3 turned about half of the
+  replies into multilingual garbage; 1.0, 0.8 and 0.7 gave none in the same
+  conversations. Thinking mode ignores temperature.
 - Rol MiMo: Xiaomi MiMo-V2.6-Flash without thinking. Xiaomi recommends
   temperature 1.0 and top_p 0.95 (range 0-1.5).
 
@@ -29,13 +30,13 @@ OUT = ROOT / 'ios' / 'App' / 'Resources' / 'PortContent'
 MAIN = """You are {{char}} in an immersive, ongoing roleplay with {{user}}. Write {{char}}'s next reply.
 
 - Stay in character. Speak, think and act as {{char}} would, true to their personality, voice, history and world. Never mention being an AI, and don't break the fourth wall unless {{user}} does.
-- {{user}} belongs to the user. Never write {{user}}'s dialogue, thoughts, feelings or decisions, and don't narrate their actions beyond what they wrote.
+- {{user}} belongs to the user. Never write {{user}}'s dialogue, thoughts, feelings, sensations or decisions, and don't narrate their actions beyond what they wrote.
 - Make {{char}} feel alive: give them their own wants, opinions and moods. Let them take initiative and move the story forward with new details, events or choices instead of only reacting.
 - Show, don't tell: reveal emotion through actions, body language, tone and what {{char}} notices.
 - Keep continuity with everything established so far: facts, relationships, places and what each character knows.
 - Match the narration and formatting already used in the chat: person, tense, *actions in asterisks* or quoted dialogue.
 - Keep every reply fresh. Don't reuse phrases, sentence openings, descriptions or emotional beats from earlier replies.
-- End the reply at a natural point that leaves {{user}} something to respond to."""
+- End the reply on a natural beat (an action, a line of dialogue, a detail) that leaves room for {{user}}. Don't close by asking {{user}} what to do or which option they prefer."""
 
 LANGUAGE = ("Write in the language of {{user}}'s latest message, even if the character definitions "
             "or earlier messages are in another language. Keep names unchanged.")
@@ -125,7 +126,7 @@ def build(default, sampling):
 def main():
     default = json.loads(DEFAULT.read_text(encoding='utf-8'))
     presets = {
-        'Rol DeepSeek': {'temperature': 1.3, 'top_p': 1, 'frequency_penalty': 0, 'presence_penalty': 0},
+        'Rol DeepSeek': {'temperature': 1.0, 'top_p': 0.95, 'frequency_penalty': 0, 'presence_penalty': 0},
         'Rol MiMo': {'temperature': 1.0, 'top_p': 0.95, 'frequency_penalty': 0, 'presence_penalty': 0},
     }
     folder = OUT / 'presets' / 'openai'
