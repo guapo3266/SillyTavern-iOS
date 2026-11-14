@@ -8,11 +8,13 @@
         "type": "openai_preset"
     },
     {
-        "filename": "presets/openai/Rol Rápido.json",
-        "type": "openai_preset"
+        "filename": "presets/openai/Rol Rapido.json",
+        "type": "openai_preset",
+        "target": "Rol Rápido.json"
     },
     {
-        "filename": "presets/openai/Rol Rápido Hy4.json",
-        "type": "openai_preset"
+        "filename": "presets/openai/Rol Rapido Hy4.json",
+        "type": "openai_preset",
+        "target": "Rol Rápido Hy4.json"
     }
 ]

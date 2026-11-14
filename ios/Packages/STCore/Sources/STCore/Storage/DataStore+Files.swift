@@ -141,6 +141,12 @@ public struct ContentSeeder: Sendable {
 
     /// Copies every item not yet recorded in `content.log` and records it, so content
     /// the user deleted is not brought back. Existing files are never overwritten.
+    ///
+    /// An item may carry `target`, the file name to copy it as. The port's own
+    /// content uses it for names with accents («Rol Rápido.json»): the bundled
+    /// file keeps an ASCII name, because a non-ASCII one did not survive the IPA's
+    /// trip through Codemagic's zip and Sideloadly (build #30 never found it), and
+    /// the accented name comes from `index.json`, decoded here as UTF-8.
     /// - Returns: the content items that were copied.
     @discardableResult
     public func seed() throws -> [String] {
@@ -165,7 +171,7 @@ public struct ContentSeeder: Sendable {
             guard fileManager.fileExists(atPath: source.path) else {
                 continue
             }
-            let destination = target.appendingPathComponent(source.lastPathComponent)
+            let destination = target.appendingPathComponent(Self.targetName(of: item) ?? source.lastPathComponent)
             log.append(fileName)
             logged.insert(fileName)
             if fileManager.fileExists(atPath: destination.path) {
@@ -178,6 +184,15 @@ public struct ContentSeeder: Sendable {
 
         try Data(log.filter { !$0.isEmpty }.joined(separator: "\n").utf8).write(to: logURL, options: .atomic)
         return added
+    }
+
+    /// The `target` file name of an index item, if it is a plain file name.
+    static func targetName(of item: JSONValue) -> String? {
+        guard let name = item["target"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !name.isEmpty, !name.contains("/"), !name.contains("\\"), !name.hasPrefix(".") else {
+            return nil
+        }
+        return name
     }
 
     private func targetFolder(for type: String) -> URL? {

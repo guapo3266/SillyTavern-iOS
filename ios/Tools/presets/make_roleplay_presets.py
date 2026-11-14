@@ -40,6 +40,7 @@ Run from the repository root:  py ios/Tools/presets/make_roleplay_presets.py
 """
 import json
 import pathlib
+import unicodedata
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 DEFAULT = ROOT / 'default' / 'content' / 'presets' / 'openai' / 'Default.json'
@@ -164,6 +165,17 @@ def build(default, sampling, quick=False, extra_rules=''):
     return preset
 
 
+def ascii_name(name):
+    """The preset name without accents, for the bundled file.
+
+    Build #30 shipped «Rol Rápido.json» and the app never found it on the
+    iPhone: the accented name did not survive the IPA's trip through
+    Codemagic's zip and Sideloadly. Bundled files keep ASCII names, and
+    index.json gives the real one as `target`, which ContentSeeder copies to.
+    """
+    return unicodedata.normalize('NFKD', name).encode('ascii', 'ignore').decode('ascii')
+
+
 def main():
     default = json.loads(DEFAULT.read_text(encoding='utf-8'))
     sampling = {'temperature': 1.0, 'top_p': 0.95, 'frequency_penalty': 0, 'presence_penalty': 0}
@@ -175,12 +187,18 @@ def main():
     }
     folder = OUT / 'presets' / 'openai'
     folder.mkdir(parents=True, exist_ok=True)
+    for stale in folder.glob('*.json'):
+        stale.unlink()
     index = []
     for name, preset in presets.items():
-        path = folder / f'{name}.json'
+        file_name = ascii_name(name)
+        path = folder / f'{file_name}.json'
         path.write_text(json.dumps(preset, indent=4, ensure_ascii=False) + '\n',
                         encoding='utf-8', newline='\n')
-        index.append({'filename': f'presets/openai/{name}.json', 'type': 'openai_preset'})
+        item = {'filename': f'presets/openai/{file_name}.json', 'type': 'openai_preset'}
+        if file_name != name:
+            item['target'] = f'{name}.json'
+        index.append(item)
     (OUT / 'index.json').write_text(json.dumps(index, indent=4, ensure_ascii=False) + '\n',
                                     encoding='utf-8', newline='\n')
     print('\n'.join(str(p.relative_to(ROOT)) for p in sorted(OUT.rglob('*.json'))))

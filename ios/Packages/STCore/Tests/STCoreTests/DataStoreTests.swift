@@ -37,8 +37,17 @@ struct DataStoreTests {
         defer { try? FileManager.default.removeItem(at: root) }
         try ContentSeeder(contentRoot: TestSupport.defaultContent, directories: store.directories).seed()
         let added = try ContentSeeder(contentRoot: TestSupport.portContent, directories: store.directories).seed()
-        #expect(added == ["presets/openai/Rol DeepSeek.json", "presets/openai/Rol MiMo.json", "presets/openai/Rol Rápido.json",
-                          "presets/openai/Rol Rápido Hy4.json"])
+        #expect(added == ["presets/openai/Rol DeepSeek.json", "presets/openai/Rol MiMo.json", "presets/openai/Rol Rapido.json",
+                          "presets/openai/Rol Rapido Hy4.json"])
+        // Bundled files keep ASCII names (an accented one never reached the
+        // iPhone in build #30); `target` gives the name the preset is saved as.
+        let index = try JSON.parse(Data(contentsOf: TestSupport.portContent.appendingPathComponent("index.json"))).arrayValue ?? []
+        #expect(index.allSatisfy { ($0["filename"]?.stringValue ?? "").allSatisfy(\.isASCII) })
+        let presetsFolder = store.directories.openAISettings
+        for name in ["Rol DeepSeek", "Rol MiMo", "Rol Rápido", "Rol Rápido Hy4"] {
+            #expect(FileManager.default.fileExists(atPath: presetsFolder.appendingPathComponent("\(name).json").path), "\(name)")
+        }
+        #expect(!FileManager.default.fileExists(atPath: presetsFolder.appendingPathComponent("Rol Rapido.json").path))
 
         try PresetLibrary.selectPreset(named: "Rol DeepSeek", in: store)
         let oai = try #require(try store.loadSettings()?["oai_settings"]?.objectValue)
