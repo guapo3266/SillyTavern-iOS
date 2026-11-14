@@ -31,6 +31,8 @@ struct ChatScreen: View {
     @State private var scriptInputDraft = ""
 
     var body: some View {
+        let readingScheme = ReadingScheme.override(for: model)
+
         // The messages change with every streamed frame. Only the list reads
         // them, so the rest of the screen, its menus included, stays put.
         ChatMessageList(model: model, scrollTarget: $scrollTarget) { index in
@@ -75,8 +77,14 @@ struct ChatScreen: View {
             }
             .padding(.bottom, 6)
         }
+        .modifier(ReadingScheme(overrideScheme: readingScheme))
         .background {
             ChatBackgroundLayer(model: model)
+        }
+        .background {
+            NavigationBarStyleBridge(style: ReadingScheme.interfaceStyle(for: readingScheme))
+                .frame(width: 0, height: 0)
+                .accessibilityHidden(true)
         }
         .navigationTitle(model.displayTitle)
         .navigationBarTitleDisplayMode(.inline)
@@ -88,7 +96,8 @@ struct ChatScreen: View {
                 await app.loadModels(quiet: true)
             }
         }
-        .toolbar { toolbarContent }
+        .toolbar { toolbarContent(readingScheme: readingScheme) }
+        .toolbarColorScheme(readingScheme, for: .navigationBar)
         .sheet(isPresented: $showsChats) {
             if model.isGroup {
                 GroupChatListSheet(model: model)
@@ -267,7 +276,7 @@ struct ChatScreen: View {
     }
 
     @ToolbarContentBuilder
-    private var toolbarContent: some ToolbarContent {
+    private func toolbarContent(readingScheme: ColorScheme?) -> some ToolbarContent {
         ToolbarItem(placement: .principal) {
             ChatTitle(model: model) {
                 if model.isGroup {
@@ -276,11 +285,13 @@ struct ChatScreen: View {
                     showsCharacter = true
                 }
             }
+            .modifier(ReadingScheme(overrideScheme: readingScheme))
         }
         ToolbarItem(placement: .topBarLeading) {
             Button { showsPersonas = true } label: {
                 Avatar(url: model.app.personaAvatarURL(model.personaAvatar), size: 28,
                        revision: model.app.personaAvatarRevision(model.personaAvatar))
+                    .modifier(ReadingScheme(overrideScheme: readingScheme))
             }
             .accessibilityLabel(Text("Persona"))
         }
@@ -310,6 +321,8 @@ struct ChatScreen: View {
                 }
             } label: {
                 Image(systemName: "ellipsis.circle")
+                    .foregroundStyle(.primary)
+                    .modifier(ReadingScheme(overrideScheme: readingScheme))
             }
             .accessibilityLabel(Text("Chat"))
         }
@@ -330,8 +343,6 @@ private struct ChatMessageList: View {
         let streamingIndex = model.streamingIndex
         let theme = model.app.themeSettings
         let hasBackground = model.app.effectiveBackgroundURL(chatMetadata: model.chatMetadata) != nil
-        // Light theme text gets a dark shade over the picture, dark text a light one.
-        let lightText = theme.mainTextColor.relativeLuminance > 0.55
 
         ScrollViewReader { scrollProxy in
             ScrollView {
@@ -386,7 +397,6 @@ private struct ChatMessageList: View {
                     .accessibilityLabel(Text("Ir al último mensaje"))
                 }
             }
-            .modifier(ReadingScheme(isActive: hasBackground, lightText: lightText))
             .onChange(of: scrollTarget) { _, target in
                 guard let target else { return }
                 withAnimation(.snappy) {
@@ -414,7 +424,7 @@ private struct ChatBackgroundLayer: View {
                     blurRadius: CGFloat(min(max(theme.blurStrength, 0), 30)),
                     tint: theme.chatTintColor ?? theme.blurTintColor,
                     // Light theme text gets a dark shade, dark text a light one.
-                    prefersDarkScrim: theme.mainTextColor.relativeLuminance > 0.55,
+                    prefersDarkScrim: ReadingScheme.prefersDarkScrim(for: theme),
                     app: app,
                     size: proxy.size
                 )
@@ -988,17 +998,167 @@ private struct ScriptEchoBanner: View {
     }
 }
 
-/// Over a background picture, system colours (names, reasoning, swipes) follow
-/// the shade: light on a dark one, dark on a light one.
+/// Over a background picture, system colours (names, reasoning, swipes, bars)
+/// follow the shade: light on a dark one, dark on a light one.
 private struct ReadingScheme: ViewModifier {
-    let isActive: Bool
-    let lightText: Bool
+    let overrideScheme: ColorScheme?
     @Environment(\.colorScheme) private var scheme
+
+    static func prefersDarkScrim(for theme: ThemeSettings) -> Bool {
+        theme.mainTextColor.relativeLuminance > 0.55
+    }
+
+    static func override(for model: ChatModel) -> ColorScheme? {
+        guard model.app.effectiveBackgroundURL(chatMetadata: model.chatMetadata) != nil else { return nil }
+        // Light theme text gets a dark shade over the picture, dark text a light one.
+        return prefersDarkScrim(for: model.app.themeSettings) ? .dark : .light
+    }
+
+    static func interfaceStyle(for scheme: ColorScheme?) -> UIUserInterfaceStyle {
+        scheme.map { $0 == .dark ? .dark : .light } ?? .unspecified
+    }
 
     /// One branch, so adding or removing a background keeps the message list
     /// (and its scroll position) instead of rebuilding it.
     func body(content: Content) -> some View {
-        content.environment(\.colorScheme, isActive ? (lightText ? .dark : .light) : scheme)
+        content.environment(\.colorScheme, overrideScheme ?? scheme)
+    }
+}
+
+/// Matches the hosting navigation bar's light/dark interface style to the chat
+/// backdrop without replacing its transparent Liquid Glass material.
+private struct NavigationBarStyleBridge: UIViewControllerRepresentable {
+    let style: UIUserInterfaceStyle
+
+    func makeUIViewController(context: Context) -> Controller {
+        let controller = Controller()
+        controller.style = style
+        return controller
+    }
+
+    func updateUIViewController(_ uiViewController: Controller, context: Context) {
+        uiViewController.style = style
+        uiViewController.applyStyleIfAttached()
+    }
+
+    static func dismantleUIViewController(_ uiViewController: Controller, coordinator: Void) {
+        uiViewController.releaseTrackedBarIfOwned()
+    }
+
+    final class Controller: UIViewController {
+        private static let owners = NSMapTable<UINavigationBar, Controller>(
+            keyOptions: [.weakMemory, .objectPointerPersonality],
+            valueOptions: [.weakMemory, .objectPointerPersonality]
+        )
+
+        var style: UIUserInterfaceStyle = .unspecified
+        private weak var trackedBar: UINavigationBar?
+
+        private final class ProbeView: UIView {
+            var onMoveToWindow: (() -> Void)?
+
+            override func didMoveToWindow() {
+                super.didMoveToWindow()
+                if window != nil {
+                    onMoveToWindow?()
+                }
+            }
+        }
+
+        override func loadView() {
+            let probe = ProbeView()
+            probe.isHidden = true
+            probe.isUserInteractionEnabled = false
+            probe.onMoveToWindow = { [weak self] in
+                self?.applyStyleIfAttached()
+            }
+            view = probe
+        }
+
+        override func didMove(toParent parent: UIViewController?) {
+            super.didMove(toParent: parent)
+            if parent != nil {
+                applyStyleIfAttached()
+            } else {
+                releaseTrackedBarIfOwned()
+            }
+        }
+
+        override func viewWillAppear(_ animated: Bool) {
+            super.viewWillAppear(animated)
+            applyStyleIfAttached()
+        }
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            applyStyleIfAttached()
+        }
+
+        override func viewWillDisappear(_ animated: Bool) {
+            super.viewWillDisappear(animated)
+            guard let bar = navigationController?.navigationBar, isPoppingFromNavigationStack else { return }
+            if let coordinator = transitionCoordinator {
+                coordinator.animate(alongsideTransition: { [weak self, weak bar] _ in
+                    guard let self, let bar else { return }
+                    if Self.owners.object(forKey: bar) === self, bar.overrideUserInterfaceStyle != .unspecified {
+                        bar.overrideUserInterfaceStyle = .unspecified
+                    }
+                }, completion: { [weak self, weak bar] context in
+                    guard let self, let bar else { return }
+                    if context.isCancelled {
+                        self.forceApplyStyle(on: bar)
+                    } else {
+                        self.releaseBarIfOwned(bar)
+                    }
+                })
+            } else {
+                releaseBarIfOwned(bar)
+            }
+        }
+
+        func applyStyleIfAttached() {
+            guard parent != nil || viewIfLoaded?.window != nil,
+                  !isPoppingFromNavigationStack,
+                  let bar = navigationController?.navigationBar else { return }
+            forceApplyStyle(on: bar)
+        }
+
+        func releaseTrackedBarIfOwned() {
+            guard let bar = trackedBar else { return }
+            releaseBarIfOwned(bar)
+        }
+
+        private func forceApplyStyle(on bar: UINavigationBar) {
+            trackedBar = bar
+            Self.owners.setObject(self, forKey: bar)
+            if bar.overrideUserInterfaceStyle != style {
+                bar.overrideUserInterfaceStyle = style
+            }
+        }
+
+        private func releaseBarIfOwned(_ bar: UINavigationBar) {
+            if Self.owners.object(forKey: bar) === self {
+                if bar.overrideUserInterfaceStyle != .unspecified {
+                    bar.overrideUserInterfaceStyle = .unspecified
+                }
+                Self.owners.removeObject(forKey: bar)
+            }
+            if trackedBar === bar {
+                trackedBar = nil
+            }
+        }
+
+        private var isPoppingFromNavigationStack: Bool {
+            guard let nav = navigationController else { return false }
+            var current: UIViewController? = self
+            while let vc = current {
+                if vc.parent === nav {
+                    return vc.isMovingFromParent
+                }
+                current = vc.parent
+            }
+            return false
+        }
     }
 }
 
@@ -1029,6 +1189,7 @@ struct ChatTitle: View {
                 Button(action: onEdit) {
                     Text(verbatim: model.displayTitle)
                         .font(.headline)
+                        .foregroundStyle(.primary)
                         .lineLimit(1)
                 }
                 .buttonStyle(.plain)
