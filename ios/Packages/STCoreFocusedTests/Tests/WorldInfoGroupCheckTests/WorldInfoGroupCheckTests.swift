@@ -135,13 +135,15 @@ struct WorldInfoGroupCheckTests {
         #expect(book.removeCategoryLikeGroups() == 0)
     }
 
-    /// Priority and group scoring mean the author wants the group.
+    /// Priority, group scoring and custom weights mean the author wants the group.
     @Test func deliberateGroupsAreNotFlagged() {
         var book = WorldInfoBook()
         Self.add("Taberna", group: "lugar", to: &book) { $0.groupOverride = true }
         Self.add("Castillo", group: "lugar", to: &book)
         Self.add("Duelo", group: "pelea", to: &book) { $0.useGroupScoring = true }
         Self.add("Asedio", group: "pelea", to: &book)
+        Self.add("Tormenta", group: "evento", to: &book) { $0.groupWeight = 70 }
+        Self.add("Niebla", group: "evento", to: &book) { $0.groupWeight = 30 }
         Self.log("usos deliberados | grupos marcados: \(book.categoryLikeGroups.sorted()) (se espera ninguno)")
         #expect(book.categoryLikeGroups.isEmpty)
     }
@@ -160,7 +162,8 @@ struct WorldInfoGroupCheckTests {
     }
 
     /// SillyTavern's own lorebooks: the bundled Eldoria and the worlds of the
-    /// golden World Info scenarios. Logged for review; only Eldoria must pass.
+    /// golden World Info scenarios. The «inclusion groups» scenario uses groups
+    /// on purpose (weights, priority, scoring), so nothing there may be flagged.
     @Test func sillyTavernsOwnLorebooks() throws {
         let eldoria = try JSON.parse(Data(contentsOf: Self.root.appendingPathComponent("default/content/Eldoria.json")))
         let eldoriaBook = WorldInfoBook(raw: eldoria.objectValue ?? JSONObject())
@@ -169,14 +172,22 @@ struct WorldInfoGroupCheckTests {
 
         let fixture = Self.root.appendingPathComponent("ios/Packages/STCore/Tests/STCoreTests/Fixtures/world-info.json")
         let scenarios = try JSON.parse(Data(contentsOf: fixture))["scenarios"]?.arrayValue ?? []
-        var seen = Set<String>()
+        // Every scenario names its books «Global», «Seraphina Lore»…: look at
+        // each scenario's books, not each name once.
+        var withGroups = 0
         for scenario in scenarios {
-            for (name, world) in scenario["worlds"]?.objectValue?.entries ?? [] where seen.insert(name).inserted {
+            let scenarioName = scenario["name"]?.stringValue ?? "?"
+            for (name, world) in scenario["worlds"]?.objectValue?.entries ?? [] {
                 let book = WorldInfoBook(raw: world.objectValue ?? JSONObject())
                 let groups = Set(book.entries.flatMap(WorldInfoBook.inclusionGroups(of:)))
                 guard !groups.isEmpty else { continue }
-                Self.log("golden «\(name)» | grupos: \(groups.sorted()), marcados: \(book.categoryLikeGroups.sorted())")
+                withGroups += 1
+                let flagged = book.categoryLikeGroups
+                Self.log("golden «\(scenarioName)» / «\(name)» | grupos: \(groups.sorted()), marcados: \(flagged.sorted())")
+                #expect(flagged.isEmpty, "\(scenarioName) / \(name)")
             }
         }
+        Self.log("golden | libros con grupos revisados: \(withGroups)")
+        #expect(withGroups >= 1)
     }
 }

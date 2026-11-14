@@ -295,6 +295,8 @@ struct WorldInfoEditorTests {
         let second = add(["castle"], group: "place")
         let scoredA = add(["duel"], group: "fight") { $0.useGroupScoring = true }
         let scoredB = add(["siege"], group: "fight")
+        let weightedA = add(["storm"], group: "event") { $0.groupWeight = 70 }
+        let weightedB = add(["fog"], group: "event") { $0.groupWeight = 30 }
         // A group with a single entry loses nothing.
         let alone = add(["Cocytus"], group: "solo", constant: true)
         // Disabled entries don't take part.
@@ -313,6 +315,7 @@ struct WorldInfoEditorTests {
         for uid in [sunny, rainy] { #expect(book.entry(uid: uid)?.group == "weather") }
         for uid in [first, second] { #expect(book.entry(uid: uid)?.group == "place") }
         for uid in [scoredA, scoredB] { #expect(book.entry(uid: uid)?.group == "fight") }
+        for uid in [weightedA, weightedB] { #expect(book.entry(uid: uid)?.group == "event") }
         #expect(book.entry(uid: alone)?.group == "solo")
         #expect(book.removeCategoryLikeGroups() == 0)
     }

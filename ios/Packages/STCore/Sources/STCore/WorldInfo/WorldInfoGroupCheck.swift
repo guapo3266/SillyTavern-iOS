@@ -20,10 +20,12 @@ extension WorldInfoBook {
     /// Groups that look like category labels rather than sets of alternatives.
     ///
     /// A group is flagged when two or more enabled entries share it, none of
-    /// them asks for priority or group scoring (deliberate uses), and either one
-    /// of them is constant (a constant entry that can lose to a sibling is never
-    /// what the author wants) or their keys have nothing in common (alternatives
-    /// for the same moment share a trigger; categories don't).
+    /// them asks for priority or group scoring or has a weight other than the
+    /// default 100 (deliberate uses: SillyTavern's own inclusion-group example
+    /// weighs entries with different keys), and either one of them is constant
+    /// (a constant entry that can lose to a sibling is never what the author
+    /// wants) or their keys have nothing in common (alternatives for the same
+    /// moment share a trigger; categories don't).
     public var categoryLikeGroups: Set<String> {
         Self.categoryLikeGroups(in: entries)
     }
@@ -39,7 +41,7 @@ extension WorldInfoBook {
         }
         var flagged = Set<String>()
         for (group, list) in members where list.count >= 2 {
-            if list.contains(where: { $0.groupOverride || $0.useGroupScoring == true }) {
+            if list.contains(where: { $0.groupOverride || $0.useGroupScoring == true || $0.groupWeight != 100 }) {
                 continue
             }
             if list.contains(where: \.constant) {
