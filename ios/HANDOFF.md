@@ -280,9 +280,47 @@ Se reescribieron las 9 tarjetas del usuario: definiciones concretas, voz propia,
 
 **Lorebooks versión 2 (2026-11-14), en el mismo ZIP:** las entradas originales usaban `group` como etiqueta de categoría (`characters`, `lore`, `setting`). Como en ST, `WorldInfoScanner.filterByInclusionGroups` deja pasar una sola entrada por grupo, así que, por ejemplo, Astolfo recibía unas 4 de sus 16 entradas por mensaje y Remielle, 5 de 16. Ahora ninguna entrada tiene grupo. Además, se agregaron entradas por palabra clave (palabra completa) y una entrada fija «Momento de la historia» a Albedo, Esdeath, Jeanne Alter, Bismarck y Horikita. Las 4 entradas de Esdeath que estaban incrustadas en su tarjeta, y que nunca se usaban porque su lorebook vinculado ya existía, pasaron a ese lorebook. Errores corregidos: el Master de Chaldea ahora es `{{user}}` (antes Ritsuka), se quitó «Rhin Metal» y Baharuth y la bardiche quedaron bien escritos. Probado con Hy4 preguntando por el mundo de cada personaje: las respuestas usan el lore y Esdeath dejó de inventar. El ZIP reemplaza los presets del iPhone porque es más nuevo. Como ST copia el preset en los ajustes, hay que volver a elegir el preset para que se aplique.
 
+## Investigación abierta: respuesta narrativa con «Rol Rápido Hy4» (2026-11-14, sin resolver)
+
+**Síntoma.** El usuario instaló la IPA #30, importó `SillyTavern-personajes-2026-11-14.zip` y eligió «Rol Rápido Hy4». En la pantalla Presets se ve aplicado, con la lista de prompts correcta (sin los interruptores de largo). Aun así, en un chat con Shikimori (Shikimori_test_v2) y el modelo `hy4`, la respuesta fue narrativa: unas 250 palabras, varios párrafos, diálogo con raya, y narraba a Izumi, Nekozaki y Hachimitsu. Con «Rol Rápido» deberían ser de 1 a 4 líneas con como mucho una *acción*.
+
+**Descartado, con evidencia:**
+- **El contenido del preset.** Un banco en Python armó el prompt con `Rol Rapido Hy4.json` del repo, la tarjeta versión 6 y `hy4` vía OpenCode Go (temperatura 0.9, top_p 1.0). Dio respuestas de 31 a 59 palabras, sin raya, en todos estos casos:
+  - un chat nuevo;
+  - el saludo narrativo viejo;
+  - el saludo narrativo y 1 respuesta narrativa;
+  - 5 respuestas narrativas con raya en el historial (entre 37 y 47 palabras).
+- **Una tarjeta vieja en memoria.** `RootView.onChange(of: app.characters)` llama a `updateCharacter` en los chats abiertos cuando cambian las tarjetas.
+- **El depth prompt de la tarjeta.** Está vacío en las 8 tarjetas del ZIP.
+
+**Hipótesis que quedan, de más a menos probable:**
+1. **Un perfil de conexión vinculado** al chat o al personaje que guarda otro preset, probablemente «Rol DeepSeek». Al abrir o volver al chat, `ChatModel.activatePersona` → `AppModel.beginBoundConnectionProfile` → `applyConnectionProfile` vuelve a cargar `profile.preset` (`ConnectionProfileLibrary.apply` con `presetLoader`). Es fiel a ST, pero pisa en silencio el preset elegido a mano. Antes le sugerí al usuario crear un perfil para Hy4, y quizá lo creó cuando tenía «Rol DeepSeek».
+2. **La respuesta se generó antes** de elegir «Rol Rápido Hy4». Las dos capturas son de las 3:00.
+3. **Algo fuera del preset que pide narrar:** una nota del autor del chat o por defecto, un lorebook global o el prompt de impersonación.
+
+**Siguiente paso:**
+1. Pedir al usuario capturas del **Inspector de prompt** en ese chat (menú ⋯ → «Inspector de prompt»). Con «Rol Rápido» el Main Prompt empieza con «You are Shikimori in a quick, casual roleplay chat»; con el narrativo, con «in an immersive, ongoing roleplay».
+2. Pedirle que revise **Perfiles de conexión** (menú ⋯ del chat) y el preset de cada perfil vinculado.
+3. Si la causa es el perfil, hay dos arreglos de datos, que el usuario puede hacer:
+   - cambiar el preset del perfil a «Rol Rápido Hy4»;
+   - desvincular el perfil.
+4. Además se puede proponer una mejora de interfaz: avisar en Presets cuando el chat tiene un perfil vinculado con otro preset, u ofrecer actualizarlo. Decidirlo con el usuario: va contra «fiel a ST» y contra la regla de pocas etiquetas.
+
+**Banco de pruebas** (scratchpad temporal de la sesión `c6b5b41e-…`, carpeta `texteo/`, puede borrarse):
+- `bench.py`, `bench2.py`: arman el prompt como la app con los presets del repo. Los archivos ahora se llaman `Rol Rapido.json` y `Rol Rapido Hy4.json`.
+- `bench_lore.py` y `wi_emulate.py`: activación de World Info. El emulador ya aplica la regla «grupo ya activado».
+- `cards_v3.py`, `lore_v2.py`, `embed_books.py` y `build_zip.py`: reconstruyen el ZIP. `build_zip.py` usa los `target` de `index.json` para los nombres de los presets.
+
+La clave de OpenCode la pegó el usuario en una sesión anterior. `bench.key()` la lee de `OPENCODE_KEY` o del transcript `f1fa2a04-…jsonl`, sin escribirla ni mostrarla. Si el scratchpad desapareció, la receta está en la memoria del agente (`roleplay-texting-style`, `roleplay-nsfw-cards`, `lorebook-inclusion-groups`).
+
+**Otras cosas pendientes de esta sesión:**
+- `047fdd7e7` (presets del bundle con nombres ASCII y `target`) está escrito y subido, pero no compilado. El #30 no sembraba los presets con tilde; al usuario le llegaron por el ZIP.
+- Shikimori_Miyako salió del ZIP, pero sigue en el iPhone hasta que el usuario la borre.
+- `STCoreTests` sigue sin ejecutarse. El único test que corre en Codemagic es `STCoreFocusedTests`, por la excepción aprobada.
+
 ## Siguiente paso
 
-En el iPhone, importar `SillyTavern-personajes-2026-11-14.zip` con «Importar desde SillyTavern», elegir «Rol Rápido» con DeepSeek o «Rol Rápido Hy4» con Hy4 en Presets (o volver a elegir «Rol DeepSeek» para tomar el formato narrativo nuevo) y empezar un chat nuevo para usar el saludo rápido. Antes o después según prefieras, cerrar el `guard !Task.isCancelled` ausente tras las Quick Replies de `userMessage` en la rama con adjuntos de `ChatModel+Actions.swift` (y decidir si se congela también el resto de ajustes por chat frente a lecturas en segundo plano en `ChatModel+Generation.swift`). Después, lanzar «iOS (IPA sin firmar)» en Codemagic sobre `ios-native` para compilar `5aea88523` (`BackgroundTime`), instalar la IPA con Sideloadly y probar en iPhone el tiempo en segundo plano (salir durante una respuesta larga y volver a los ~20 s y tras más de 1 minuto), además de cualquier caso borde de #25 que no hayas ejercitado aún (comandos `/del` y `/cut` fuera de rango, borrado de grupo durante una respuesta, reversión ZIP/importación). Cuando haya un entorno con Swift disponible, compilar y ejecutar `STCoreTests` para validar las 3,665 líneas de prueba añadidas tras `#15`.
+Primero, cerrar la investigación de arriba (respuesta narrativa con «Rol Rápido Hy4»): pedir las capturas del Inspector de prompt y revisar los perfiles de conexión vinculados. El usuario ya importó el ZIP y tiene instalada la IPA #30. Antes o después según prefieras, cerrar el `guard !Task.isCancelled` ausente tras las Quick Replies de `userMessage` en la rama con adjuntos de `ChatModel+Actions.swift` (y decidir si se congela también el resto de ajustes por chat frente a lecturas en segundo plano en `ChatModel+Generation.swift`). Después, lanzar «iOS (IPA sin firmar)» en Codemagic sobre `ios-native` para compilar `5aea88523` (`BackgroundTime`), instalar la IPA con Sideloadly y probar en iPhone el tiempo en segundo plano (salir durante una respuesta larga y volver a los ~20 s y tras más de 1 minuto), además de cualquier caso borde de #25 que no hayas ejercitado aún (comandos `/del` y `/cut` fuera de rango, borrado de grupo durante una respuesta, reversión ZIP/importación). Cuando haya un entorno con Swift disponible, compilar y ejecutar `STCoreTests` para validar las 3,665 líneas de prueba añadidas tras `#15`.
 
 ## Cómo verificar
 
