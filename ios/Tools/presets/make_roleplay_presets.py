@@ -1,7 +1,7 @@
 """Builds the roleplay Chat Completion presets bundled with the app.
 
-Two presets share the same prompts and differ only in sampling, because the
-models they target recommend different values:
+Two narrative presets share the same prompts and differ only in sampling,
+because the models they target recommend different values:
 
 - Rol DeepSeek: DeepSeek V4.1 Flash without thinking, at temperature 1.0 and
   top_p 0.95. DeepSeek's old table recommends 1.3 for conversation, but tested
@@ -11,7 +11,19 @@ models they target recommend different values:
 - Rol MiMo: Xiaomi MiMo-V2.6-Flash without thinking. Xiaomi recommends
   temperature 1.0 and top_p 0.95 (range 0-1.5).
 
-Both turn thinking off (`show_thoughts`), which is how the user plays. They
+A third preset, Rol Rápido, plays a quick, casual chat: one to four short
+lines, mostly speech, with at most one brief *action*. The user asked for it on
+2026-11-14 after testing three chat styles on DeepSeek V4.1 Flash and Hy4
+through OpenCode Go (temperature 1.0, top_p 0.95, about 520 replies). It turns
+the dialogue examples off, because the bundled cards write them as narration
+and the models copy that format.
+
+The presets set the format, not the cards: the narrative ones ask for novel-like
+prose with dialogue dashes, Rol Rápido for chat lines. The user's cards keep
+only character, adult or minor rules and the anti-slop rules, so one card works
+with every preset.
+
+All three turn thinking off (`show_thoughts`), which is how the user plays. They
 leave out every connection key (source, model, URL, custom body and
 headers), so choosing them never changes the API in use.
 
@@ -34,9 +46,23 @@ MAIN = """You are {{char}} in an immersive, ongoing roleplay with {{user}}. Writ
 - Make {{char}} feel alive: give them their own wants, opinions and moods. Let them take initiative and move the story forward with new details, events or choices instead of only reacting.
 - Show, don't tell: reveal emotion through actions, body language, tone and what {{char}} notices.
 - Keep continuity with everything established so far: facts, relationships, places and what each character knows.
-- Match the narration and formatting already used in the chat: person, tense, *actions in asterisks* or quoted dialogue.
+- Write clean, concrete prose, like a good novel: precise verbs, details of this place and this moment, and dialogue in {{char}}'s own voice. Vary sentence length and how paragraphs begin.
+- Narrate in plain text, without asterisks, even if {{user}} writes actions between asterisks: {{char}} in the third person, {{user}} addressed in the second person. Write dialogue the way novels in {{user}}'s language do (in Spanish, with em dashes: —).
 - Keep every reply fresh. Don't reuse phrases, sentence openings, descriptions or emotional beats from earlier replies.
 - End the reply on a natural beat (an action, a line of dialogue, a detail) that leaves room for {{user}}. Don't close by asking {{user}} what to do or which option they prefer."""
+
+QUICK = """You are {{char}} in a quick, casual roleplay chat with {{user}}. Write {{char}}'s next reply.
+
+- Keep it short, like a chat message: one to four short lines, mostly what {{char}} says. Add at most one brief action between *asterisks*, a few words in the third person present, without {{char}}'s name and addressing {{user}} in the second person, only when it adds something. Vary the actions; never reuse one from an earlier reply. No paragraphs of narration or description.
+- Write {{char}}'s words as plain text, without dialogue dashes or quotation marks.
+- Sound like {{char}}: their personality, vocabulary, world and history show in what they say. Casual and spontaneous, never stiff or literary. Never mention being an AI.
+- Make {{char}} feel alive: they have moods, plans and things going on around them. They tease, react, change the subject, bring news and take initiative instead of only answering.
+- Never write {{user}}'s messages, dialogue, thoughts, feelings or actions.
+- Keep continuity with everything said so far.
+- Keep it fresh: don't repeat earlier phrases or openings, and don't end every reply with a question."""
+
+QUICK_POST_HISTORY = ("[Reply only as {{char}}: a short, chat-style reply of one to four lines, mostly speech, "
+                      "with at most one brief *action*. Stay in character.]")
 
 LANGUAGE = ("Write in the language of {{user}}'s latest message, even if the character definitions "
             "or earlier messages are in another language. Keep names unchanged.")
@@ -82,25 +108,27 @@ def custom_prompt(identifier, name, content):
     }
 
 
-def build(default, sampling):
+def build(default, sampling, quick=False):
+    """A narrative preset, or the quick-chat one when `quick` is set."""
+    lengths = [] if quick else LENGTHS
     prompts = []
     for prompt in default['prompts']:
         prompt = dict(prompt)
         if prompt['identifier'] == 'main':
-            prompt['content'] = MAIN
+            prompt['content'] = QUICK if quick else MAIN
         elif prompt['identifier'] == 'jailbreak':
-            prompt['content'] = POST_HISTORY
+            prompt['content'] = QUICK_POST_HISTORY if quick else POST_HISTORY
         prompts.append(prompt)
     prompts.append(custom_prompt('rol-idioma', 'Idioma del usuario', LANGUAGE))
-    for identifier, name, _, content in LENGTHS:
+    for identifier, name, _, content in lengths:
         prompts.append(custom_prompt(identifier, name, content))
 
     order = [('main', True), ('rol-idioma', True)]
-    order += [(identifier, enabled) for identifier, _, enabled, _ in LENGTHS]
+    order += [(identifier, enabled) for identifier, _, enabled, _ in lengths]
     order += [
         ('worldInfoBefore', True), ('personaDescription', True), ('charDescription', True),
         ('charPersonality', True), ('scenario', True), ('enhanceDefinitions', False), ('nsfw', True),
-        ('worldInfoAfter', True), ('dialogueExamples', True), ('chatHistory', True), ('jailbreak', True),
+        ('worldInfoAfter', True), ('dialogueExamples', not quick), ('chatHistory', True), ('jailbreak', True),
     ]
     identifiers = {p['identifier'] for p in prompts}
     assert all(i in identifiers for i, _ in order) and len(order) == len(identifiers)
@@ -125,16 +153,18 @@ def build(default, sampling):
 
 def main():
     default = json.loads(DEFAULT.read_text(encoding='utf-8'))
+    sampling = {'temperature': 1.0, 'top_p': 0.95, 'frequency_penalty': 0, 'presence_penalty': 0}
     presets = {
-        'Rol DeepSeek': {'temperature': 1.0, 'top_p': 0.95, 'frequency_penalty': 0, 'presence_penalty': 0},
-        'Rol MiMo': {'temperature': 1.0, 'top_p': 0.95, 'frequency_penalty': 0, 'presence_penalty': 0},
+        'Rol DeepSeek': build(default, sampling),
+        'Rol MiMo': build(default, sampling),
+        'Rol Rápido': build(default, sampling, quick=True),
     }
     folder = OUT / 'presets' / 'openai'
     folder.mkdir(parents=True, exist_ok=True)
     index = []
-    for name, sampling in presets.items():
+    for name, preset in presets.items():
         path = folder / f'{name}.json'
-        path.write_text(json.dumps(build(default, sampling), indent=4, ensure_ascii=False) + '\n',
+        path.write_text(json.dumps(preset, indent=4, ensure_ascii=False) + '\n',
                         encoding='utf-8', newline='\n')
         index.append({'filename': f'presets/openai/{name}.json', 'type': 'openai_preset'})
     (OUT / 'index.json').write_text(json.dumps(index, indent=4, ensure_ascii=False) + '\n',

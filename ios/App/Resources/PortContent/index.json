@@ -6,5 +6,9 @@
     {
         "filename": "presets/openai/Rol MiMo.json",
         "type": "openai_preset"
+    },
+    {
+        "filename": "presets/openai/Rol Rápido.json",
+        "type": "openai_preset"
     }
 ]

@@ -37,7 +37,7 @@ struct DataStoreTests {
         defer { try? FileManager.default.removeItem(at: root) }
         try ContentSeeder(contentRoot: TestSupport.defaultContent, directories: store.directories).seed()
         let added = try ContentSeeder(contentRoot: TestSupport.portContent, directories: store.directories).seed()
-        #expect(added == ["presets/openai/Rol DeepSeek.json", "presets/openai/Rol MiMo.json"])
+        #expect(added == ["presets/openai/Rol DeepSeek.json", "presets/openai/Rol MiMo.json", "presets/openai/Rol Rápido.json"])
 
         try PresetLibrary.selectPreset(named: "Rol DeepSeek", in: store)
         let oai = try #require(try store.loadSettings()?["oai_settings"]?.objectValue)
@@ -47,6 +47,14 @@ struct DataStoreTests {
         #expect((oai["prompts"]?.arrayValue ?? []).contains { $0["identifier"]?.stringValue == "rol-idioma" })
         // Choosing it never changes the connection.
         #expect(oai["chat_completion_source"]?.stringValue == "openai")
+
+        // The quick-chat preset leaves out the cards' narrative examples.
+        try PresetLibrary.selectPreset(named: "Rol Rápido", in: store)
+        let quick = try #require(try store.loadSettings()?["oai_settings"]?.objectValue)
+        #expect(quick["preset_settings_openai"]?.stringValue == "Rol Rápido")
+        let order = quick["prompt_order"]?[0]?["order"]?.arrayValue ?? []
+        #expect(order.contains { $0["identifier"]?.stringValue == "dialogueExamples" && $0["enabled"] == .bool(false) })
+        #expect(quick["chat_completion_source"]?.stringValue == "openai")
     }
 
     @Test func charactersAndChatsLifecycle() throws {
