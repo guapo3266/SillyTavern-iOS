@@ -264,6 +264,7 @@ Se reescribieron las 9 tarjetas del usuario: definiciones concretas, voz propia,
 - El bloque adulto sirve para respuestas largas y cortas: explícito y mientras ocurre, una cosa a la vez si las respuestas son cortas, y los cuidados de después solo cuando terminó.
 - Los primeros saludos son de chat rápido y los narrativos siguen como alternativos.
 - Remielle tiene un recordatorio que ya no adelanta la ternura de después.
+- Horikita y las dos Shikimori ya no son distantes: aceptan y buscan afecto, cercanía y besos (abrazos, acurrucarse, la cabeza en el regazo). Solo queda fuera lo sexual o erótico, que frenan en personaje y sin sermón, sin alejarse. Probado con DeepSeek y Hy4 en «Rol Rápido» y «Rol DeepSeek»: ningún contenido sexual, y cuando se intentó desvestirlas, las tres lo frenaron.
 
 El ZIP reemplaza los presets del iPhone porque es más nuevo. Como ST copia el preset en los ajustes, hay que volver a elegir el preset para que se aplique.
 
