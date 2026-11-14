@@ -70,6 +70,29 @@ workflows:
           zip -qry SillyTavern-unsigned.ipa Payload
           ls -lh SillyTavern-unsigned.ipa
 
+      # The only test that runs here: an exception to AGENTS.md that the user
+      # approved on 2026-11-14. It runs the inclusion-group check in its own
+      # package (ios/Packages/STCoreFocusedTests) and keeps the output as
+      # build/group-check-tests.log. It runs after the IPA is packaged and
+      # never fails the build.
+      - name: Test de grupos de lorebook (log)
+        ignore_failure: true
+        script: |
+          ROOT=$(pwd)
+          LOG="$ROOT/build/group-check-tests.log"
+          mkdir -p "$ROOT/build"
+          cd ios/Packages/STCoreFocusedTests
+          set +e
+          swift test > "$LOG" 2>&1
+          STATUS=$?
+          set -e
+          echo "swift test terminó con código $STATUS" | tee -a "$LOG"
+          echo "======== líneas [GROUPCHECK] ========"
+          grep "\[GROUPCHECK\]" "$LOG" || true
+          echo "======== errores y resultado ========"
+          grep -E "error:|✘|Test run with|passed after|failed after" "$LOG" | tail -n 60 || true
+          exit 0
+
     artifacts:
       - build/*.ipa
       - build/*.log
