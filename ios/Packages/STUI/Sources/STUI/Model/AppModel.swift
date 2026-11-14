@@ -77,6 +77,8 @@ public final class AppModel {
     @ObservationIgnored private var pendingBoundProfile: (request: Int, id: String)?
     /// The chat the connection settings follow: the one opened last.
     @ObservationIgnored private weak var connectionOwner: ChatModel?
+    /// Increments on each `takeConnection(for:)` switch so in-flight generations detect backgrounding even after returning.
+    @ObservationIgnored private(set) var connectionEpoch = 0
     /// False for the test fixture, whose keys are injected.
     @ObservationIgnored private var readsKeychain = true
     @ObservationIgnored let client: ChatHTTPClient
@@ -92,6 +94,7 @@ public final class AppModel {
     @ObservationIgnored private var settingsWriter: SettingsWriter?
     @ObservationIgnored private var settingsRevision = 0
     @ObservationIgnored private var activePresetNameLoaded: String?
+    @ObservationIgnored private var activePresetObjectName: String?
     @ObservationIgnored private var presetLoadTask: Task<Void, Never>?
 
     /// Throttled chat backups (`backups/chat_*.jsonl`), like SillyTavern's server.
@@ -122,6 +125,7 @@ public final class AppModel {
         self.settings = Self.prepareSettings(settings, avatars: personaAvatars)
         let presetName = PresetLibrary.activePresetName(in: ChatCompletionSettings(settings: self.settings).raw)
         activePresetNameLoaded = presetName
+        activePresetObjectName = presetName
         activePreset = try? PresetLibrary.loadPreset(named: presetName, from: store)
         self.characters = characters
         self.groups = store.loadGroups()
@@ -168,6 +172,7 @@ public final class AppModel {
             groups = handoff.value.3
             personaAvatars = handoff.value.4
             activePresetNameLoaded = handoff.value.5
+            activePresetObjectName = handoff.value.5
             activePreset = handoff.value.6
             if existingStore != nil {
                 for character in characters {
@@ -200,15 +205,25 @@ public final class AppModel {
     public var connectionProfileLibrary: ConnectionProfileLibrary { ConnectionProfileLibrary(settings: settings) }
     public var activePresetName: String { PresetLibrary.activePresetName(in: chatSettings.raw) }
     public var activePresetForRegex: JSONObject? {
-        var result = activePreset ?? JSONObject()
+        Self.presetForRegex(base: loadedPreset(named: activePresetName), chatSettings: chatSettings)
+    }
+    public var userName: String { Self.userName(in: settings) }
+
+    func loadedPreset(named name: String) -> JSONObject? {
+        activePresetObjectName == name ? activePreset : nil
+    }
+
+    nonisolated public static func userName(in settings: JSONObject) -> String {
+        let name = settings["username"]?.stringValue ?? ""
+        return name.isEmpty ? "User" : name
+    }
+
+    nonisolated public static func presetForRegex(base: JSONObject?, chatSettings: ChatCompletionSettings) -> JSONObject? {
+        var result = base ?? JSONObject()
         if let extensions = chatSettings.raw["extensions"]?.objectValue {
             result["extensions"] = .object(extensions)
         }
         return result.isEmpty ? nil : result
-    }
-    public var userName: String {
-        let name = settings["username"]?.stringValue ?? ""
-        return name.isEmpty ? "User" : name
     }
     public var provider: Provider { Provider.current(in: chatSettings) }
 
@@ -378,6 +393,7 @@ public final class AppModel {
     /// background (a Quick Reply after its reply, a script still running).
     func takeConnection(for chat: ChatModel) {
         guard connectionOwner !== chat else { return }
+        connectionEpoch &+= 1
         if let previous = connectionOwner {
             var kept = settings
             // Its profile may still be loading: its server and key are already its own.
@@ -385,9 +401,12 @@ public final class AppModel {
                 ConnectionProfileLibrary.apply(profile: profile, to: &kept)
             }
             previous.backgroundSettings = kept
+            let keptPresetName = PresetLibrary.activePresetName(in: ChatCompletionSettings(settings: kept).raw)
+            previous.backgroundPreset = loadedPreset(named: keptPresetName)
         }
         connectionOwner = chat
         chat.backgroundSettings = nil
+        chat.backgroundPreset = nil
     }
 
     func ownsConnection(_ chat: ChatModel) -> Bool {
@@ -435,11 +454,16 @@ public final class AppModel {
     }
 
     public func resolvedEmbeddingCredentials(for vectorSettings: VectorSettings) -> (baseURL: URL?, apiKey: String?) {
+        resolvedEmbeddingCredentials(for: vectorSettings, chatSettings: chatSettings)
+    }
+
+    public func resolvedEmbeddingCredentials(for vectorSettings: VectorSettings, chatSettings: ChatCompletionSettings) -> (baseURL: URL?, apiKey: String?) {
         guard vectorSettings.isOpenAISource else { return (nil, nil) }
         let trimmedOverride = vectorSettings.endpointURL.trimmingCharacters(in: .whitespacesAndNewlines)
         let customBase = URL(string: chatSettings.customURL.trimmingCharacters(in: .whitespacesAndNewlines))
+        let activeProvider = Provider.current(in: chatSettings)
         let baseURL = URL(string: trimmedOverride)
-            ?? (provider == .custom ? provider.wire(settings: chatSettings, sessionID: "")?.baseURL : nil)
+            ?? (activeProvider == .custom ? activeProvider.wire(settings: chatSettings, sessionID: "")?.baseURL : nil)
             ?? customBase
             ?? URL(string: "https://api.openai.com/v1")
 
@@ -447,9 +471,9 @@ public final class AppModel {
         // the vectors use that provider's URL, otherwise the key kept for the
         // vectors' server. Falling back to the provider's key sent, say, the
         // DeepSeek key to api.openai.com or to a typed endpoint.
-        let providerBase = provider.wire(settings: chatSettings, sessionID: "")?.baseURL
+        let providerBase = activeProvider.wire(settings: chatSettings, sessionID: "")?.baseURL
         let key = baseURL != nil && baseURL == providerBase
-            ? apiKey(for: provider)
+            ? apiKey(for: activeProvider)
             : apiKey(inSlot: baseURL.flatMap { Self.customKeySlot(for: $0.absoluteString) })
         return (baseURL, key)
     }
@@ -521,6 +545,7 @@ public final class AppModel {
         activePresetNameLoaded = target
         presetLoadTask?.cancel()
         guard let store, !target.isEmpty else {
+            activePresetObjectName = nil
             activePreset = nil
             return
         }
@@ -529,6 +554,7 @@ public final class AppModel {
                 try? PresetLibrary.loadPreset(named: target, from: store)
             }.value
             guard !Task.isCancelled, let self, self.activePresetName == target else { return }
+            self.activePresetObjectName = target
             self.activePreset = loaded
         }
     }

@@ -129,6 +129,8 @@ public final class ChatModel {
     /// The settings this chat had when another chat was opened: what it sends
     /// from the background goes to its own server, not the open chat's.
     @ObservationIgnored var backgroundSettings: JSONObject?
+    /// Preset JSON matching `backgroundSettings` when another chat took the foreground.
+    @ObservationIgnored var backgroundPreset: JSONObject?
     @ObservationIgnored var chatWriter: ChatWriter?
     @ObservationIgnored var groupWriter: GroupWriter?
     @ObservationIgnored var saveRevision = 0

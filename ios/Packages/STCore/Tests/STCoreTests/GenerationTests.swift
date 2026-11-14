@@ -366,4 +366,78 @@ struct GenerationTests {
         #expect(session.impersonation == "I look around.")
         #expect(session.chat.count == 1)
     }
+
+    @Test func cardPromptAndJailbreakPreservePresetOriginal() {
+        let card: JSONObject = [
+            "name": "Shikimori",
+            "data": [
+                "name": "Shikimori",
+                "system_prompt": "{{original}}\n\nCard rules for {{char}} and {{user}}.",
+                "post_history_instructions": "{{original}}\n[Card PHI for {{char}}.]",
+            ],
+        ]
+        let character = TavernCharacter(avatar: "Shikimori.png", card: card, rawJSON: "")
+        let chat = [ChatMessage(name: "Jonathan", isUser: true, text: "Hi")]
+
+        func run(jailbreakContent: String) -> [JSONObject] {
+            let oai = ChatCompletionSettings([
+                "chat_completion_source": "custom",
+                "custom_model": "hy4",
+                "openai_max_context": 32_000,
+                "openai_max_tokens": 400,
+                "prompts": [
+                    ["identifier": "main", "name": "Main Prompt", "system_prompt": true, "role": "system",
+                     "content": "Preset main for {{char}} and {{user}}."],
+                    ["identifier": "chatHistory", "name": "Chat History", "system_prompt": true, "marker": true],
+                    ["identifier": "jailbreak", "name": "Post-History Instructions", "system_prompt": true, "role": "system",
+                     "content": jailbreakContent],
+                ],
+                "prompt_order": [[
+                    "character_id": 100_001,
+                    "order": [
+                        ["identifier": "main", "enabled": true],
+                        ["identifier": "chatHistory", "enabled": true],
+                        ["identifier": "jailbreak", "enabled": true],
+                    ],
+                ]],
+            ])
+            let macros = MacroContext(
+                engine: MacroEngine.standard(),
+                state: MacroState(),
+                userName: "Jonathan",
+                characterName: character.name,
+                cardSource: CharacterCardSource(character: character)
+            )
+            let input = GenerationInput(
+                character: character,
+                chat: chat,
+                chatMetadata: JSONObject(),
+                userName: "Jonathan",
+                settings: JSONObject(),
+                chatCompletion: oai,
+                promptManager: PromptManagerState(settings: oai.raw)
+            )
+            let services = GenerationServices(
+                macros: macros,
+                counter: ChatMessageTokenCounter(tokenizer: nil, tiktokenRules: false),
+                regex: RegexScriptRunner(scripts: []) { text, _, _ in text },
+                loadWorld: { _ in nil }
+            )
+            return GenerationPlanner.prepare(input, services: services).prompt.messages
+        }
+
+        let withBoth = run(jailbreakContent: "Preset PHI for {{char}}.")
+        #expect(withBoth.map { $0["content"]?.stringValue ?? "" } == [
+            "Preset main for Shikimori and Jonathan.\n\nCard rules for Shikimori and Jonathan.",
+            "Hi",
+            "Preset PHI for Shikimori.\n[Card PHI for Shikimori.]",
+        ])
+
+        let withEmptyJailbreak = run(jailbreakContent: "")
+        #expect(withEmptyJailbreak.map { $0["content"]?.stringValue ?? "" } == [
+            "Preset main for Shikimori and Jonathan.\n\nCard rules for Shikimori and Jonathan.",
+            "Hi",
+            "\n[Card PHI for Shikimori.]",
+        ])
+    }
 }

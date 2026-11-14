@@ -49,7 +49,7 @@ extension ChatModel {
     }
 
     var hasConfiguredQuickReplySets: Bool {
-        let library = app.quickReplyLibrary
+        let library = QuickReplyLibrary(settings: currentEffectiveSettings().settings)
         guard library.isEnabled else { return false }
         if !library.globalConfig.setList.isEmpty { return true }
         if !QuickReplyLibrary.chatConfig(in: file.metadata).setList.isEmpty { return true }
@@ -89,7 +89,8 @@ extension ChatModel {
         let setsByName = await app.loadQuickReplySets()
         guard canContinueScript(in: chatID), !setsByName.isEmpty else { return }
         let targetAvatar = isGroup ? nil : character.avatar
-        let items = app.quickReplyLibrary.autoExecuteItems(
+        let library = QuickReplyLibrary(settings: currentEffectiveSettings().settings)
+        let items = library.autoExecuteItems(
             for: event,
             setsByName: setsByName,
             chatMetadata: file.metadata,
@@ -149,17 +150,19 @@ extension ChatModel {
             let members = currentGroup.memberCharacters(from: app.characters)
             return members.map { STScriptContext.GroupMember(name: $0.name, muted: currentGroup.isMemberDisabled($0.avatar)) }
         }
+        let effectiveSettings = currentEffectiveSettings().settings
+        let effectiveChat = ChatCompletionSettings(settings: effectiveSettings)
         var context = STScriptContext(
-            settings: app.settings,
+            settings: effectiveSettings,
             chatMetadata: file.metadata,
             character: character,
             chat: file.messages,
             chatID: chatName,
-            userName: app.userName,
+            userName: AppModel.userName(in: effectiveSettings),
             characterName: displayTitle,
             inputText: draft,
             groupMembers: groupMembersList,
-            model: app.provider.model(in: app.chatSettings),
+            model: Provider.current(in: effectiveChat).model(in: effectiveChat),
             arguments: arguments
         )
         context.initialPipe = initialPipe
@@ -317,12 +320,15 @@ extension ChatModel {
     }
 
     func handleScriptSend(text: String, name: String?, at: Int?, compact: Bool) -> String {
+        let effectiveSettings = currentEffectiveSettings().settings
+        let activeUserName = AppModel.userName(in: effectiveSettings)
+        let activePersonaAvatar = PersonaLibrary(settings: effectiveSettings).selectedAvatar
         let trimmedName = name.map(jsTrim) ?? ""
-        let resolvedName = trimmedName.isEmpty ? app.userName : trimmedName
+        let resolvedName = trimmedName.isEmpty ? activeUserName : trimmedName
         var message = ChatMessage(name: resolvedName, isUser: true, text: text)
-        if trimmedName.isEmpty || resolvedName == app.userName,
-           app.settings["power_user"]?["personas"]?[personaAvatar] != nil {
-            message.raw["force_avatar"] = .string(PersonaLibrary.avatarReference(personaAvatar))
+        if trimmedName.isEmpty || resolvedName == activeUserName,
+           effectiveSettings["power_user"]?["personas"]?[activePersonaAvatar] != nil {
+            message.raw["force_avatar"] = .string(PersonaLibrary.avatarReference(activePersonaAvatar))
         }
         if compact {
             var extra = message.extra
@@ -502,7 +508,8 @@ extension ChatModel {
             setMetadata(AuthorsNote.Key.depth, .number(Double(clamped)))
             return String(clamped)
         }
-        let current = file.metadata[AuthorsNote.Key.depth]?.intValue ?? Int(AuthorsNoteSettings(settings: app.settings).defaultDepth)
+        let current = file.metadata[AuthorsNote.Key.depth]?.intValue
+            ?? Int(AuthorsNoteSettings(settings: currentEffectiveSettings().settings).defaultDepth)
         return String(current)
     }
 
@@ -512,7 +519,8 @@ extension ChatModel {
             setMetadata(AuthorsNote.Key.interval, .number(Double(clamped)))
             return String(clamped)
         }
-        let current = file.metadata[AuthorsNote.Key.interval]?.intValue ?? Int(AuthorsNoteSettings(settings: app.settings).defaultInterval)
+        let current = file.metadata[AuthorsNote.Key.interval]?.intValue
+            ?? Int(AuthorsNoteSettings(settings: currentEffectiveSettings().settings).defaultInterval)
         return String(current)
     }
 
@@ -568,9 +576,23 @@ extension ChatModel {
         }) else {
             return ""
         }
-        selectPersona(match.avatar)
-        if mode == "lock" {
-            setPersonaLock(true)
+        if app.ownsConnection(self) {
+            selectPersona(match.avatar)
+            if mode == "lock" {
+                setPersonaLock(true)
+            }
+        } else if !isGenerating {
+            var library = PersonaLibrary(settings: backgroundSettings ?? app.settings)
+            var metadata = file.metadata
+            library.select(match.avatar, metadata: &metadata)
+            backgroundSettings = library.settings
+            if mode == "lock" {
+                metadata["persona"] = .string(match.avatar)
+            }
+            if metadata != file.metadata {
+                file.metadata = metadata
+                save()
+            }
         }
         return match.name
     }
@@ -609,7 +631,8 @@ extension ChatModel {
             candidates = set.qrList.map { QuickReplyLibrary.ActiveQuickReply(set: set, item: $0) }
         } else {
             let targetAvatar = isGroup ? nil : character.avatar
-            candidates = app.quickReplyLibrary.allActiveItems(
+            let library = QuickReplyLibrary(settings: currentEffectiveSettings().settings)
+            candidates = library.allActiveItems(
                 setsByName: loadedSets,
                 chatMetadata: file.metadata,
                 characterAvatar: targetAvatar
@@ -657,6 +680,10 @@ extension ChatModel {
         app.updateSettings { settings in
             STScriptEngine.setGlobalVariables(variables, in: &settings)
         }
+        if var background = backgroundSettings {
+            STScriptEngine.setGlobalVariables(variables, in: &background)
+            backgroundSettings = background
+        }
     }
 
     func parseMessageRange(_ rangeText: String, count: Int) -> ClosedRange<Int>? {
@@ -680,26 +707,33 @@ extension ChatModel {
         return single...single
     }
 
-    func substituteMacros(_ text: String, inputOverride: String? = nil) -> String {
+    func substituteMacros(
+        _ text: String,
+        inputOverride: String? = nil,
+        settings: JSONObject? = nil,
+        chatSettings: ChatCompletionSettings? = nil
+    ) -> String {
+        let resolvedSettings = settings ?? currentEffectiveSettings().settings
+        let resolvedChat = chatSettings ?? ChatCompletionSettings(settings: resolvedSettings)
         let state = MacroState(
             localVariables: VariableScope(values: STScriptEngine.localVariables(in: file.metadata)),
-            globalVariables: VariableScope(values: STScriptEngine.globalVariables(in: app.settings))
+            globalVariables: VariableScope(values: STScriptEngine.globalVariables(in: resolvedSettings))
         )
         state.chat = file.messages
         state.chatMetadata = file.metadata
         state.chatID = chatName
         state.inputText = inputOverride ?? draft
-        state.powerUser = app.settings["power_user"]?.objectValue ?? JSONObject()
+        state.powerUser = resolvedSettings["power_user"]?.objectValue ?? JSONObject()
         var cardSource = CharacterCardSource(character: character, chatMetadata: file.metadata)
-        cardSource.personaDescription = PersonaSettings(settings: app.settings).description
+        cardSource.personaDescription = PersonaSettings(settings: resolvedSettings).description
         let macros = MacroContext(
             engine: app.engine,
             state: state,
-            userName: app.userName,
+            userName: AppModel.userName(in: resolvedSettings),
             characterName: displayTitle,
             cardSource: cardSource
         )
-        macros.model = app.provider.model(in: app.chatSettings)
+        macros.model = Provider.current(in: resolvedChat).model(in: resolvedChat)
         return macros.substitute(text)
     }
 

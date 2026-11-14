@@ -14,7 +14,8 @@ extension ChatModel {
         // replied, or replaced this model's chat during its post-generation hook.
         guard !Task.isCancelled, chatName == connection.chatID,
               app.reloadGeneration == openedAtReload else { return }
-        let settings = app.summarizeSettings
+        let rootSettings = effectiveRootSettings(for: connection)
+        let settings = SummarizeSettings(settings: rootSettings)
         guard SummarizeLibrary.shouldAutoSummarize(chat: file.messages, settings: settings) else { return }
         await runSummarize(quiet: false, isAutomatic: true, checkpointIndex: checkpointIndex, connection: connection)
     }
@@ -50,9 +51,10 @@ extension ChatModel {
             isSummarizing = false
             time.end()
         }
+        let rootSettings = effectiveRootSettings(for: connection)
         let chatSettings = connection.settings
 
-        var memSettings = app.summarizeSettings
+        var memSettings = SummarizeSettings(settings: rootSettings)
         if let promptOverride, !jsTrim(promptOverride).isEmpty {
             memSettings.prompt = promptOverride
         }
@@ -61,13 +63,15 @@ extension ChatModel {
         if let customText, !jsTrim(customText).isEmpty {
             let sysPrompt = jsTrim(memSettings.prompt).isEmpty ? SummarizeSettings.defaultPrompt : memSettings.prompt
             let resolvedSys = substituteMacros(
-                sysPrompt.replacingOccurrences(of: "{{words}}", with: String(max(1, memSettings.maxWords)), options: .caseInsensitive)
+                sysPrompt.replacingOccurrences(of: "{{words}}", with: String(max(1, memSettings.maxWords)), options: .caseInsensitive),
+                settings: rootSettings,
+                chatSettings: chatSettings
             )
             var explicitTurns: [ChatTurn] = []
             if !jsTrim(resolvedSys).isEmpty {
                 explicitTurns.append(ChatTurn(role: .system, content: jsTrim(resolvedSys)))
             }
-            explicitTurns.append(ChatTurn(role: .user, content: substituteMacros(customText)))
+            explicitTurns.append(ChatTurn(role: .user, content: substituteMacros(customText, settings: rootSettings, chatSettings: chatSettings)))
             turns = explicitTurns
         } else {
             let existingSummary = SummarizeLibrary.currentSummary(in: file.metadata, chat: file.messages)
@@ -75,7 +79,7 @@ extension ChatModel {
                 chat: file.messages,
                 existingSummary: existingSummary,
                 settings: memSettings,
-                substitute: { self.substituteMacros($0) },
+                substitute: { self.substituteMacros($0, settings: rootSettings, chatSettings: chatSettings) },
                 maxContextTokens: max(512, chatSettings.maxContext - chatSettings.maxTokens)
             )
         }
@@ -126,13 +130,15 @@ extension ChatModel {
         for chat: [ChatMessage],
         character: TavernCharacter,
         metadata: JSONObject,
-        vectorSettings: VectorSettings
+        vectorSettings: VectorSettings,
+        settings: JSONObject,
+        chatSettings: ChatCompletionSettings
     ) async -> (chatPrompt: ExtensionPrompt?, dataBankPrompt: ExtensionPrompt?) {
         guard vectorSettings.enabled, let store = app.store else { return (nil, nil) }
         let queryText = VectorIndex.buildQueryText(from: chat, scanDepth: vectorSettings.scan)
         guard !queryText.isEmpty else { return (nil, nil) }
 
-        let credentials = app.resolvedEmbeddingCredentials(for: vectorSettings)
+        let credentials = app.resolvedEmbeddingCredentials(for: vectorSettings, chatSettings: chatSettings)
         var dataBankPrompt: ExtensionPrompt?
         var chatPrompt: ExtensionPrompt?
 
@@ -143,6 +149,7 @@ extension ChatModel {
                     character: character,
                     metadata: metadata,
                     vectorSettings: vectorSettings,
+                    settings: settings,
                     store: store,
                     credentials: credentials
                 )
@@ -154,6 +161,7 @@ extension ChatModel {
                     character: character,
                     metadata: metadata,
                     vectorSettings: vectorSettings,
+                    settings: settings,
                     store: store,
                     credentials: credentials
                 )
@@ -171,10 +179,11 @@ extension ChatModel {
         character: TavernCharacter,
         metadata: JSONObject,
         vectorSettings: VectorSettings,
+        settings: JSONObject,
         store: DataStore,
         credentials: (baseURL: URL?, apiKey: String?)
     ) async throws -> ExtensionPrompt? {
-        let activeItems = DataBankLibrary.activeAttachments(settings: app.settings, character: character, chatMetadata: metadata)
+        let activeItems = DataBankLibrary.activeAttachments(settings: settings, character: character, chatMetadata: metadata)
             .map(\.attachment)
         guard !activeItems.isEmpty else { return nil }
 
@@ -231,6 +240,7 @@ extension ChatModel {
         character: TavernCharacter,
         metadata: JSONObject,
         vectorSettings: VectorSettings,
+        settings: JSONObject,
         store: DataStore,
         credentials: (baseURL: URL?, apiKey: String?)
     ) async throws -> ExtensionPrompt? {
@@ -249,8 +259,8 @@ extension ChatModel {
         }
 
         if vectorSettings.includeWorldInfo {
-            let worldSettings = WorldInfoSettings(settings: app.settings)
-            let persona = PersonaSettings(settings: app.settings)
+            let worldSettings = WorldInfoSettings(settings: settings)
+            let persona = PersonaSettings(settings: settings)
             let loreCharacters = (isGroup && !groupMembers.isEmpty) ? groupMembers : [character]
             var characterWorlds: [String] = []
             for member in loreCharacters {

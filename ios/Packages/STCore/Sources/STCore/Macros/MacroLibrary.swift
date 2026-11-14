@@ -189,7 +189,7 @@ public enum MacroLibrary {
         })
 
         registry.register(MacroDefinition(name: "model") { call in call.env.model })
-        registry.register(MacroDefinition(name: "original") { call in call.env.consumeOriginal() })
+        registry.register(MacroDefinition(name: "original") { call in try call.env.consumeOriginal() })
         registry.register(MacroDefinition(name: "isMobile") { call in call.env.state.isMobile ? "true" : "false" })
     }
 

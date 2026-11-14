@@ -226,8 +226,11 @@ public final class MacroEnvironment {
         originalConsumed = false
     }
 
-    func consumeOriginal() -> String {
-        guard let original, !originalConsumed else {
+    func consumeOriginal() throws -> String {
+        guard let original else {
+            throw MacroRuntimeError(message: "{{original}} requires an original prompt.")
+        }
+        guard !originalConsumed else {
             return ""
         }
         originalConsumed = true

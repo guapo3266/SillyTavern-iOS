@@ -25,18 +25,19 @@ extension ChatModel {
 
     struct GenerationConnection {
         let chatID: String
+        let rootSettings: JSONObject
         let settings: ChatCompletionSettings
+        let activePreset: JSONObject?
+        let openEpoch: Int?
         let wire: OpenAIChatWire
         let apiKey: String
         let model: String
     }
 
-    func generationConnection(reportValidationError: Bool = true) -> GenerationConnection? {
-        // A chat replying in the background keeps the connection it had when
-        // another chat was opened. The open one uses the settings, and while
-        // its bound profile still loads a preset, that profile's server and
-        // key. Once the profile is in, what changed since (a model picked in
-        // the chat) stands.
+    /// Settings for this chat: live settings while this chat holds the foreground
+    /// (plus any still-loading bound profile), or its snapshot from when another
+    /// chat took over.
+    func currentEffectiveSettings() -> (settings: JSONObject, preset: JSONObject?, openEpoch: Int?) {
         let isOpen = app.ownsConnection(self)
         var effectiveSettings = isOpen ? app.settings : (backgroundSettings ?? app.settings)
         if isOpen, let pendingID = app.pendingConnectionProfileID,
@@ -45,6 +46,51 @@ extension ChatModel {
            ), profile.id == pendingID {
             ConnectionProfileLibrary.apply(profile: profile, to: &effectiveSettings)
         }
+        let chatSettings = ChatCompletionSettings(settings: effectiveSettings)
+        let presetName = PresetLibrary.activePresetName(in: chatSettings.raw)
+        let preset = isOpen
+            ? app.loadedPreset(named: presetName)
+            : (backgroundPreset ?? app.loadedPreset(named: presetName))
+        return (effectiveSettings, preset, isOpen ? app.connectionEpoch : nil)
+    }
+
+    /// Snapshot passed to every turn/cleanup/summary for `connection`: refreshes
+    /// non-connection settings only while this chat stayed continuously open on
+    /// the foreground, otherwise keeps the frozen pre-switch snapshot.
+    func effectiveRootSettings(for connection: GenerationConnection) -> JSONObject {
+        var resolved: JSONObject
+        if let openEpoch = connection.openEpoch, app.reloadGeneration == openedAtReload {
+            if app.ownsConnection(self), app.connectionEpoch == openEpoch {
+                resolved = app.settings
+            } else if let backgroundSettings {
+                resolved = backgroundSettings
+            } else {
+                resolved = connection.rootSettings
+            }
+        } else {
+            resolved = connection.rootSettings
+        }
+        resolved["oai_settings"] = .object(connection.settings.raw)
+        return resolved
+    }
+
+    func basePreset(for connection: GenerationConnection, named presetName: String) -> JSONObject? {
+        if let activePreset = connection.activePreset {
+            return activePreset
+        }
+        if !app.ownsConnection(self), let backgroundPreset {
+            return backgroundPreset
+        }
+        return app.loadedPreset(named: presetName)
+    }
+
+    func generationConnection(reportValidationError: Bool = true) -> GenerationConnection? {
+        // A chat replying in the background keeps the connection it had when
+        // another chat was opened. The open one uses the settings, and while
+        // its bound profile still loads a preset, that profile's server and
+        // key. Once the profile is in, what changed since (a model picked in
+        // the chat) stands.
+        let (effectiveSettings, effectivePreset, openEpoch) = currentEffectiveSettings()
         let settings = ChatCompletionSettings(settings: effectiveSettings)
         let provider = Provider.current(in: settings)
         let slot = AppModel.keySlot(for: provider, customURL: settings.customURL)
@@ -55,7 +101,16 @@ extension ChatModel {
         }
         let chatID = chatName
         guard let wire = provider.wire(settings: settings, sessionID: chatID) else { return nil }
-        return GenerationConnection(chatID: chatID, settings: settings, wire: wire, apiKey: apiKey, model: provider.model(in: settings))
+        return GenerationConnection(
+            chatID: chatID,
+            rootSettings: effectiveSettings,
+            settings: settings,
+            activePreset: effectivePreset,
+            openEpoch: openEpoch,
+            wire: wire,
+            apiKey: apiKey,
+            model: provider.model(in: settings)
+        )
     }
 
     /// Keeps the app running for the time iOS allows if the user leaves it
@@ -131,6 +186,8 @@ extension ChatModel {
         let settings = connection.settings
         let wire = connection.wire
         let apiKey = connection.apiKey
+        let effectiveRoot = effectiveRootSettings(for: connection)
+        let effectiveUser = AppModel.userName(in: effectiveRoot)
         let resolvedCharacter: TavernCharacter
         let isGroupGeneration: Bool
         let groupMembersList: [(name: String, muted: Bool)]?
@@ -145,12 +202,12 @@ extension ChatModel {
                 for: speaker,
                 group: group,
                 members: members,
-                userName: app.userName,
+                userName: effectiveUser,
                 groupNudgePrompt: nil
             )
             isGroupGeneration = true
             groupMembersList = members.map { ($0.name, group.isMemberDisabled($0.avatar)) }
-            groupOverrides = GroupLibrary.groupFieldOverrides(for: speaker, group: group, members: members, userName: app.userName)
+            groupOverrides = GroupLibrary.groupFieldOverrides(for: speaker, group: group, members: members, userName: effectiveUser)
             groupMemberNames = members.map(\.name)
             groupCharacters = members
             if group.generationMode == .swap {
@@ -171,12 +228,14 @@ extension ChatModel {
             groupCharacters = []
         }
 
-        let currentVectorSettings = app.vectorSettings
+        let currentVectorSettings = VectorSettings.load(from: effectiveRoot)
         let vectorPrompts = await buildVectorPrompts(
             for: file.messages,
             character: resolvedCharacter,
             metadata: file.metadata,
-            vectorSettings: currentVectorSettings
+            vectorSettings: currentVectorSettings,
+            settings: effectiveRoot,
+            chatSettings: settings
         )
         guard !Task.isCancelled else { return }
 
@@ -184,8 +243,8 @@ extension ChatModel {
             character: resolvedCharacter,
             chat: file.messages,
             chatMetadata: file.metadata,
-            userName: app.userName,
-            settings: app.settings,
+            userName: effectiveUser,
+            settings: effectiveRoot,
             chatCompletion: settings,
             promptManager: PromptManagerState(settings: settings.raw)
         )
@@ -202,11 +261,11 @@ extension ChatModel {
 
         let source = settings.source
         let model = connection.model
-        let outputSettings = OutputSettings(settings: app.settings)
-        let reasoningSettings = ReasoningSettings(settings: app.settings)
-        let extensionSettings = app.settings["extension_settings"]?.objectValue ?? JSONObject()
+        let outputSettings = OutputSettings(settings: effectiveRoot)
+        let reasoningSettings = ReasoningSettings(settings: effectiveRoot)
+        let extensionSettings = effectiveRoot["extension_settings"]?.objectValue ?? JSONObject()
         let presetName = PresetLibrary.activePresetName(in: settings.raw)
-        let presetObject = presetName == app.activePresetName ? app.activePresetForRegex : nil
+        let presetObject = basePreset(for: connection, named: presetName)
         let store = app.store
         let showThoughts = settings.showThoughts
         let tokenizers = app.tokenizers
@@ -228,7 +287,8 @@ extension ChatModel {
             state.powerUser = input.settings["power_user"]?.objectValue ?? JSONObject()
             let macros = MacroContext(engine: MacroEngine.standard(), state: state, userName: input.userName, characterName: input.character.name, cardSource: CharacterCardSource(character: input.character))
             macros.model = model
-            let resolvedPreset = presetObject ?? store.flatMap { try? PresetLibrary.loadPreset(named: presetName, from: $0) }
+            let loadedPreset = presetObject ?? store.flatMap { try? PresetLibrary.loadPreset(named: presetName, from: $0) }
+            let resolvedPreset = AppModel.presetForRegex(base: loadedPreset, chatSettings: input.chatCompletion)
             let scripts = RegexScriptRunner.collectScripts(
                 extensionSettings: extensionSettings,
                 presetAPI: RegexLibrary.defaultPresetAPI,

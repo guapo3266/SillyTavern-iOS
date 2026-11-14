@@ -106,4 +106,18 @@ struct MacroEngineTests {
         #expect(MomentFormat.humanize(milliseconds: 10_000) == "a few seconds")
         #expect(MomentFormat.humanize(milliseconds: -2 * 86_400_000, withSuffix: true) == "2 days ago")
     }
+
+    @Test func originalMacroSurvivesWhenUnsetAndConsumesOnceWhenSet() {
+        let engine = MacroEngine.standard()
+        let withoutOriginal = makeEnvironment("{{original}}\n\nHello {{char}}", variables: nil)
+        #expect(engine.evaluate("{{original}}\n\nHello {{char}}", env: withoutOriginal) == "{{original}}\n\nHello Character")
+
+        let withOriginal = makeEnvironment("{{original}} / {{original}} / {{char}}", variables: nil)
+        withOriginal.setOriginal("Preset prompt")
+        #expect(engine.evaluate("{{original}} / {{original}} / {{char}}", env: withOriginal) == "Preset prompt /  / Character")
+
+        let withEmptyOriginal = makeEnvironment("{{original}}kept", variables: nil)
+        withEmptyOriginal.setOriginal("")
+        #expect(engine.evaluate("{{original}}kept", env: withEmptyOriginal) == "kept")
+    }
 }
