@@ -33,6 +33,11 @@ public struct WorldBookEditorScreen: View {
     /// `book.entries` decodes and sorts every entry from JSON; keep the result
     /// until the book changes instead of redoing it on every render and keystroke.
     @State private var decodedEntries: [WorldInfoEditableEntry] = []
+    /// Entries and names of inclusion groups that look like categories
+    /// (`WorldInfoBook.categoryLikeGroups`): only one of each group is sent.
+    @State private var categoryGroupEntries: Set<Int> = []
+    @State private var categoryGroups: [String] = []
+    @State private var showsCategoryGroups = false
     @State private var isLoaded = false
     @State private var search = ""
     @State private var sortMode: SortMode = .custom
@@ -127,6 +132,17 @@ public struct WorldBookEditorScreen: View {
                 EditButton()
             }
         }
+        if !categoryGroups.isEmpty {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    showsCategoryGroups = true
+                } label: {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                }
+                .accessibilityLabel(Text("Grupos usados como categoría"))
+            }
+        }
         ToolbarItem(placement: .topBarTrailing) {
             optionsMenu
         }
@@ -186,7 +202,11 @@ public struct WorldBookEditorScreen: View {
         content
             .overlay { stateOverlay }
             .onChange(of: book, initial: true) { _, updated in
-                decodedEntries = updated.entries
+                let decoded = updated.entries
+                decodedEntries = decoded
+                let groups = WorldInfoBook.categoryLikeGroups(in: decoded)
+                categoryGroups = groups.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+                categoryGroupEntries = WorldInfoBook.entryUIDs(in: decoded, groups: groups)
             }
             .task(id: worldName) {
                 await loadBook()
@@ -229,6 +249,16 @@ public struct WorldBookEditorScreen: View {
                     }
                 }
                 Button("Cancelar", role: .cancel) { deletingEntry = nil }
+            }
+            .confirmationDialog("Solo entra una entrada por grupo", isPresented: $showsCategoryGroups, titleVisibility: .visible) {
+                Button("Quitar de esos grupos") {
+                    if book.removeCategoryLikeGroups() > 0 {
+                        saveBook()
+                    }
+                }
+                Button("Cancelar", role: .cancel) {}
+            } message: {
+                Text("\(categoryGroupEntries.count) entradas comparten un grupo como si fuera una categoría (\(categoryGroups.joined(separator: ", "))). En cada mensaje solo entra una de cada grupo.")
             }
             .alert("Error", isPresented: hasError) {
                 Button("OK", role: .cancel) {}
@@ -289,6 +319,12 @@ public struct WorldBookEditorScreen: View {
                         .foregroundStyle(entry.disable ? .secondary : .primary)
                         .lineLimit(1)
                     Spacer()
+                    if categoryGroupEntries.contains(entry.uid) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                            .accessibilityLabel(Text("Grupo usado como categoría"))
+                    }
                     Text("\(entry.order)")
                         .font(.caption)
                         .monospacedDigit()

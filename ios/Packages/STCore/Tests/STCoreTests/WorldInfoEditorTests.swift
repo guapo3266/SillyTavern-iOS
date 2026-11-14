@@ -269,4 +269,51 @@ struct WorldInfoEditorTests {
         #expect(settings["main_api"] == "openai")
         #expect(settings["world_info_settings"]?["world_info_overflow_alert"] == true)
     }
+
+    @Test func flagsInclusionGroupsUsedAsCategories() {
+        var book = WorldInfoBook()
+        func add(_ keys: [String], group: String, constant: Bool = false, configure: (inout WorldInfoEditableEntry) -> Void = { _ in }) -> Int {
+            var entry = book.createEntry()
+            entry.key = keys
+            entry.group = group
+            entry.constant = constant
+            configure(&entry)
+            book.updateEntry(entry)
+            return entry.uid
+        }
+        // A shared lorebook that labels entries by category: constant entries
+        // and entries about different people in the same group.
+        let ainz = add(["Ainz"], group: "characters", constant: true)
+        let tabula = add(["Tabula"], group: "characters", constant: true)
+        let demiurge = add(["Demiurge"], group: "people")
+        let shalltear = add(["Shalltear"], group: "people, nazarick")
+        // Real alternatives: same trigger, one of them should win.
+        let sunny = add(["weather", "sun"], group: "weather")
+        let rainy = add(["weather", "rain"], group: "weather")
+        // Deliberate uses: priority or group scoring.
+        let first = add(["tavern"], group: "place") { $0.groupOverride = true }
+        let second = add(["castle"], group: "place")
+        let scoredA = add(["duel"], group: "fight") { $0.useGroupScoring = true }
+        let scoredB = add(["siege"], group: "fight")
+        // A group with a single entry loses nothing.
+        let alone = add(["Cocytus"], group: "solo", constant: true)
+        // Disabled entries don't take part.
+        _ = add(["Mare"], group: "twins")
+        _ = add(["Aura"], group: "twins") { $0.disable = true }
+
+        #expect(book.categoryLikeGroups == ["characters", "people"])
+        #expect(book.entriesInCategoryLikeGroups == [ainz, tabula, demiurge, shalltear])
+
+        #expect(book.removeCategoryLikeGroups() == 4)
+        #expect(book.categoryLikeGroups.isEmpty)
+        #expect(book.entry(uid: ainz)?.group == "")
+        #expect(book.entry(uid: demiurge)?.group == "")
+        // Other groups of the same entry stay.
+        #expect(book.entry(uid: shalltear)?.group == "nazarick")
+        for uid in [sunny, rainy] { #expect(book.entry(uid: uid)?.group == "weather") }
+        for uid in [first, second] { #expect(book.entry(uid: uid)?.group == "place") }
+        for uid in [scoredA, scoredB] { #expect(book.entry(uid: uid)?.group == "fight") }
+        #expect(book.entry(uid: alone)?.group == "solo")
+        #expect(book.removeCategoryLikeGroups() == 0)
+    }
 }

@@ -255,6 +255,14 @@ Antes, con OpenCode Go, la app no enviaba nada para el interruptor de razonamien
 - Va antes de «Incluir en body», que sigue teniendo la última palabra. Con el interruptor encendido no se envía nada y vale el comportamiento por defecto de cada modelo. Otros servidores compatibles con OpenAI no cambian.
 - Probado contra la API real el 2026-11-12: con esos campos, `hy4`, `glm-5.3-flash`, `deepseek-v4.1-flash` y `mimo-v2.6-flash` devolvieron cero razonamiento. Test `openCodeGoTurnsThinkingOffWithTheToggle`, sin ejecutar.
 
+## Aviso de grupos de inclusión usados como categoría (escrito, sin build)
+
+Los lorebooks del usuario usaban `group` como etiqueta de categoría, y la app (igual que ST) dejaba entrar una sola entrada por grupo («Tarjetas de personaje reescritas», más abajo). La app sigue haciendo lo mismo que ST, pero ahora lo señala:
+
+- **Detección:** `STCore/WorldInfo/WorldInfoGroupCheck.swift`, con `WorldInfoBook.categoryLikeGroups`, `entryUIDs(in:groups:)` y `removeCategoryLikeGroups()`. Un grupo se marca cuando tiene 2 o más entradas activas, ninguna usa Priorizar ni Puntuación de grupo, y además pasa una de dos cosas: alguna es constante, o sus claves no tienen nada en común. Las alternativas reales comparten clave y no se marcan. Al quitar las entradas de esos grupos, cada una conserva sus otros grupos. Probé el mismo criterio en Python con los lorebooks del usuario: marca justo los que perdían entradas (Astolfo, Remielle, Albedo, Bismarck y Horikita) y ninguno de los corregidos.
+- **Interfaz:** un triángulo naranja junto al libro en World Info y junto a cada entrada afectada. En el editor del libro hay un botón con el mismo triángulo en la barra: abre un diálogo que lo explica y ofrece «Quitar de esos grupos». El glosario tiene la entrada `wiCategoryGroups`. La lista de libros aparece primero; la revisión de cada libro corre después, fuera del hilo principal.
+- **Test:** `WorldInfoEditorTests.flagsInclusionGroupsUsedAsCategories`, sin ejecutar.
+
 ## Tarjetas de personaje reescritas (fuera del repo)
 
 Se reescribieron las 9 tarjetas del usuario: definiciones concretas, voz propia, saludos alternativos y ejemplos sin frases de `{{user}}`. El system prompt y las instrucciones post-historial empiezan con `{{original}}`. Incluyen reglas contra muletillas de IA y exigen español neutro latinoamericano. Los 6 adultos tienen un bloque de contenido adulto gráfico sin censura; Horikita y las dos Shikimori son menores en el canon y tienen romance sin contenido sexual. El resultado está en `C:\Users\guapo\Downloads\SillyTavern-personajes-2026-11-12.zip` y el respaldo de las anteriores en `SillyTavern-personajes-respaldo-2026-11-12.zip`. Se importan con «Importar desde SillyTavern»; las tarjetas llevan fecha UTC nueva para reemplazar las del iPhone. Probadas con el mismo banco en DeepSeek y MiMo, sin importar todavía en el iPhone.

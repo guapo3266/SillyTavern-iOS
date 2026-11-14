@@ -105,6 +105,7 @@ enum GlossaryKey: String, CaseIterable, Identifiable, Sendable {
     case wiProbability, wiInclusionGroup, wiTimers, wiRecursion, wiOverrides, wiIgnoreBudget
     case wiFilters, wiSources, wiScanDepth, wiBudget, wiMinActivations, wiRecursionSteps
     case wiStrategy, wiIncludeNames, wiRecursiveScan, wiCaseSensitive, wiWholeWords, wiGroupScoring
+    case wiCategoryGroups
     // Regex
     case regexScript, regexScopes, regexReplace, regexTrim, regexPlacement
     case regexDisplayOnly, regexPromptOnly, regexRunOnEdit, regexMacros, regexDepth, regexTest
@@ -419,6 +420,9 @@ enum GlossaryKey: String, CaseIterable, Identifiable, Sendable {
         case .wiGroupScoring:
             GlossaryEntry(.worldInfo, nil, "Puntuación de grupo",
                           "En un grupo de inclusión gana la entrada con más claves coincidentes.")
+        case .wiCategoryGroups:
+            GlossaryEntry(.worldInfo, nil, "Grupo usado como categoría",
+                          "[[exclamationmark.triangle.fill]] Varias entradas comparten un grupo de inclusión como si fuera una categoría (por ejemplo, «personajes»). Como de cada grupo entra solo una, el resto de ese lore no llega al modelo. Toca el triángulo del libro para sacarlas de esos grupos.")
 
         // MARK: Regex
         case .regexScript:

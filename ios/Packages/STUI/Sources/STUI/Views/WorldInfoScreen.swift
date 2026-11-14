@@ -110,6 +110,8 @@ public struct WorldInfoScreen: View {
     var chat: ChatModel?
 
     @State private var worldNames: [String] = []
+    /// Books with inclusion groups used as categories (`WorldInfoBook.categoryLikeGroups`).
+    @State private var booksWithCategoryGroups: Set<String> = []
     @State private var search = ""
     @State private var showsScanSettings = false
     @State private var showsImporter = false
@@ -354,6 +356,12 @@ public struct WorldInfoScreen: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
+                    if booksWithCategoryGroups.contains(name) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                            .accessibilityLabel(Text("Grupos usados como categoría"))
+                    }
                 }
             }
         }
@@ -451,7 +459,19 @@ public struct WorldInfoScreen: View {
 
     private func reloadWorlds() async {
         let store = app.store
-        worldNames = await Task.detached(priority: .utility) { store?.worldNames() ?? [] }.value
+        let names = await Task.detached(priority: .utility) { store?.worldNames() ?? [] }.value
+        worldNames = names
+        // The list shows first; reading every book for the warning comes after.
+        booksWithCategoryGroups = await Task.detached(priority: .utility) {
+            guard let store else { return Set<String>() }
+            var flagged = Set<String>()
+            for name in names {
+                if let raw = try? store.loadWorld(named: name), !WorldInfoBook(raw: raw).categoryLikeGroups.isEmpty {
+                    flagged.insert(name)
+                }
+            }
+            return flagged
+        }.value
     }
 
     private func createWorld(named rawName: String) {
