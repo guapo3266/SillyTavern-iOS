@@ -23,7 +23,13 @@ prose with dialogue dashes, Rol Rápido for chat lines. The user's cards keep
 only character, adult or minor rules and the anti-slop rules, so one card works
 with every preset.
 
-All three turn thinking off (`show_thoughts`), which is how the user plays. They
+Rol Rápido Hy4 is the same chat for Tencent's Hy4, which the user picked
+for adult scenes on 2026-11-14. It samples at temperature 0.9 and top_p 1.0,
+Tencent's recommendation for Hy4. It also adds two rules for Hy4's habits in
+the tests: it filled replies with world names and lore the scene did not need,
+and it announced what would happen later instead of writing the moment.
+
+All four turn thinking off (`show_thoughts`), which is how the user plays. They
 leave out every connection key (source, model, URL, custom body and
 headers), so choosing them never changes the API in use.
 
@@ -60,6 +66,10 @@ QUICK = """You are {{char}} in a quick, casual roleplay chat with {{user}}. Writ
 - Never write {{user}}'s messages, dialogue, thoughts, feelings or actions.
 - Keep continuity with everything said so far.
 - Keep it fresh: don't repeat earlier phrases or openings, and don't end every reply with a question."""
+
+# Extra rules for Hy4, which over-explains the world and runs ahead of the scene.
+HY4_RULES = """- Use world details sparingly: bring in names, places or lore only when the moment needs them.
+- Write only what happens now. Don't announce what {{char}} will do later or how the scene will end."""
 
 QUICK_POST_HISTORY = ("[Reply only as {{char}}: a short, chat-style reply of one to four lines, mostly speech, "
                       "with at most one brief *action*. Stay in character.]")
@@ -108,14 +118,17 @@ def custom_prompt(identifier, name, content):
     }
 
 
-def build(default, sampling, quick=False):
-    """A narrative preset, or the quick-chat one when `quick` is set."""
+def build(default, sampling, quick=False, extra_rules=''):
+    """A narrative preset, or the quick-chat one when `quick` is set.
+
+    `extra_rules` are bullets added to the end of the main prompt.
+    """
     lengths = [] if quick else LENGTHS
     prompts = []
     for prompt in default['prompts']:
         prompt = dict(prompt)
         if prompt['identifier'] == 'main':
-            prompt['content'] = QUICK if quick else MAIN
+            prompt['content'] = (QUICK if quick else MAIN) + ('\n' + extra_rules if extra_rules else '')
         elif prompt['identifier'] == 'jailbreak':
             prompt['content'] = QUICK_POST_HISTORY if quick else POST_HISTORY
         prompts.append(prompt)
@@ -158,6 +171,7 @@ def main():
         'Rol DeepSeek': build(default, sampling),
         'Rol MiMo': build(default, sampling),
         'Rol Rápido': build(default, sampling, quick=True),
+        'Rol Rápido Hy4': build(default, {**sampling, 'temperature': 0.9, 'top_p': 1.0}, quick=True, extra_rules=HY4_RULES),
     }
     folder = OUT / 'presets' / 'openai'
     folder.mkdir(parents=True, exist_ok=True)

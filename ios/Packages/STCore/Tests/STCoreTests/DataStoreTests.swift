@@ -37,7 +37,8 @@ struct DataStoreTests {
         defer { try? FileManager.default.removeItem(at: root) }
         try ContentSeeder(contentRoot: TestSupport.defaultContent, directories: store.directories).seed()
         let added = try ContentSeeder(contentRoot: TestSupport.portContent, directories: store.directories).seed()
-        #expect(added == ["presets/openai/Rol DeepSeek.json", "presets/openai/Rol MiMo.json", "presets/openai/Rol Rápido.json"])
+        #expect(added == ["presets/openai/Rol DeepSeek.json", "presets/openai/Rol MiMo.json", "presets/openai/Rol Rápido.json",
+                          "presets/openai/Rol Rápido Hy4.json"])
 
         try PresetLibrary.selectPreset(named: "Rol DeepSeek", in: store)
         let oai = try #require(try store.loadSettings()?["oai_settings"]?.objectValue)
