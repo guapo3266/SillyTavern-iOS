@@ -59,8 +59,26 @@ public struct SillyTavernImportSummary: Sendable, Equatable {
     public var unchanged = 0
     /// Character files written (added or updated), to check their embedded lorebooks.
     public var characterAvatars: [String] = []
+    /// Chat Completion presets written (added or updated), by name.
+    public var presetNames: [String] = []
+    /// `settings.json` was imported.
+    public var importedSettings = false
 
     public init() {}
+
+    /// The active preset, when this import replaced its file and should be
+    /// applied again.
+    ///
+    /// SillyTavern works from a copy of the preset kept in the settings and
+    /// ignores choosing the preset that is already chosen, so a newer file
+    /// from a zip went unused until the user picked another preset and came
+    /// back. The app applies it right away instead. Imported settings bring
+    /// their own copy, so then nothing is applied.
+    public func presetToReapply(activePresetName: String) -> String? {
+        guard !importedSettings, !activePresetName.isEmpty else { return nil }
+        let active = activePresetName.precomposedStringWithCanonicalMapping
+        return presetNames.first { $0.precomposedStringWithCanonicalMapping == active }
+    }
 }
 
 public enum SillyTavernImport {
@@ -300,8 +318,15 @@ extension DataStore {
                 try manager.moveItem(at: staging.appendingPathComponent(item.path), to: target)
                 installed.append(target)
                 if existed { summary.updated += 1 } else { summary.added += 1 }
-                if item.category == .characters {
+                switch item.category {
+                case .characters:
                     summary.characterAvatars.append(target.lastPathComponent)
+                case .presets:
+                    summary.presetNames.append(target.deletingPathExtension().lastPathComponent)
+                case .settings:
+                    summary.importedSettings = true
+                default:
+                    break
                 }
             }
         } catch {

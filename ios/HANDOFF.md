@@ -114,6 +114,13 @@ Petición del usuario: traer sus personajes y lorebooks desde su SillyTavern de 
 - `STUI/Views/SillyTavernImportSheet.swift`: ofrece los `.zip` que haya en la carpeta de la app (Documents) o uno de Archivos; muestra por categorías lo que trae, con interruptores; importa, recarga y, para cada tarjeta con lorebook incrustado cuyo libro vinculado falte, lo importa y lo vincula (lo que en SillyTavern se acepta a mano). Entradas: menú + de la biblioteca y Ajustes. Glosario: `.sillyTavernImport`.
 - Probado con un espejo en Python de `dataRoot`/`classify` sobre los datos reales del usuario: su zip de personajes (9 + 8 lorebooks), su `default-user` por dentro y envuelto, y la carpeta SillyTavern entera; en todos se detecta bien la raíz y no entra nada de lo excluido. `SillyTavernImportTests` documenta las reglas (sin ejecutar: no hay toolchain y Codemagic no corre tests).
 - El usuario tiene `C:\Users\guapo\Downloads\SillyTavern-personajes.zip` (sus 9 personajes actuales y 8 lorebooks V4) para probarlo.
+- **Volver a aplicar el preset activo (2026-11-14, escrito sin build).** Como en ST, el preset se aplica copiándolo a `oai_settings`, y elegir el preset que ya está activo no hace nada (`PresetsScreen.presetSelectionBinding`). Por eso, cuando un ZIP reemplazaba el archivo del preset activo, la app seguía con la copia vieja. Al usuario le pasó dos veces: el Inspector de prompt mostraba tarjetas versión 7 con el primer «Rol Rápido».
+  - Ahora `SillyTavernImportSummary` registra los presets escritos (`presetNames`) y si entró `settings.json` (`importedSettings`).
+  - `presetToReapply(activePresetName:)` devuelve el preset activo si el import lo reemplazó. Compara los nombres en forma NFC, porque los ajustes pueden traer la tilde descompuesta.
+  - `SillyTavernImportSheet` lo carga y lo aplica (`PresetLibrary.apply`) justo después de `app.load()`, sin ningún texto en pantalla.
+  - Si el ZIP trae `settings.json`, no se toca nada, porque esos ajustes ya traen su propia copia.
+  - Es una desviación deliberada de ST, pedida por el usuario. Con ella se pierden los cambios sin guardar en la copia del preset activo, igual que si lo eligiera a mano.
+  - Test `SillyTavernImportTests.aReplacedActivePresetIsAppliedAgain`, sin ejecutar.
 
 ## Icono, color y jerarquía visual (compilado y en dispositivo hasta #25)
 
@@ -368,7 +375,7 @@ La clave de OpenCode la pegó el usuario en una sesión anterior. `bench.key()` 
 
 ## Siguiente paso
 
-Probar en iPhone el cambio de chat en mitad de respuesta o grupo (`A -> B` y `A -> B -> A`), `BackgroundTime` (`5aea88523`, desde #30), el aviso de grupos de inclusión y el sembrado limpio de presets ASCII (`047fdd7e7`). Para ampliar la cobertura visual de #32, comprobar título, modelo, botones y compositor con fondo oscuro en modo claro, con fondo claro en modo oscuro y sin fondo, además de hojas y gesto de regreso. Siguen pendientes los casos borde de #25 (comandos `/del` y `/cut` fuera de rango, borrado de grupo durante una respuesta, reversión ZIP/importación) y el `guard !Task.isCancelled` tras las Quick Replies de `userMessage` con adjuntos. Cuando haya un entorno Swift, ejecutar `STCoreTests` para validar las pruebas añadidas tras #15.
+Compilar en Codemagic lo escrito después de #32: los presets rápidos nuevos y la reaplicación del preset activo al importar. Para probarlo en el iPhone, importar un ZIP que traiga una versión más nueva del preset activo y comprobar en el Inspector de prompt que el Main Prompt cambió sin volver a elegir el preset. Además, probar en iPhone el cambio de chat en mitad de respuesta o grupo (`A -> B` y `A -> B -> A`), `BackgroundTime` (`5aea88523`, desde #30), el aviso de grupos de inclusión y el sembrado limpio de presets ASCII (`047fdd7e7`). Para ampliar la cobertura visual de #32, comprobar título, modelo, botones y compositor con fondo oscuro en modo claro, con fondo claro en modo oscuro y sin fondo, además de hojas y gesto de regreso. Siguen pendientes los casos borde de #25 (comandos `/del` y `/cut` fuera de rango, borrado de grupo durante una respuesta, reversión ZIP/importación) y el `guard !Task.isCancelled` tras las Quick Replies de `userMessage` con adjuntos. Cuando haya un entorno Swift, ejecutar `STCoreTests` para validar las pruebas añadidas tras #15.
 
 ## Cómo verificar
 

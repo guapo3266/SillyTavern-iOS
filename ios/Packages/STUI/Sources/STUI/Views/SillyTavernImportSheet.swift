@@ -205,6 +205,7 @@ struct SillyTavernImportSheet: View {
                     try store.importSillyTavern(pending, categories: categories)
                 }.value
                 await app.load()
+                await reapplyActivePreset(after: result, store: store)
                 embeddedBooks = await importEmbeddedLorebooks(for: result.characterAvatars, store: store)
                 summary = result
                 plan = nil
@@ -214,6 +215,20 @@ struct SillyTavernImportSheet: View {
                 }
                 errorMessage = error.localizedDescription
             }
+        }
+    }
+
+    /// When the import replaced the active preset's file, its prompts and
+    /// sampling replace the settings' old copy (`presetToReapply`).
+    private func reapplyActivePreset(after result: SillyTavernImportSummary, store: DataStore) async {
+        guard let name = result.presetToReapply(activePresetName: app.activePresetName) else { return }
+        do {
+            let preset = try await Task.detached(priority: .userInitiated) {
+                try PresetLibrary.loadPreset(named: name, from: store)
+            }.value
+            app.updateChatCompletion { PresetLibrary.apply(preset: preset, name: name, to: &$0) }
+        } catch {
+            errorMessage = error.localizedDescription
         }
     }
 

@@ -72,6 +72,32 @@ struct SillyTavernImportTests {
         #expect(!FileManager.default.fileExists(atPath: store.directories.root.appendingPathComponent("secrets.json").path))
     }
 
+    @Test func aReplacedActivePresetIsAppliedAgain() throws {
+        let zip = try ZipArchive.encode([
+            ZipEntry(path: "OpenAI Settings/Rol Rápido.json", data: Data(#"{"temperature":0.9}"#.utf8), modified: new),
+            ZipEntry(path: "OpenAI Settings/Otro.json", data: Data(#"{"temperature":0.5}"#.utf8), modified: old),
+        ])
+        let store = try makeStore()
+        for (name, date) in [("Rol Rápido", old), ("Otro", new)] {
+            let file = store.directories.openAISettings.appendingPathComponent("\(name).json")
+            try Data(#"{"temperature":1}"#.utf8).write(to: file)
+            try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: file.path)
+        }
+
+        let summary = try store.importSillyTavern(try SillyTavernImport.plan(zip: zip), categories: [.presets])
+        #expect(summary.presetNames == ["Rol Rápido"])
+        #expect(!summary.importedSettings)
+        #expect(summary.presetToReapply(activePresetName: "Rol Rápido") == "Rol Rápido")
+        // The settings may spell the accent decomposed.
+        #expect(summary.presetToReapply(activePresetName: "Rol Ra\u{301}pido") == "Rol Rápido")
+        // The app's copy of «Otro» was newer and stayed, so nothing to apply.
+        #expect(summary.presetToReapply(activePresetName: "Otro") == nil)
+        // Imported settings bring their own copy of the preset.
+        var withSettings = summary
+        withSettings.importedSettings = true
+        #expect(withSettings.presetToReapply(activePresetName: "Rol Rápido") == nil)
+    }
+
     @Test func importedSettingsKeepTheAppConnection() {
         let imported: JSONObject = [
             "username": "Yo",
