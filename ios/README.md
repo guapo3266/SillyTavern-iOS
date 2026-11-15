@@ -8,7 +8,7 @@ Es un proyecto de uso personal. SillyTavern es AGPL-3.0 y este port es obra deri
 
 El estado detallado, el último build verificado y el siguiente paso están en [`HANDOFF.md`](HANDOFF.md). Las reglas para cualquier agente que trabaje aquí, en [`AGENTS.md`](../AGENTS.md).
 
-La lógica base de las fases 1 a 3 está en `STCore` y pasó los tests en `#15` (`8725785ed`). Todo el código de F4–F8, las correcciones hasta la revisión de la IPA 6 y los arreglos de privacidad compilaron hasta `#25` (`c36013f11`), y el usuario probó en iPhone todas las IPAs publicadas hasta esa versión. Quedan pendientes: compilar e instalar en iPhone el tiempo en segundo plano (`5aea88523`, escrito tras `#25`), y compilar y ejecutar las 3,665 líneas de pruebas añadidas a `STCoreTests` después de `#15` (sin correr por falta de Swift local, estar desactivado GitHub Actions y no ejecutarse tests en Codemagic).
+La última ejecución de la suite completa fue en `#15` (`8725785ed`). Las fases F4–F8 se probaron en iPhone hasta `#25` (`c36013f11`). `#30` pasó los seis tests de grupos de lorebook del paquete focal. `#31` (`8f2c61d1d`) verificó `{{original}}` con «Rol Rápido Hy4» en iPhone. El usuario instaló `#32` y confirmó que funciona correctamente en su iPhone tras el cambio de contraste. Quedan pendientes probar `BackgroundTime` en iPhone y ejecutar la suite completa actual.
 
 En Codemagic, `xcode: latest` resuelve hoy a Xcode 26.6, así que la app se compila con el SDK de iOS 26. Las APIs nuevas de iOS 27 necesitarán fijar una imagen de Xcode más reciente cuando esté disponible allí.
 
@@ -18,11 +18,11 @@ En Codemagic, `xcode: latest` resuelve hoy a Xcode 26.6, así que la app se comp
 | F1 | Datos: tarjetas PNG, chats JSONL, `settings.json`, llavero, backup | Hecho hasta `#25` y probado en iPhone (85 tests en `#15`; `ZipBackupTests` y `SillyTavernImportTests` añadidos después sin ejecutar) |
 | F2 | Motor de prompt: macros, regex, World Info, Prompt Manager, tokenizadores | Hecho hasta `#25` y probado en iPhone (116 tests en `#15` contra fixtures de ST; tests añadidos después sin ejecutar) |
 | F3 | Backends (DeepSeek, OpenCode Go, OpenAI compatible) y ciclo de generación | Compila y probado en iPhone hasta `#25` (144 tests de núcleo y 6 de UI en `#15`; claves/cabeceras por servidor en uso; tests post-`#15` sin ejecutar) |
-| F4 | Interfaz completa | Compila y probado en iPhone hasta `#25` (presets/Prompt Manager, World Info, Regex, temas/fondos, Markdown completo, tags, exportar/duplicar/borrar, glosario «!» e importación de SillyTavern; tests post-`#15` sin ejecutar). Presets «Rol DeepSeek», «Rol MiMo», «Rol Rápido» y «Rol Rápido Hy4» y aviso de grupos de inclusión usados como categoría escritos sin build |
+| F4 | Interfaz completa | Probado en iPhone hasta `#25` (presets/Prompt Manager, World Info, Regex, temas/fondos, Markdown, tags, glosario e importación). El aviso de grupos de inclusión pasó los tests focales en `#30` y «Rol Rápido Hy4» se probó en `#31`. Quedan por comprobar en iPhone el aviso y la instalación limpia de los presets |
 | F5 | Grupos, adjuntos, Connection Manager, gestión de chats | Compila y probado en iPhone hasta `#25` (Connection Manager, grupos y turnos, adjuntos, ramas, búsqueda/exportación de chats y backup ZIP; tests post-`#15` sin ejecutar) |
 | F6 | STscript y Quick Replies | Compila y probado en iPhone hasta `#25` (`STScriptEngine`, `QuickReplyLibrary`, `QuickRepliesScreen`, `QuickReplyBar`, comandos `/...` y eventos automáticos; tests post-`#15` sin ejecutar) |
 | F7 | Vectores, Data Bank y Summarize | Compila y probado en iPhone hasta `#25` (`SummarizeLibrary`, `SummarizeSheet`, `VectorAndDataBankLibrary`, `EmbeddingClient`, `DataBankScreen` y RAG en generación; tests post-`#15` sin ejecutar) |
-| F8 | Rendimiento y pulido | Compila y probado en iPhone hasta `#25` (`PromptInspector`, caché `ImageIO`, fluidez de streaming, Liquid Glass, icono y oscurecido de fondo); `BackgroundTime` (`5aea88523`) escrito sin build ni prueba en iPhone |
+| F8 | Rendimiento y pulido | Probado en iPhone hasta `#25` (`PromptInspector`, caché `ImageIO`, streaming, Liquid Glass, icono y oscurecido de fondo). El usuario confirmó que `#32` funciona en su iPhone tras el cambio de contraste. `BackgroundTime` compiló en `#30` y queda por probar en iPhone |
 
 ## Estructura
 
@@ -45,11 +45,13 @@ Puedes generar la IPA sin instalar Swift ni tener un Mac local.
 
 El workflow de tests de **GitHub Actions** (`.github/workflows/ios-core-tests.yml`) está desactivado por un aviso de facturación de la cuenta.
 
-Los builds se inician a mano en **Codemagic** («Start new build», rama `ios-native`, workflow «iOS (IPA sin firmar)»). Para cuidar los minutos gratuitos, `codemagic.yaml` se limita a generar y publicar la IPA:
+Los builds se inician a mano en **Codemagic** («Start new build», rama `ios-native`, workflow «iOS (IPA sin firmar)»):
 
 1. Genera el proyecto con XcodeGen.
 2. Compila un archivo sin firmar.
 3. Publica `SillyTavern-unsigned.ipa` como artefacto.
+
+Después de empaquetar la IPA, el paso focal de grupos de lorebook guarda su resultado en `build/group-check-tests.log` y permite publicar la IPA aunque la prueba falle.
 
 Si la compilación falla, el paso imprime primero las líneas `error:` y el log completo queda como artefacto (`xcodebuild.log`).
 

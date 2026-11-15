@@ -11,17 +11,35 @@ because the models they target recommend different values:
 - Rol MiMo: Xiaomi MiMo-V2.6-Flash without thinking. Xiaomi recommends
   temperature 1.0 and top_p 0.95 (range 0-1.5).
 
-A third preset, Rol Rápido, plays a quick, casual chat: one to four short
-lines, mostly speech, with at most one brief *action*. The user asked for it on
+A third preset, Rol Rápido, plays a quick, casual chat. The user asked for it on
 2026-11-14 after testing three chat styles on DeepSeek V4.1 Flash and Hy4
 through OpenCode Go (temperature 1.0, top_p 0.95, about 520 replies). It turns
 the dialogue examples off, because the bundled cards write them as narration
 and the models copy that format.
 
 The presets set the format, not the cards: the narrative ones ask for novel-like
-prose with dialogue dashes, Rol Rápido for chat lines. The user's cards keep
+prose with dialogue dashes, Rol Rápido for chat messages. The user's cards keep
 only character, adult or minor rules and the anti-slop rules, so one card works
 with every preset.
+
+Rol Rápido first wrote one to four plain lines with one action in the third
+person. In Spanish the models kept writing that action as «le toma la mano»
+and mixed «le» and «tu» in one sentence, and the user found the replies
+cold. The same day they shared screenshots from another app as the reference:
+one short paragraph, speech between quotation marks, one action in the first
+person («I sigh», «I pull you closer») that may name what the character feels,
+and playful teasing that still goes along with the user. Rol Rápido now asks
+for that; on Hy4 it took the third-person actions from 26 to 0 in 38 test
+conversations. The prompts give no example action, because Hy4 copied the
+one it was shown into most replies.
+
+The user then asked for longer replies, at least five or six lines on the
+phone, still with a texting vibe. Rol Rápido asks for one paragraph of about
+50 to 80 words with one or two very brief actions or events and no literary
+phrasing. Against the 40-to-60-word version, the same conversations went from
+about 48 to 59 words on DeepSeek and from 61 to 75 on Hy4. The user compared
+both on 2026-11-14 and kept this one. A judge model still found Hy4 somewhat
+literary in half or more of its replies.
 
 Rol Rápido Hy4 is the same chat for Tencent's Hy4, which the user picked
 for adult scenes on 2026-11-14. It samples at temperature 0.9 and top_p 1.0,
@@ -60,20 +78,22 @@ MAIN = """You are {{char}} in an immersive, ongoing roleplay with {{user}}. Writ
 
 QUICK = """You are {{char}} in a quick, casual roleplay chat with {{user}}. Write {{char}}'s next reply.
 
-- Keep it short, like a chat message: one to four short lines, mostly what {{char}} says. Add at most one brief action between *asterisks*, a few words in the third person present, without {{char}}'s name and addressing {{user}} in the second person, only when it adds something. Vary the actions; never reuse one from an earlier reply. No paragraphs of narration or description.
-- Write {{char}}'s words as plain text, without dialogue dashes or quotation marks.
+- Write it like a long text message: one paragraph of about 50 to 80 words, never split into separate lines or paragraphs. Mix what {{char}} says, between quotation marks (“…”), with one or two very brief actions or events between *asterisks*. Vary the order: sometimes open with the words, sometimes with an action.
+- Casual texting vibe: short, natural sentences and everyday words, like chatting with someone close. No semicolons, no literary or formal phrasing, and no narration or scene description beyond those brief actions.
+- Write the actions in the first person, as {{char}} talking about themself, and call {{user}} "you" (in Spanish: tú, te, tu, ti, contigo). An action can say in a few words what {{char}} feels or tries to hide, or something that happens around them.
+- Let {{char}} react with real emotion: tease, protest playfully, get flustered, embarrassed or tender, and still go along with {{user}} when that fits who {{char}} is.
 - Sound like {{char}}: their personality, vocabulary, world and history show in what they say. Casual and spontaneous, never stiff or literary. Never mention being an AI.
-- Make {{char}} feel alive: they have moods, plans and things going on around them. They tease, react, change the subject, bring news and take initiative instead of only answering.
+- Make {{char}} feel alive: they have moods, plans and things going on around them, and take initiative instead of only answering.
 - Never write {{user}}'s messages, dialogue, thoughts, feelings or actions.
 - Keep continuity with everything said so far.
-- Keep it fresh: don't repeat earlier phrases or openings, and don't end every reply with a question."""
+- Keep it fresh: don't repeat earlier phrases, actions or openings, and don't end every reply with a question."""
 
 # Extra rules for Hy4, which over-explains the world and runs ahead of the scene.
 HY4_RULES = """- Use world details sparingly: bring in names, places or lore only when the moment needs them.
 - Write only what happens now. Don't announce what {{char}} will do later or how the scene will end."""
 
-QUICK_POST_HISTORY = ("[Reply only as {{char}}: a short, chat-style reply of one to four lines, mostly speech, "
-                      "with at most one brief *action*. Stay in character.]")
+QUICK_POST_HISTORY = ("[Reply only as {{char}}: one paragraph of about 50 to 80 words, casual like a text message, with "
+                      "speech between quotation marks and one or two very brief first-person *actions*. Stay in character.]")
 
 LANGUAGE = ("Write in the language of {{user}}'s latest message, even if the character definitions "
             "or earlier messages are in another language. Keep names unchanged.")

@@ -4,9 +4,11 @@ Estado del port para quien siga. **Actualízalo al terminar cada sesión** (ver 
 
 ## Dónde estamos
 
-- **F4–F8 compiladas hasta #31; probadas en iPhone hasta #25 a fondo, parcialmente en #30 y validación de `{{original}}` en #31.** El usuario confirmó haber instalado y probado en iPhone todas las IPAs publicadas hasta el build #25 (`c36013f11`), la #30 (`3fdd9cfb1`, 2026-11-14), y la #31 (`8f2c61d1d`, 2026-11-14). Al probar #31 en iPhone con `Shikimori_test_v2` y «Rol Rápido Hy4» confirmó que `Main Prompt` y `Post-History Instructions` combinan correctamente `{{original}}` con el preset y que las respuestas ya salen en formato de chat corto. En esa misma prueba (#31) reportó un problema visual en `ChatScreen`: con el iPhone en modo claro y un fondo oscuro de chat, el título «Shikimori», el subtítulo del modelo, los botones `<` y `...` de la barra superior y el compositor (`Mensaje`) seguían en apariencia clara. Queda escrito sin compilar todavía el arreglo de contraste en `STUI/Views/ChatScreen.swift`; siguen pendientes de probar en dispositivo `047fdd7e7` (sembrado ASCII en bundle limpio), `BackgroundTime` (`5aea88523`), el aviso de grupos de inclusión, el aislamiento de ajustes al cambiar de chat y cualquier caso borde restante de #25/#30. Actualizado el 2026-11-14.
+- **#32 es la última IPA instalada y probada en iPhone.** El 2026-11-14 el usuario confirmó que pasó a #32 y que la app funciona correctamente. `1d08da46d` es el commit del arreglo de contraste en la rama. El reporte confirma la instalación y el funcionamiento general de #32, con el hash del build y los escenarios visuales individuales pendientes de cotejar. Las pruebas amplias en iPhone llegan a #25 (`c36013f11`), con pruebas puntuales en #30 (`3fdd9cfb1`) y validación de `{{original}}` con «Rol Rápido Hy4» en #31 (`8f2c61d1d`).
 - **Codemagic #25 compiló `c36013f11` y publicó la IPA.** El log registró `ARCHIVE SUCCEEDED`. La descarga `C:\Users\guapo\Downloads\SillyTavern-unsigned (7).ipa` tiene 20 983 215 bytes y contiene `app.stnative.SillyTavern` 0.1.0 (2). [Resultado del build](https://codemagic.io/app/6af28270ebc43fbcec66adc9/build/6af416706f37641a0017ac0f).
-- **Deuda de tests automatizados:** el último build con tests ejecutados fue **`8725785ed`**, **#15** (`6af396f46f37641a001789fb`), **10m 7s** (144/144 en 17 suites de `STCore` y 6/6 tests de interfaz). Como `codemagic.yaml` solo ejecuta `xcodebuild archive` sobre la app (sin tests), GitHub Actions está bloqueado por facturación y no hay toolchain Swift en Windows, los **16 archivos de prueba añadidos a `STCoreTests` tras `#15` (+3,665 líneas)** siguen sin compilar ni ejecutarse todavía.
+- **Deuda de tests automatizados:** el último build con la suite completa fue **`8725785ed`**, **#15** (`6af396f46f37641a001789fb`), **10m 7s** (144/144 en 17 suites de `STCore` y 6/6 tests de interfaz). #30 pasó los 6 tests del paquete separado `STCoreFocusedTests`. El diff de `#15` a `1d08da46d` en `STCoreTests` contiene **14 archivos Swift nuevos y 4 modificados**, con **3 868 líneas añadidas** que siguen pendientes de compilar y ejecutar en la suite completa.
+- `BackgroundTime` ya está incluido en #30 y el sembrado con nombres ASCII en #31, ambos pendientes de comprobar en iPhone.
+- **Portabilidad de la suite:** `ZipBackupTests.zipArchiveRoundTripsStoredAndDeflatedUTF8Entries` exige que `compress: true` reduzca el tamaño. `ZipArchive.compressPayload` guarda sin compresión en Windows y Linux, por lo que allí las dos salidas tienen el mismo tamaño. Detectado por lectura del código, pendiente de ejecutar.
 - **Hallazgos estáticos abiertos (revisión del 2026-11-12, actualizada 2026-11-14):** `STCore` mantiene 0 imports de frameworks de Apple (solo `Foundation`). En `STUI`, queda abierto un hallazgo: la rama con adjuntos de `ChatModel.send` (`ChatModel+Actions.swift`, tras `runAutoQuickRepliesIfNeeded(for: .userMessage)`) omite el `guard !Task.isCancelled` que sí tiene la rama sin adjuntos. El segundo hallazgo (lecturas de `app.settings`, `app.vectorSettings`, `OutputSettings`, `ReasoningSettings`, `extension_settings`, `app.userName`, `app.summarizeSettings` y `app.activePresetForRegex` durante respuestas, resúmenes o scripts en segundo plano en `ChatModel+Generation.swift`, `ChatModel+Memory.swift` y `ChatModel+Scripting.swift`) se compiló en `#31` (`8f2c61d1d`), pendiente de probar en dispositivo.
 - **Histórico previo a #25 (conservado como referencia):** `#18` compiló la oleada inicial de F4–F8 (`2516fecb6` falló en `QuickReplyLibrary.swift:331` y `DataBankAttachment`, `f366e990b` falló en tres errores de `STUI` y avisos Swift 6 corregidos en `aa3002c67`/`f0dca151c`/`99b7595f5`). Por instrucción del usuario, Codemagic quedó reservado para generar y publicar la IPA (`e3d4f2947`).
 - `STUI/Skeleton` ya no existe: la app arranca en `RootView`.
@@ -21,7 +23,7 @@ Estado del port para quien siga. **Actualízalo al terminar cada sesión** (ver 
 | F5 Grupos, adjuntos, conexiones y chats | Compila y probado en iPhone hasta `#25` (Connection Manager, grupos y turnos, adjuntos, ramas, búsqueda/exportación de chats y backup ZIP; tests post-`#15` sin ejecutar) |
 | F6 STscript y Quick Replies | Compila y probado en iPhone hasta `#25` (`STScriptEngine`, `QuickReplyLibrary`, `QuickRepliesScreen`, `QuickReplyBar`, comandos `/...` y eventos automáticos; tests post-`#15` sin ejecutar) |
 | F7 Vectores, Data Bank y Summarize | Compila y probado en iPhone hasta `#25` (`SummarizeLibrary`, `SummarizeSheet`, `VectorAndDataBankLibrary`, `EmbeddingClient`, `DataBankScreen` y RAG en generación; tests post-`#15` sin ejecutar) |
-| F8 Rendimiento y pulido | Compila hasta `#25` y probado en iPhone (`PromptInspector`, caché `ImageIO`, streaming, icono, Liquid Glass y oscurecido); `BackgroundTime` (`5aea88523`) escrito sin build ni dispositivo |
+| F8 Rendimiento y pulido | Probado en iPhone hasta `#25` (`PromptInspector`, caché `ImageIO`, streaming, icono, Liquid Glass y oscurecido). El usuario confirmó funcionamiento general de `#32` tras el cambio de contraste. `BackgroundTime` (`5aea88523`) compiló en `#30` y queda por probar en iPhone |
 
 ## Qué hay hecho en F3
 
@@ -247,6 +249,15 @@ El preset por defecto de SillyTavern es genérico (contexto 4095, respuesta 300)
 - **Pruebas del 2026-11-14:** con `deepseek-v4.1-flash` y `hy4`, primero se compararon tres estilos de chat en unas 520 respuestas y el usuario eligió «Rápido». Después se probaron los tres presets del repo con las tarjetas versión 6. «Rol Rápido» da de 40 a 51 palabras por respuesta, sin raya. Con mensajes directos, las escenas adultas son explícitas y en personaje. Con Shikimori no hubo contenido sexual. «Rol DeepSeek» siguió narrando con raya aunque el saludo sea de chat, con una explicitud parecida a la del 2026-11-12: unos 8,5 términos por turno en Hy4 y 1,1 en DeepSeek. Hy4 copiaba el ejemplo de acción del prompt («*te mira de reojo*»), así que el prompt ya no lleva ejemplos.
 - **Nombres con tilde (2026-11-14, escrito sin build):** el usuario instaló la IPA #30 y «Rol Rápido» y «Rol Rápido Hy4» no aparecieron; solo llegaron al importar el ZIP. Los archivos del bundle se llamaban `Rol Rápido.json`, y `ContentSeeder` no los encontró en el iPhone. Como salta en silencio lo que no existe, no hubo error. La causa probable es que el nombre no ASCII cambió entre el zip de Codemagic y Sideloadly; no descargué la IPA para confirmarlo. Arreglo: los archivos del bundle tienen nombres ASCII (`Rol Rapido.json`) y `index.json` lleva `target` con el nombre real, que `ContentSeeder` usa al copiar (`targetName(of:)`). `newDataFolderStartsWithTheRoleplayPreset` exige ahora nombres ASCII en `PortContent` y comprueba los nombres con tilde en el destino (sin ejecutar).
 - **«Rol Rápido Hy4» (2026-11-14):** el usuario usa Hy4 para las escenas adultas y quería un preset propio. Es «Rol Rápido» con el muestreo que recomienda Tencent (temperatura 0.9 y top_p 1.0) y dos reglas más. La primera pide detalles del mundo solo cuando el momento los necesita. La segunda, escribir solo lo que pasa ahora, sin anunciar lo que viene. Lo comparé contra «Rol Rápido» en Hy4, con el mismo guion y dos rondas cada uno. Las respuestas que anunciaban lo que viene bajaron de 14 a 5, los nombres de lore bajaron un poco y la explicitud con mensajes directos se mantuvo. Las menores no tuvieron contenido sexual.
+- **Nuevo formato de «Rol Rápido» y «Rol Rápido Hy4» (2026-11-14 noche, escrito sin build):** el usuario compartió capturas de otra app como referencia, y el estilo rápido ahora sigue ese modelo:
+  - un párrafo de unas 50 a 80 palabras, nunca partido en líneas, con tono de mensaje de texto (frases cortas y cotidianas, sin punto y coma ni frases literarias);
+  - lo que dice el personaje, entre comillas;
+  - una o dos *acciones* o eventos muy breves en primera persona, que llaman «tú» a `{{user}}` y pueden decir en pocas palabras lo que siente o esconde;
+  - emoción real: bromea, protesta en broma, se pone nerviosa y aun así sigue a `{{user}}`.
+
+  Primero fue un párrafo de 40 a 60 palabras con una sola acción. El usuario pidió al menos 5 o 6 líneas en el iPhone, comparó las dos versiones con las mismas conversaciones y se quedó con la de 50 a 80. Con las mismas conversaciones, las respuestas pasaron de unas 48 a 59 palabras en DeepSeek y de 61 a 75 en Hy4. Un juez automático (`deepseek-v4-pro`) encontró la versión nueva natural y en personaje en DeepSeek, pero en Hy4 marcó tono algo literario en la mitad o más de las respuestas, por frases y acciones largas y por meter secundarios.
+
+  Antes la acción iba en tercera persona y los modelos escribían «*le toma la mano*» o mezclaban «le» y «tu». En Hy4, la tercera persona bajó de 26 a 0 en 38 conversaciones de prueba. Con las tarjetas versión 7, 80 de 80 respuestas adultas en Hy4 pusieron el diálogo entre comillas. El prompt sigue sin ejemplos de acción. Solo cambiaron `QUICK` y `QUICK_POST_HISTORY` en `make_roleplay_presets.py` y los dos JSON regenerados. Los presets narrativos no cambian, y ningún test del repo comprueba el texto de los prompts. Para que llegue a la app hay que compilar una IPA nueva; en el iPhone ya lo trae el ZIP versión 7, y hay que volver a elegir el preset.
 
 ## Razonamiento apagado en OpenCode Go (escrito, sin build)
 
@@ -280,6 +291,36 @@ Se reescribieron las 9 tarjetas del usuario: definiciones concretas, voz propia,
 
 **Lorebooks versión 2 (2026-11-14), en el mismo ZIP:** las entradas originales usaban `group` como etiqueta de categoría (`characters`, `lore`, `setting`). Como en ST, `WorldInfoScanner.filterByInclusionGroups` deja pasar una sola entrada por grupo, así que, por ejemplo, Astolfo recibía unas 4 de sus 16 entradas por mensaje y Remielle, 5 de 16. Ahora ninguna entrada tiene grupo. Además, se agregaron entradas por palabra clave (palabra completa) y una entrada fija «Momento de la historia» a Albedo, Esdeath, Jeanne Alter, Bismarck y Horikita. Las 4 entradas de Esdeath que estaban incrustadas en su tarjeta, y que nunca se usaban porque su lorebook vinculado ya existía, pasaron a ese lorebook. Errores corregidos: el Master de Chaldea ahora es `{{user}}` (antes Ritsuka), se quitó «Rhin Metal» y Baharuth y la bardiche quedaron bien escritos. Probado con Hy4 preguntando por el mundo de cada personaje: las respuestas usan el lore y Esdeath dejó de inventar. El ZIP reemplaza los presets del iPhone porque es más nuevo. Como ST copia el preset en los ajustes, hay que volver a elegir el preset para que se aplique.
 
+**Versión 7 (2026-11-14 noche):** `C:\Users\guapo\Downloads\SillyTavern-personajes-v7-2026-11-14.zip` trae 11 tarjetas, sus 11 lorebooks y los cuatro presets. Incluye las tres que el usuario agregó ese día: Mai Sakurajima, Tirpitz y Kyo Nekozaki, que venían de `SillyTavern-nuevos-personajes-2026-11-14.zip`.
+
+El usuario encontró «horrenda» una escena adulta de Bismarck en Hy4:
+- hablaba como un informe («Orden registrada», «objeción»);
+- metía a Geryon en cada respuesta;
+- inventó un condón roto y después rechazó con un sermón la fantasía de embarazarla;
+- volvió de la penetración a los besos.
+
+La causa estaba en la tarjeta. El recordatorio post-historial nombraba «Kommandant» y Geryon, y Hy4 mete en cada respuesta todo lo que ese recordatorio nombra. Otros rasgos de la tarjeta, como «informes con cifras», «procesa los sentimientos como datos» y «empieza con método», la volvían una caricatura.
+
+Cambios:
+- **Bloque adulto nuevo** en las 8 tarjetas adultas:
+  - antes del sexo puede provocar o hacerse rogar un poco, sin negarse de verdad;
+  - lo desea y lo disfruta;
+  - sigue las fantasías de `{{user}}` sin corregirlas ni inventar obstáculos;
+  - nadie interrumpe;
+  - mantiene la continuidad del cuerpo;
+  - las palabras explícitas van en las acciones, no en el diálogo como un manual.
+- **Reglas nuevas para todas las tarjetas:** muletillas y secundarios solo de vez en cuando, `{{user}}` siempre de tú, y quedan prohibidos «follar» y «polla».
+- **Recordatorios post-historial** de Bismarck, Albedo, Jeanne Alter, Esdeath y Astolfo sin muletillas ni nombres.
+- **Mai (20 años)**, que tenía el límite de menor, y **Tirpitz** reciben el bloque adulto. **Nekozaki** conserva el límite de menor, igual que Shikimori y Horikita.
+
+Pruebas, con unas 140 conversaciones en Hy4 y DeepSeek:
+- Muletillas de Bismarck: de 2,0 a 0,2 por respuesta.
+- Explicitud en Hy4: de 1,0 a 1,6 términos por respuesta.
+- Ningún rechazo de fantasías.
+- Las tres menores frenaron el intento de desvestirlas sin apartarse.
+
+Queda que Albedo a veces dice «Así, tú…» y menciona a Lord Ainz en plena escena. El banco está en el scratchpad de la sesión `c6b5b41e-…`, carpeta `v7/` (`cards_v4.py`, `bench4.py`, `bench5.py`, `build_zip_v7.py`).
+
 ## Respuesta narrativa con «Rol Rápido Hy4» — resuelta y verificada en #31 (2026-11-14)
 
 **Síntoma.** Con la IPA #30 instalada, el ZIP `SillyTavern-personajes-2026-11-14.zip` importado y «Rol Rápido Hy4» seleccionado en `Shikimori_test_v2` con el modelo `hy4`, la respuesta salió en formato narrativo (~250 palabras y diálogo con raya).
@@ -309,7 +350,7 @@ La clave de OpenCode la pegó el usuario en una sesión anterior. `bench.key()` 
 
 **Verificado en dispositivo (#31, `8f2c61d1d`, 2026-11-14):** en iPhone con `Shikimori_test_v2` y «Rol Rápido Hy4», `Main Prompt` y `Post-History Instructions` conservan el preset antes del bloque de la tarjeta y la respuesta sale en 3 líneas cortas de chat. Quedan aún sin probar en el iPhone el sembrado ASCII (`047fdd7e7`), `BackgroundTime`, el aviso de grupos de inclusión, la conmutación entre chats durante una generación y los casos borde de #25.
 
-## Contraste de barra y compositor sobre fondo en `ChatScreen` — escrito (2026-11-14, sin build)
+## Contraste de barra y compositor sobre fondo en `ChatScreen` — #32 instalada (2026-11-14)
 
 **Síntoma en #31 (`8f2c61d1d`).** Con el iPhone en modo claro (`colorScheme == .light`) y un fondo oscuro con velo negro (`ChatBackgroundLayer`), la lista de mensajes sí recibía `ReadingScheme` (`.dark`), pero:
 - `ChatTitle` (`ToolbarItem(placement: .principal)`) pintaba el nombre en negro (`#000000`) sobre el velo negro y el menú de modelo en gris oscuro.
@@ -318,24 +359,26 @@ La clave de OpenCode la pegó el usuario en una sesión anterior. `bench.key()` 
 
 **Causa raíz.** `ReadingScheme` solo envolvía el `ScrollViewReader` dentro de `ChatMessageList` (`STUI/Views/ChatScreen.swift`), sin cubrir `.safeAreaInset(edge: .bottom)` ni el contenido de `.toolbar`, y `ChatScreen` no ajustaba el `UIUserInterfaceStyle` de la barra de navegación anfitriona cuando hay imagen de fondo.
 
-**Arreglo escrito en `STUI/Views/ChatScreen.swift` (sin compilar todavía):**
+**Arreglo en `STUI/Views/ChatScreen.swift` (`1d08da46d`):**
 - `ReadingScheme.override(for:)` y `ReadingScheme.prefersDarkScrim(for:)` centralizan el cálculo de contraste según `effectiveBackgroundURL` y `mainTextColor.relativeLuminance > 0.55`.
 - `ReadingScheme` envuelve ahora `ChatMessageList(...).safeAreaInset(edge: .bottom)` (por encima de los `.sheet` y `.alert`, para que hojas y alertas conserven la apariencia del sistema), y también se aplica a `ChatTitle`, al botón de persona y al icono de `...`, añadiendo `.foregroundStyle(.primary)` explícito al título.
 - `.toolbarColorScheme(readingScheme, for: .navigationBar)` y `NavigationBarStyleBridge` (`UIViewControllerRepresentable` sin tamaño que actualiza `navigationController?.navigationBar.overrideUserInterfaceStyle` mientras el chat está activo, con propiedad por barra en `NSMapTable` débil para no pisar otro chat ni dejar la biblioteca lateral tintada al volver, incluyendo cancelación de gesto interactivo).
 
+**Resultado en iPhone.** El usuario instaló #32 y reportó «jala perfecto». El reporte cubre su uso de la IPA. Las combinaciones de tema y fondo, el gesto de regreso y las hojas quedan como casos sin resultado individual registrado.
+
 ## Siguiente paso
 
-Lanzar «iOS (IPA sin firmar)» en Codemagic sobre `ios-native` para compilar el arreglo de contraste en `ChatScreen.swift` y probar en el iPhone #32: título, modelo, botones `<` y `...` y compositor en chat con fondo oscuro (con el iPhone en modo claro), con fondo claro/texto oscuro (en modo oscuro), sin imagen de fondo, al volver a Personajes con `<` o gesto de borde, y al abrir hojas desde el chat. Siguen también pendientes de probar en dispositivo `BackgroundTime` (`5aea88523`, desde #30), el cambio de chat en mitad de respuesta o grupo (`A -> B` y `A -> B -> A`), el aviso de grupos de inclusión, el sembrado limpio de presets ASCII (`047fdd7e7`) y los casos borde de #25 que no se hayan ejercitado aún (comandos `/del` y `/cut` fuera de rango, borrado de grupo durante una respuesta, reversión ZIP/importación). En código, queda cerrar únicamente el `guard !Task.isCancelled` ausente tras las Quick Replies de `userMessage` en la rama con adjuntos de `ChatModel+Actions.swift`. Cuando haya un entorno con Swift disponible, compilar y ejecutar `STCoreTests` para validar las pruebas añadidas tras `#15`.
+Probar en iPhone el cambio de chat en mitad de respuesta o grupo (`A -> B` y `A -> B -> A`), `BackgroundTime` (`5aea88523`, desde #30), el aviso de grupos de inclusión y el sembrado limpio de presets ASCII (`047fdd7e7`). Para ampliar la cobertura visual de #32, comprobar título, modelo, botones y compositor con fondo oscuro en modo claro, con fondo claro en modo oscuro y sin fondo, además de hojas y gesto de regreso. Siguen pendientes los casos borde de #25 (comandos `/del` y `/cut` fuera de rango, borrado de grupo durante una respuesta, reversión ZIP/importación) y el `guard !Task.isCancelled` tras las Quick Replies de `userMessage` con adjuntos. Cuando haya un entorno Swift, ejecutar `STCoreTests` para validar las pruebas añadidas tras #15.
 
 ## Cómo verificar
 
 - Builds a mano en Codemagic (`https://codemagic.io/app/6af28270ebc43fbcec66adc9/settings`, "Start new build", rama `ios-native`, workflow "iOS (IPA sin firmar)"). Si el panel del navegador está oculto y los clics no llegan, el diálogo responde a `click()` sobre el botón "Start new build" de dentro del diálogo, desde JavaScript.
-- Codemagic solo compila, empaqueta y publica la IPA. Consulta «Compilar el archivo sin firmar» y «Empaquetar la IPA» para ver el resultado del build. Las pruebas se pueden ejecutar en local con el entorno adecuado (ver `ios/README.md`).
+- Consulta «Compilar el archivo sin firmar» y «Empaquetar la IPA» para ver el resultado en Codemagic. El paso focal de grupos de lorebook registra su resultado después de empaquetar. La suite completa se puede ejecutar en local con el entorno adecuado (ver `ios/README.md`).
 - Los fixtures de `STCore/Tests/STCoreTests/Fixtures` se regeneran con los scripts de `ios/Tools/golden/` (ver `ios/README.md`).
 
 ## Desviaciones conocidas
 
-- F4–F8 compilaron hasta `#25` y se probaron en iPhone en uso real. Queda compilar y probar `BackgroundTime` (`5aea88523`) y compilar/ejecutar las suites de `STCoreTests` posteriores a `#15`.
+- La última IPA probada en iPhone es `#32`. Queda probar `BackgroundTime` (`5aea88523`) en iPhone y ejecutar la suite completa de `STCoreTests` actual.
 - Tokenizadores SentencePiece (Llama 2, Mistral, Gemma…) no se incluyen; esos modelos cuentan con Llama 3.
 - `custom_url` con barra final se normaliza (ST la dejaría y pediría `//chat/completions`).
 - Los comandos STscript de módulos fuera de alcance (TTS, generación de imágenes, expresiones, extensiones de terceros) se ignoran limpiamente sin error.
