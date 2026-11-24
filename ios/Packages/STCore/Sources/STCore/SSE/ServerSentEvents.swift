@@ -58,6 +58,15 @@ public struct ServerSentEventParser: Sendable {
         return events
     }
 
+    /// Flushes any trailing line and buffered event when the underlying stream
+    /// reaches EOF without a closing blank line.
+    public mutating func finish() -> ServerSentEvent? {
+        if !line.isEmpty {
+            _ = endLine()
+        }
+        return dispatch()
+    }
+
     private mutating func endLine() -> ServerSentEvent? {
         defer {
             line.removeAll(keepingCapacity: true)

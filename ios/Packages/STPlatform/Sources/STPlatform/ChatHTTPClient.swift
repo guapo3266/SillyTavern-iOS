@@ -27,7 +27,8 @@ public struct ChatHTTPClient: Sendable {
             let task = Task {
                 do {
                     let (bytes, response) = try await session.bytes(for: request)
-                    if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+                    let http = response as? HTTPURLResponse
+                    if let http, !(200..<300).contains(http.statusCode) {
                         var body: [UInt8] = []
                         for try await byte in bytes {
                             body.append(byte)
@@ -38,11 +39,37 @@ public struct ChatHTTPClient: Sendable {
                         throw ChatBackendError.http(status: http.statusCode, body: String(decoding: body, as: UTF8.self))
                     }
 
+                    let contentType = http?.value(forHTTPHeaderField: "Content-Type")?.lowercased() ?? ""
+                    if contentType.contains("application/json") && !contentType.contains("text/event-stream") {
+                        var body: [UInt8] = []
+                        for try await byte in bytes {
+                            body.append(byte)
+                            if body.count >= 4 * 1024 * 1024 {
+                                break
+                            }
+                        }
+                        let delta = try wire.decodeCompletion(Data(body))
+                        if !delta.isEmpty {
+                            continuation.yield(delta)
+                        }
+                        continuation.finish()
+                        return
+                    }
+
                     var parser = ServerSentEventParser()
+                    var eventCount = 0
+                    var rawFallback: [UInt8] = []
                     for try await byte in bytes {
+                        if eventCount == 0 && rawFallback.count < 512 * 1024 {
+                            rawFallback.append(byte)
+                        }
                         guard let event = parser.feed(byte) else {
                             continue
                         }
+                        if eventCount == 0 {
+                            rawFallback.removeAll(keepingCapacity: false)
+                        }
+                        eventCount += 1
                         guard let signal = try wire.decode(event) else {
                             continue
                         }
@@ -52,6 +79,24 @@ public struct ChatHTTPClient: Sendable {
                         case .done:
                             continuation.finish()
                             return
+                        }
+                    }
+                    if let trailing = parser.finish() {
+                        eventCount += 1
+                        if let signal = try wire.decode(trailing), case .delta(let delta) = signal {
+                            continuation.yield(delta)
+                        }
+                    }
+                    if eventCount == 0 && !rawFallback.isEmpty {
+                        let data = Data(rawFallback)
+                        if let root = JSON.tryParse(data) {
+                            if let message = OpenAIChatWire.extractErrorMessage(from: root) {
+                                throw ChatBackendError.api(message: message)
+                            }
+                            let delta = try wire.decodeCompletion(data)
+                            if !delta.isEmpty {
+                                continuation.yield(delta)
+                            }
                         }
                     }
                     continuation.finish()
@@ -73,14 +118,20 @@ public struct ChatHTTPClient: Sendable {
             throw ChatBackendError.http(status: http.statusCode, body: String(decoding: data, as: UTF8.self))
         }
         let json = try JSON.parse(data)
-        if let error = json["error"], error.isTruthy {
-            let message = error["message"]?.stringValue ?? error.stringValue ?? "Unknown error"
+        if let message = OpenAIChatWire.extractErrorMessage(from: json) {
             throw ChatBackendError.api(message: message)
         }
         let choice = json["choices"]?[0]
-        let content = choice?["message"]?["content"] ?? choice?["text"]
-        let text = content.map { $0.isNull ? "" : $0.jsString } ?? ""
-        return (text, ReasoningText.extract(from: json, source: source))
+        let text = OpenAIChatWire.extractText(from: choice?["message"]?["content"])
+            ?? OpenAIChatWire.extractText(from: choice?["text"])
+            ?? ""
+        let extractedReasoning = ReasoningText.extract(from: json, source: source)
+        let reasoning = extractedReasoning.isEmpty
+            ? (OpenAIChatWire.extractText(from: choice?["message"]?["reasoning_text"])
+                ?? OpenAIChatWire.extractText(from: choice?["message"]?["thinking"])
+                ?? "")
+            : extractedReasoning
+        return (text, reasoning)
     }
 
     /// Fetches the ids of the models the backend offers.

@@ -369,18 +369,30 @@ extension ChatModel {
         let spec = wire.makeRequest(prepared.request, apiKey: apiKey)
         var text = ""
         var thoughts = ""
+        var receivedReasoning = false
+        var finishReason: String?
+        var deltaCount = 0
         do {
             if prepared.request.stream {
                 session.begin()
                 publish(session, speaker: groupSpeaker)
                 var lastFlush = ContinuousClock.now
+                var didFlushText = false
                 for try await delta in app.client.stream(spec, wire: wire) {
+                    deltaCount += 1
+                    if !delta.reasoning.isEmpty {
+                        receivedReasoning = true
+                    }
+                    if let reason = delta.finishReason, !reason.isEmpty {
+                        finishReason = reason
+                    }
                     text += delta.content
                     if showThoughts {
                         thoughts += delta.reasoning
                     }
                     let now = ContinuousClock.now
-                    if lastFlush.duration(to: now) >= .milliseconds(33) {
+                    if (!didFlushText && !text.isEmpty) || lastFlush.duration(to: now) >= .milliseconds(33) {
+                        if !text.isEmpty { didFlushText = true }
                         session.update(text: text, reasoning: thoughts)
                         publish(session, speaker: groupSpeaker)
                         lastFlush = now
@@ -389,7 +401,11 @@ extension ChatModel {
                 session.finish(text: text, reasoning: thoughts)
             } else {
                 let reply = try await app.client.complete(spec, source: source)
-                session.finish(text: reply.text, reasoning: showThoughts ? reply.reasoning : "")
+                deltaCount = (reply.text.isEmpty && reply.reasoning.isEmpty) ? 0 : 1
+                receivedReasoning = !reply.reasoning.isEmpty
+                text = reply.text
+                thoughts = showThoughts ? reply.reasoning : ""
+                session.finish(text: reply.text, reasoning: thoughts)
             }
         } catch {
             if !Task.isCancelled {
@@ -404,6 +420,23 @@ extension ChatModel {
             draft = session.impersonation
         } else {
             publish(session, speaker: groupSpeaker)
+            if !Task.isCancelled, errorMessage == nil,
+               let index = session.messageIndex,
+               file.messages.indices.contains(index) {
+                let finalMessage = file.messages[index]
+                let emptyText = finalMessage.text.isEmpty || finalMessage.text == "..."
+                let emptyThoughts = (finalMessage.extra["reasoning"]?.stringValue ?? "").isEmpty
+                if emptyText && emptyThoughts {
+                    if receivedReasoning && !showThoughts {
+                        let reasonTag = finishReason.map { " (\($0))" } ?? ""
+                        errorMessage = "El modelo devolvió solo razonamiento oculto sin respuesta visible\(reasonTag). Activa Razonamiento o aumenta Respuesta."
+                    } else if let finishReason {
+                        errorMessage = "El modelo respondió sin texto (finish_reason: \(finishReason))."
+                    } else {
+                        errorMessage = "El servidor respondió sin texto (chunks: \(deltaCount))."
+                    }
+                }
+            }
             dropEmptyReply()
             save()
         }

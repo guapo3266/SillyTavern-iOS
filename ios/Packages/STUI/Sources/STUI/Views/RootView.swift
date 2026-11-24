@@ -306,15 +306,13 @@ public struct RootView: View {
     // MARK: Tab 1 — Inicio
 
     private var homeScreen: some View {
-        let recent = recentConversationItems()
-        return HomeFeedView(
+        HomeFeedView(
             app: app,
-            recentItems: recent,
+            chats: chats,
+            groupChats: groupChats,
             search: homeSearch,
             activeFilter: $activeFilter,
             selectedTagIDs: $selectedTagIDs,
-            isCharacterGenerating: { chats[$0]?.isGenerating == true },
-            isGroupGenerating: { groupChats[$0]?.isGenerating == true },
             onSelectCharacter: { openCharacter($0, in: .home) },
             onSelectGroup: { openGroup($0, in: .home) },
             onEditCharacter: { editor = CharacterEditorTarget(character: $0) },
@@ -390,10 +388,10 @@ public struct RootView: View {
     // MARK: Tab 2 — Chats
 
     private var chatsScreen: some View {
-        let items = recentConversationItems()
-        return ChatsFeedView(
+        ChatsFeedView(
             app: app,
-            items: items,
+            chats: chats,
+            groupChats: groupChats,
             search: chatsSearch,
             onSelectCharacter: { openCharacter($0, in: .chats) },
             onSelectGroup: { openGroup($0, in: .chats) },
@@ -434,49 +432,6 @@ public struct RootView: View {
                     .obsidianCanvas()
             }
         }
-    }
-
-    // MARK: Recent conversations snapshot
-
-    private func recentConversationItems() -> [RecentChatItem] {
-        var result: [RecentChatItem] = []
-        result.reserveCapacity(app.characters.count + app.groups.count)
-
-        for character in app.characters {
-            let preview = app.chatPreviews["c:" + character.avatar]
-            let openModel = chats[character.avatar]
-            let activity = app.latestActivityDate(for: character)
-            guard preview != nil || activity != nil || openModel != nil else { continue }
-            let date = activity ?? preview?.date ?? Date()
-            result.append(RecentChatItem(
-                id: "c:" + character.avatar,
-                target: .character(character),
-                title: character.name,
-                preview: preview,
-                fallbackSnippet: character.firstMessage,
-                date: date,
-                isGenerating: openModel?.isGenerating == true
-            ))
-        }
-
-        for group in app.groups {
-            let preview = app.chatPreviews["g:" + group.id]
-            let openModel = groupChats[group.id]
-            let activity = app.latestActivityDate(for: group)
-            guard preview != nil || activity != nil || openModel != nil else { continue }
-            let date = activity ?? preview?.date ?? Date()
-            result.append(RecentChatItem(
-                id: "g:" + group.id,
-                target: .group(group),
-                title: group.name.isEmpty ? "Grupo" : group.name,
-                preview: preview,
-                fallbackSnippet: "",
-                date: date,
-                isGenerating: openModel?.isGenerating == true
-            ))
-        }
-
-        return result.sorted { $0.date > $1.date }
     }
 
     // MARK: Actions
@@ -744,18 +699,63 @@ private struct RecentChatItem: Identifiable {
         }
         return ObsidianTheme.cleanPreview(fallbackSnippet)
     }
+
+    @MainActor
+    static func build(
+        app: AppModel,
+        chats: [String: ChatModel],
+        groupChats: [String: ChatModel]
+    ) -> [RecentChatItem] {
+        var result: [RecentChatItem] = []
+        result.reserveCapacity(app.characters.count + app.groups.count)
+
+        for character in app.characters {
+            let preview = app.chatPreviews["c:" + character.avatar]
+            let openModel = chats[character.avatar]
+            let activity = app.latestActivityDate(for: character)
+            guard preview != nil || activity != nil || openModel != nil else { continue }
+            let date = activity ?? preview?.date ?? Date()
+            result.append(RecentChatItem(
+                id: "c:" + character.avatar,
+                target: .character(character),
+                title: character.name,
+                preview: preview,
+                fallbackSnippet: character.firstMessage,
+                date: date,
+                isGenerating: openModel?.isGenerating == true
+            ))
+        }
+
+        for group in app.groups {
+            let preview = app.chatPreviews["g:" + group.id]
+            let openModel = groupChats[group.id]
+            let activity = app.latestActivityDate(for: group)
+            guard preview != nil || activity != nil || openModel != nil else { continue }
+            let date = activity ?? preview?.date ?? Date()
+            result.append(RecentChatItem(
+                id: "g:" + group.id,
+                target: .group(group),
+                title: group.name.isEmpty ? "Grupo" : group.name,
+                preview: preview,
+                fallbackSnippet: "",
+                date: date,
+                isGenerating: openModel?.isGenerating == true
+            ))
+        }
+
+        return result.sorted { $0.date > $1.date }
+    }
 }
 
 // MARK: - Home Feed (Continuar + Filter Pills + 2-Column Editorial Posters)
 
 private struct HomeFeedView: View {
     let app: AppModel
-    let recentItems: [RecentChatItem]
+    let chats: [String: ChatModel]
+    let groupChats: [String: ChatModel]
     let search: String
     @Binding var activeFilter: HomeFilter
     @Binding var selectedTagIDs: Set<String>
-    let isCharacterGenerating: (String) -> Bool
-    let isGroupGenerating: (String) -> Bool
     let onSelectCharacter: (String) -> Void
     let onSelectGroup: (TavernGroup) -> Void
     let onEditCharacter: (TavernCharacter) -> Void
@@ -777,6 +777,8 @@ private struct HomeFeedView: View {
 
     private var tagLibrary: TagLibrary { app.tagLibrary }
     private var filterTags: [TavernTag] { tagLibrary.filterTags(for: app.characters) }
+    private func isCharacterGenerating(_ avatar: String) -> Bool { chats[avatar]?.isGenerating == true }
+    private func isGroupGenerating(_ id: String) -> Bool { groupChats[id]?.isGenerating == true }
 
     private var filteredCharacters: [TavernCharacter] {
         let validIDs = Set(tagLibrary.tags.map(\.id))
@@ -822,6 +824,7 @@ private struct HomeFeedView: View {
     }
 
     var body: some View {
+        let recentItems = RecentChatItem.build(app: app, chats: chats, groupChats: groupChats)
         let characters = filteredCharacters
         let groups = filteredGroups
         let library = tagLibrary
@@ -834,7 +837,7 @@ private struct HomeFeedView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 18) {
                 if showContinue {
-                    continueSection
+                    continueSection(recentItems)
                 }
 
                 if !app.characters.isEmpty || !app.groups.isEmpty {
@@ -930,7 +933,7 @@ private struct HomeFeedView: View {
         return creator.isEmpty ? nil : creator
     }
 
-    private var continueSection: some View {
+    private func continueSection(_ recentItems: [RecentChatItem]) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 12) {
                 ForEach(recentItems.prefix(8)) { item in
@@ -1201,7 +1204,8 @@ private struct RecentChatCard: View {
 
 private struct ChatsFeedView: View {
     let app: AppModel
-    let items: [RecentChatItem]
+    let chats: [String: ChatModel]
+    let groupChats: [String: ChatModel]
     let search: String
     let onSelectCharacter: (String) -> Void
     let onSelectGroup: (TavernGroup) -> Void
@@ -1209,6 +1213,7 @@ private struct ChatsFeedView: View {
     let onEditGroup: (TavernGroup) -> Void
 
     private var filteredItems: [RecentChatItem] {
+        let items = RecentChatItem.build(app: app, chats: chats, groupChats: groupChats)
         let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return items }
         return items.filter { item in

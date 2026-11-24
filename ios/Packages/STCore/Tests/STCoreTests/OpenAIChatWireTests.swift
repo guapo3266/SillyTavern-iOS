@@ -162,6 +162,14 @@ struct OpenAIChatWireTests {
         #expect(try signal(generic, json) == .delta(ChatStreamDelta(reasoning: "ok")))
     }
 
+    @Test func arrayContentPartsAndCompletionJSONDecode() throws {
+        let partChunk = #"{"choices":[{"delta":{"content":[{"type":"text","text":"Hola "},{"type":"text","text":"mundo"}]}}]}"#
+        #expect(try signal(generic, partChunk) == .delta(ChatStreamDelta(content: "Hola mundo")))
+
+        let nonStream = Data(#"{"choices":[{"message":{"content":"Listo","reasoning_text":"Plan"},"finish_reason":"stop"}]}"#.utf8)
+        #expect(try generic.decodeCompletion(nonStream) == ChatStreamDelta(content: "Listo", reasoning: "Plan", finishReason: "stop"))
+    }
+
     @Test func errorChunkThrows() {
         let object = #"{"error":{"message":"Insufficient Balance","type":"unknown_error"}}"#
         #expect(throws: ChatBackendError.api(message: "Insufficient Balance")) {

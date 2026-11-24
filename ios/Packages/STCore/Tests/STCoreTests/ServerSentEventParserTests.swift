@@ -26,6 +26,17 @@ struct ServerSentEventParserTests {
         #expect(parse("data: pending").isEmpty)
     }
 
+    @Test func finishFlushesTrailingEventAtEOF() {
+        var withNewline = ServerSentEventParser()
+        #expect(withNewline.feed(Array("data: pending\n".utf8)).isEmpty)
+        #expect(withNewline.finish() == ServerSentEvent(data: "pending"))
+
+        var withoutNewline = ServerSentEventParser()
+        #expect(withoutNewline.feed(Array("data: pending".utf8)).isEmpty)
+        #expect(withoutNewline.finish() == ServerSentEvent(data: "pending"))
+        #expect(withoutNewline.finish() == nil)
+    }
+
     @Test func eventSplitAcrossChunks() {
         let events = parse("da", "ta: hel", "lo\n", "\n")
         #expect(events == [ServerSentEvent(data: "hello")])

@@ -435,6 +435,7 @@ private struct ChatMessageList: View {
                             displayText: model.displayText(at: index),
                             isLast: index == messages.count - 1,
                             isStreaming: index == streamingIndex,
+                            isGenerating: model.isGenerating,
                             theme: theme,
                             fontFamily: fontFamily,
                             hasBackground: hasBackground
@@ -689,6 +690,7 @@ struct MessageRow: View, Equatable {
     let displayText: String
     let isLast: Bool
     let isStreaming: Bool
+    let isGenerating: Bool
     let theme: ThemeSettings
     let fontFamily: AppFontFamily
     let hasBackground: Bool
@@ -699,9 +701,9 @@ struct MessageRow: View, Equatable {
     /// Everything but the edit action, a new closure on every redraw.
     nonisolated static func == (lhs: MessageRow, rhs: MessageRow) -> Bool {
         lhs.model === rhs.model && lhs.index == rhs.index && lhs.isLast == rhs.isLast
-            && lhs.isStreaming == rhs.isStreaming && lhs.hasBackground == rhs.hasBackground
-            && lhs.fontFamily == rhs.fontFamily && lhs.displayText == rhs.displayText
-            && lhs.message == rhs.message && lhs.theme == rhs.theme
+            && lhs.isStreaming == rhs.isStreaming && lhs.isGenerating == rhs.isGenerating
+            && lhs.hasBackground == rhs.hasBackground && lhs.fontFamily == rhs.fontFamily
+            && lhs.displayText == rhs.displayText && lhs.message == rhs.message && lhs.theme == rhs.theme
     }
 
     private var speakerName: String {
@@ -709,7 +711,7 @@ struct MessageRow: View, Equatable {
     }
 
     private var canHorizontalSwipe: Bool {
-        isLast && !message.isUser && !model.isGenerating
+        isLast && !message.isUser && !isGenerating
     }
 
     var body: some View {
@@ -717,8 +719,6 @@ struct MessageRow: View, Equatable {
             userMessageView
         } else {
             characterMessageView
-                .contextMenu { menu }
-                .simultaneousGesture(swipeDragGesture, including: canHorizontalSwipe ? .all : .subviews)
         }
     }
 
@@ -764,20 +764,25 @@ struct MessageRow: View, Equatable {
                 )
 
                 VStack(alignment: .leading, spacing: 6) {
-                    if model.isGroup, !speakerName.isEmpty {
-                        Text(verbatim: speakerName)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(muted)
-                            .lineLimit(1)
+                    VStack(alignment: .leading, spacing: 6) {
+                        if model.isGroup, !speakerName.isEmpty {
+                            Text(verbatim: speakerName)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(muted)
+                                .lineLimit(1)
+                        }
+                        replyBodyContent(expandWidth: false)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                            .background(
+                                ObsidianTheme.cardSurface(overBackdrop: hasBackground, colorScheme: colorScheme),
+                                in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            )
                     }
-                    replyBodyContent(expandWidth: false)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .background(
-                            ObsidianTheme.cardSurface(overBackdrop: hasBackground, colorScheme: colorScheme),
-                            in: RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        )
-                    if isLast, !model.isGenerating {
+                    .contextMenu { menu }
+                    .simultaneousGesture(swipeDragGesture, including: canHorizontalSwipe ? .all : .subviews)
+
+                    if isLast, !isGenerating {
                         lastReplyFooter
                     }
                 }
@@ -787,10 +792,15 @@ struct MessageRow: View, Equatable {
         case 2:
             // Documento: full-width unboxed reading on canvas.
             VStack(alignment: .leading, spacing: 8) {
-                characterHeader(avatarSize: 22)
-                replyBodyContent(expandWidth: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if isLast, !model.isGenerating {
+                VStack(alignment: .leading, spacing: 8) {
+                    characterHeader(avatarSize: 22)
+                    replyBodyContent(expandWidth: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .contextMenu { menu }
+                .simultaneousGesture(swipeDragGesture, including: canHorizontalSwipe ? .all : .subviews)
+
+                if isLast, !isGenerating {
                     lastReplyFooter
                 }
             }
@@ -799,21 +809,26 @@ struct MessageRow: View, Equatable {
             // Estándar estilo Character.AI (0): abierto sobre el lienzo sin caja,
             // y con superficie translúcida sin borde cuando hay foto de fondo.
             VStack(alignment: .leading, spacing: 6) {
-                characterHeader(avatarSize: 24)
-                if hasBackground {
-                    replyBodyContent(expandWidth: true)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 11)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(
-                            ObsidianTheme.cardSurface(overBackdrop: true, colorScheme: colorScheme),
-                            in: RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        )
-                } else {
-                    replyBodyContent(expandWidth: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 6) {
+                    characterHeader(avatarSize: 24)
+                    if hasBackground {
+                        replyBodyContent(expandWidth: true)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 11)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(
+                                ObsidianTheme.cardSurface(overBackdrop: true, colorScheme: colorScheme),
+                                in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            )
+                    } else {
+                        replyBodyContent(expandWidth: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }
-                if isLast, !model.isGenerating {
+                .contextMenu { menu }
+                .simultaneousGesture(swipeDragGesture, including: canHorizontalSwipe ? .all : .subviews)
+
+                if isLast, !isGenerating {
                     lastReplyFooter
                 }
             }
@@ -838,7 +853,7 @@ struct MessageRow: View, Equatable {
     private func replyBodyContent(expandWidth: Bool) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             ReasoningBlock(message: message, isThinking: isStreaming && model.reasoningPhase == .thinking)
-            if isStreaming, message.text.isEmpty || message.text == "..." {
+            if (isStreaming || (isLast && isGenerating)), message.text.isEmpty || message.text == "..." {
                 ProgressView().controlSize(.small)
             } else if !message.text.isEmpty {
                 if expandWidth {
@@ -878,7 +893,7 @@ struct MessageRow: View, Equatable {
                     .frame(minWidth: 38, minHeight: 38)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.borderless)
             .accessibilityLabel(Text("Regenerar"))
 
             Button {
@@ -890,7 +905,7 @@ struct MessageRow: View, Equatable {
                     .frame(minWidth: 38, minHeight: 38)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.borderless)
             .accessibilityLabel(Text("Continuar"))
         }
     }
@@ -922,17 +937,17 @@ struct MessageRow: View, Equatable {
         // While generating, each streamed frame replaces the chat with the
         // generation's copy, so an edit made now would be lost.
         Button("Editar", systemImage: "pencil", action: onEdit)
-            .disabled(model.isGenerating)
+            .disabled(isGenerating)
         Button("Crear rama", systemImage: "arrow.triangle.branch") {
             Task { await model.createBranch(at: index) }
         }
-        .disabled(model.isGenerating)
+        .disabled(isGenerating)
         if isLast, !message.isUser {
             Button("Regenerar", systemImage: "arrow.clockwise") { model.regenerate() }
             Button("Continuar", systemImage: "text.append") { model.continueLast() }
         }
         Button("Borrar", systemImage: "trash", role: .destructive) { model.delete(at: index) }
-            .disabled(model.isGenerating)
+            .disabled(isGenerating)
     }
 }
 
@@ -973,7 +988,7 @@ struct ReasoningBlock: View {
                     .padding(.vertical, 6)
                     .background(fill, in: Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.borderless)
                 .accessibilityLabel(Text("Razonamiento"))
                 if expanded {
                     Text(reasoning)
@@ -1040,7 +1055,7 @@ struct SwipeBar: View {
             }
             .font(.caption.weight(.semibold))
             .foregroundStyle(.primary)
-            .buttonStyle(.plain)
+            .buttonStyle(.borderless)
             .padding(.horizontal, 2)
             .background(ObsidianTheme.resolvedSurfaceRaised(for: colorScheme), in: Capsule())
         } else if index > 0 {
@@ -1054,7 +1069,7 @@ struct SwipeBar: View {
                     .frame(minWidth: 38, minHeight: 38)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.borderless)
             .accessibilityLabel(Text("Siguiente"))
         }
     }

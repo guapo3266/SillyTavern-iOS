@@ -109,48 +109,115 @@ public struct OpenAIChatWire: Equatable, Sendable {
     /// Decodes one stream event. Returns `nil` for events that carry nothing usable.
     /// - Throws: `ChatBackendError.api` when the event is an error report.
     public func decode(_ event: ServerSentEvent) throws -> ChatStreamSignal? {
-        let payload = event.data
+        let payload = event.data.trimmingCharacters(in: .whitespacesAndNewlines)
         if payload == "[DONE]" {
             return .done
         }
-        guard let chunk = try? JSONDecoder().decode(StreamChunk.self, from: Data(payload.utf8)) else {
+        guard let root = JSON.tryParse(payload), case .object(let object) = root else {
             return nil
         }
-        if let message = chunk.error?.message {
+        if let message = Self.extractErrorMessage(from: root) {
             throw ChatBackendError.api(message: message)
         }
-
-        let choices = chunk.choices ?? []
-        let first = choices.first
-        var delta = ChatStreamDelta()
-        delta.finishReason = first?.finish_reason?.value
-
-        switch flavor {
-        case .deepSeek:
-            delta.content = first?.delta?.content?.value ?? ""
-            delta.reasoning = Self.firstNonEmpty(in: choices) { $0.reasoning_content } ?? ""
-        case .generic:
-            delta.content = first?.delta?.content?.value
-                ?? first?.message?.content?.value
-                ?? first?.text?.value
-                ?? ""
-            delta.reasoning = Self.firstNonEmpty(in: choices) { $0.reasoning_content }
-                ?? Self.firstNonEmpty(in: choices) { $0.reasoning }
-                ?? ""
-        }
-
+        let delta = decodeDelta(from: object)
         return delta.isEmpty ? nil : .delta(delta)
     }
 
-    /// The first non-empty value of a delta field across all choices, like the
+    /// Decodes a non-streamed JSON completion response (also used when a server
+    /// answers a streaming request with `application/json` or a raw JSON body).
+    public func decodeCompletion(_ data: Data) throws -> ChatStreamDelta {
+        let root: JSONValue
+        do {
+            root = try JSON.parse(data)
+        } catch {
+            throw ChatBackendError.invalidResponse
+        }
+        if let message = Self.extractErrorMessage(from: root) {
+            throw ChatBackendError.api(message: message)
+        }
+        guard case .object(let object) = root else {
+            throw ChatBackendError.invalidResponse
+        }
+        return decodeDelta(from: object)
+    }
+
+    /// Pulls a human-readable error message from `{"error": ...}` envelopes
+    /// (object with `message`/`error` or bare string).
+    public static func extractErrorMessage(from root: JSONValue) -> String? {
+        guard let error = root["error"], error.isTruthy else { return nil }
+        if let message = error["message"]?.stringValue, !message.isEmpty {
+            return message
+        }
+        if let nested = error["error"]?.stringValue, !nested.isEmpty {
+            return nested
+        }
+        if let bare = error.stringValue, !bare.isEmpty {
+            return bare
+        }
+        let fallback = JSON.stringify(error)
+        return fallback.isEmpty ? "Unknown error" : fallback
+    }
+
+    /// Extracts text from either a JSON string or an array of OpenAI content
+    /// parts (`[{"type": "text", "text": "..."}]`).
+    public static func extractText(from value: JSONValue?) -> String? {
+        guard let value, !value.isNull else { return nil }
+        if let text = value.stringValue {
+            return text
+        }
+        if let parts = value.arrayValue {
+            var joined = ""
+            for part in parts {
+                if let text = part["text"]?.stringValue {
+                    joined += text
+                } else if let text = part["content"]?.stringValue {
+                    joined += text
+                } else if let text = part.stringValue {
+                    joined += text
+                }
+            }
+            return joined.isEmpty ? nil : joined
+        }
+        return nil
+    }
+
+    private func decodeDelta(from object: JSONObject) -> ChatStreamDelta {
+        let choices = object["choices"]?.arrayValue ?? []
+        let first = choices.first
+        var delta = ChatStreamDelta()
+        delta.finishReason = first?["finish_reason"]?.stringValue
+
+        switch flavor {
+        case .deepSeek:
+            delta.content = Self.extractText(from: first?["delta"]?["content"])
+                ?? Self.extractText(from: first?["message"]?["content"])
+                ?? ""
+            delta.reasoning = Self.firstNonEmptyReasoning(in: choices, keys: ["reasoning_content"]) ?? ""
+        case .generic:
+            delta.content = Self.extractText(from: first?["delta"]?["content"])
+                ?? Self.extractText(from: first?["message"]?["content"])
+                ?? Self.extractText(from: first?["text"])
+                ?? ""
+            delta.reasoning = Self.firstNonEmptyReasoning(
+                in: choices,
+                keys: ["reasoning_content", "reasoning", "reasoning_text", "thinking"]
+            ) ?? ""
+        }
+
+        return delta
+    }
+
+    /// The first non-empty reasoning field across all choices, like the
     /// `choices.filter(...)[0]` lookups in `getStreamingReply`.
-    private static func firstNonEmpty(
-        in choices: [StreamChunk.Choice],
-        _ field: (StreamChunk.Choice.Delta) -> LenientString?
-    ) -> String? {
-        for choice in choices {
-            if let delta = choice.delta, let text = field(delta)?.value, !text.isEmpty {
-                return text
+    private static func firstNonEmptyReasoning(in choices: [JSONValue], keys: [String]) -> String? {
+        for key in keys {
+            for choice in choices {
+                if let text = extractText(from: choice["delta"]?[key]), !text.isEmpty {
+                    return text
+                }
+                if let text = extractText(from: choice["message"]?[key]), !text.isEmpty {
+                    return text
+                }
             }
         }
         return nil
@@ -181,39 +248,6 @@ private struct RequestBody: Encodable {
     var temperature: Double?
     var max_tokens: Int?
     var thinking: Thinking?
-}
-
-/// A string field that tolerates other JSON types. Some backends send arrays or
-/// objects where a string is expected; that must not invalidate the whole chunk.
-private struct LenientString: Decodable {
-    var value: String?
-
-    init(from decoder: Decoder) throws {
-        let container = try decoder.singleValueContainer()
-        value = try? container.decode(String.self)
-    }
-}
-
-private struct StreamChunk: Decodable {
-    struct Choice: Decodable {
-        struct Delta: Decodable {
-            var content: LenientString?
-            var reasoning_content: LenientString?
-            var reasoning: LenientString?
-        }
-
-        struct Message: Decodable {
-            var content: LenientString?
-        }
-
-        var delta: Delta?
-        var message: Message?
-        var text: LenientString?
-        var finish_reason: LenientString?
-    }
-
-    var choices: [Choice]?
-    var error: ErrorEnvelope.Payload?
 }
 
 private struct ModelList: Decodable {
