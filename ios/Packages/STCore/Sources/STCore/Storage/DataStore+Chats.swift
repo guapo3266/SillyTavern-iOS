@@ -1,5 +1,23 @@
 import Foundation
 
+/// Lightweight snapshot of the latest message in an active chat, read from the
+/// tail of the `.jsonl` file so home and chat lists avoid parsing full histories.
+public struct ChatPreview: Sendable, Equatable {
+    public var chatID: String
+    public var lastMessage: String
+    public var senderName: String
+    public var isUser: Bool
+    public var date: Date
+
+    public init(chatID: String, lastMessage: String, senderName: String, isUser: Bool, date: Date) {
+        self.chatID = chatID
+        self.lastMessage = lastMessage
+        self.senderName = senderName
+        self.isUser = isUser
+        self.date = date
+    }
+}
+
 extension DataStore {
     func chatFolder(forAvatar avatar: String) -> URL {
         directories.chats.appendingPathComponent(TavernCharacter.chatFolderName(forAvatar: avatar), isDirectory: true)
@@ -36,6 +54,96 @@ extension DataStore {
         }
         let dated = zip(ids, files.map { attributes(of: $0).modified ?? .distantPast })
         return dated.max { $0.1 < $1.1 }?.0
+    }
+
+    /// Lightweight preview of a character's active chat, reading only the tail
+    /// of its `.jsonl` file instead of parsing the whole conversation.
+    public func latestChatPreview(avatar: String, preferred: String?) -> ChatPreview? {
+        guard let chatID = chatToOpen(avatar: avatar, preferred: preferred) else { return nil }
+        return readLastMessagePreview(at: chatURL(avatar: avatar, chat: chatID), chatID: chatID)
+    }
+
+    /// Lightweight preview of a group's active (or most recently modified) chat.
+    public func latestGroupChatPreview(group: TavernGroup) -> ChatPreview? {
+        if !group.chatID.isEmpty,
+           let url = try? groupChatURL(forID: group.chatID),
+           fileExists(url) {
+            return readLastMessagePreview(at: url, chatID: stripJSONLExtension(group.chatID))
+        }
+        var best: (id: String, url: URL, modified: Date)?
+        for id in group.chats where !id.isEmpty {
+            let cleanID = stripJSONLExtension(id)
+            guard let url = try? groupChatURL(forID: cleanID), fileExists(url) else { continue }
+            let modified = attributes(of: url).modified ?? .distantPast
+            if let current = best {
+                if modified > current.modified {
+                    best = (cleanID, url, modified)
+                }
+            } else {
+                best = (cleanID, url, modified)
+            }
+        }
+        guard let chosen = best else { return nil }
+        return readLastMessagePreview(at: chosen.url, chatID: chosen.id)
+    }
+
+    private func readLastMessagePreview(at url: URL, chatID: String) -> ChatPreview? {
+        guard fileExists(url) else { return nil }
+        let attrs = attributes(of: url)
+        guard attrs.size > 0 else { return nil }
+        let modified = attrs.modified ?? now()
+
+        let tailWindow: UInt64 = 24_576
+        if let handle = try? FileHandle(forReadingFrom: url) {
+            defer { try? handle.close() }
+            if let fileSize = try? handle.seekToEnd(), fileSize > 0 {
+                let offset: UInt64 = fileSize > tailWindow ? fileSize - tailWindow : 0
+                if (try? handle.seek(toOffset: offset)) != nil,
+                   let maybeData = try? handle.readToEnd(),
+                   let tailData = maybeData,
+                   !tailData.isEmpty {
+                    let lines = ChatInfo.readlineLines(tailData)
+                    let startIndex = (offset > 0 && lines.count > 1) ? 1 : 0
+                    if let preview = parseLastPreviewLine(lines[startIndex...], chatID: chatID, fallbackDate: modified) {
+                        return preview
+                    }
+                    if offset == 0 {
+                        return nil
+                    }
+                }
+            }
+        }
+
+        // Fallback when the last single message exceeds the 24 KB tail window.
+        guard let fullData = try? Data(contentsOf: url), !fullData.isEmpty else { return nil }
+        let lines = ChatInfo.readlineLines(fullData)
+        return parseLastPreviewLine(lines[...], chatID: chatID, fallbackDate: modified)
+    }
+
+    private func parseLastPreviewLine(_ lines: ArraySlice<[UInt8]>, chatID: String, fallbackDate: Date) -> ChatPreview? {
+        var systemFallback: ChatPreview?
+        for line in lines.reversed() {
+            guard !line.isEmpty else { continue }
+            guard case .object(let obj)? = JSON.tryParse(Data(line)) else { continue }
+            guard let mesValue = obj["mes"], !mesValue.isNull else { continue }
+            let text = mesValue.jsString
+            let sender = obj["name"]?.stringValue ?? ""
+            let isUser = obj["is_user"]?.isTruthy ?? false
+            let date = STFormat.date(from: obj["send_date"]) ?? fallbackDate
+            let preview = ChatPreview(
+                chatID: chatID,
+                lastMessage: text,
+                senderName: sender,
+                isUser: isUser,
+                date: date
+            )
+            if obj["is_system"]?.isTruthy == true {
+                if systemFallback == nil { systemFallback = preview }
+                continue
+            }
+            return preview
+        }
+        return systemFallback
     }
 
     /// Loads a chat, like `/api/chats/get`. A chat that does not exist yet is empty.

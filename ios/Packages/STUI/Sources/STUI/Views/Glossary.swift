@@ -122,7 +122,7 @@ enum GlossaryKey: String, CaseIterable, Identifiable, Sendable {
     case dataBank, vectors, vectorSource, rag, vectorChunk, vectorResults, vectorQuery
     case vectorInsertion, vectorChat, vectorMaintenance, vectorTest
     // Appearance
-    case theme, themeColors, blur, fontSize, portraitMode, backgroundFit, backgroundPin, backgroundDim, tags
+    case appColorScheme, fontFamily, chatDisplay, theme, themeColors, blur, fontSize, portraitMode, backgroundFit, backgroundPin, backgroundDim, tags
     // Backups
     case backupZip, backupRestoreMode, chatBackups, sideloadExpiry, sillyTavernImport
     // Prompt inspector
@@ -582,6 +582,15 @@ enum GlossaryKey: String, CaseIterable, Identifiable, Sendable {
                           "Escribe una consulta para ver qué fragmentos se encontrarían.")
 
         // MARK: Appearance
+        case .appColorScheme:
+            GlossaryEntry(.appearance, "moon.stars", "Aspecto",
+                          "Oscuro (obsidiana por defecto), Claro o seguir el modo del sistema. Solo lo usa esta app.")
+        case .fontFamily:
+            GlossaryEntry(.appearance, "textformat.alt", "Fuente",
+                          "Familia tipográfica para leer los mensajes del chat: Sans, Serif editorial o Redondeada. Solo lo usa esta app.")
+        case .chatDisplay:
+            GlossaryEntry(.appearance, "bubble.left.and.bubble.right", "Mensajes",
+                          "Presentación de los turnos en el chat: Estándar (abierto sobre el lienzo), Burbujas compactas o Documento.")
         case .theme:
             GlossaryEntry(.appearance, "paintpalette", "Tema",
                           "Colores del texto, desenfoque y tamaño. Compatible con los temas .json de SillyTavern.")
@@ -596,7 +605,7 @@ enum GlossaryKey: String, CaseIterable, Identifiable, Sendable {
                           "Escala del texto de los mensajes.")
         case .portraitMode:
             GlossaryEntry(.appearance, "person.crop.rectangle", "Modo retrato",
-                          "El «modo waifu» de SillyTavern, que muestra al personaje en grande. Se guarda para que tus datos sigan igual en SillyTavern, pero esta app todavía no cambia la vista.")
+                          "Usa el retrato del personaje como fondo difuminado y oscurecido del chat cuando no hay un fondo manual. Se sincroniza con el modo waifu de SillyTavern.")
         case .backgroundFit:
             GlossaryEntry(.appearance, "rectangle.arrowtriangle.2.outward", "Ajuste",
                           "Cómo se adapta la imagen de fondo a la pantalla.")
@@ -788,6 +797,7 @@ struct GlossaryList: View {
                 }
             }
         }
+        .obsidianFormStyle()
         .searchable(text: $search)
         .navigationTitle("Glosario")
         .navigationBarTitleDisplayMode(.inline)

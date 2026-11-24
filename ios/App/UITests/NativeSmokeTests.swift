@@ -22,7 +22,7 @@ final class NativeSmokeTests: XCTestCase {
 
     @MainActor func testOpenAISelectionStaysSelectedAfterGo() {
         let app = launch("selector")
-        let settings = app.buttons["Ajustes"]
+        let settings = app.buttons["Perfil"]
         XCTAssertTrue(settings.waitForExistence(timeout: 20))
         settings.tap()
         let openAI = app.buttons["OpenAI"]

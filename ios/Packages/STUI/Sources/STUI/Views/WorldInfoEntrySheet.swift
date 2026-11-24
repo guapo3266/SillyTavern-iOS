@@ -71,6 +71,7 @@ public struct WorldInfoEntrySheet: View {
                 sourcesSection
                 filtersSection
             }
+            .obsidianFormStyle()
             .navigationTitle(draft.comment.isEmpty ? "#\(draft.uid)" : draft.comment)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

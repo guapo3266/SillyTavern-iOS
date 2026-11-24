@@ -56,6 +56,7 @@ public struct DataBankScreen: View {
             ragSettingsSection
             searchTestSection
         }
+        .obsidianFormStyle()
         .navigationTitle("Data Bank")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

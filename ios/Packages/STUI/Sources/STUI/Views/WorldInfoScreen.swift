@@ -229,6 +229,7 @@ public struct WorldInfoScreen: View {
                 }
             }
         }
+        .obsidianFormStyle()
         .navigationTitle("World Info")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $search)

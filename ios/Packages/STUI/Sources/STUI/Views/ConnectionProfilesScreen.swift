@@ -81,6 +81,7 @@ public struct ConnectionProfilesScreen: View {
                 HelpLabel("Perfiles", help: .connectionProfile)
             }
         }
+        .obsidianFormStyle()
         .navigationTitle("Perfiles de conexión")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

@@ -73,9 +73,11 @@ public enum MessageStyle {
         _ text: String,
         quoteColor: Color = Self.quoteColor,
         italicColor: Color = .secondary,
+        codeSize: CGFloat? = nil,
         cache shouldCache: Bool = true
     ) -> AttributedString {
-        let key = "\(quoteColor.description)|\(italicColor.description)|\(text)" as NSString
+        let sizeTag = codeSize.map { Int($0.rounded()) } ?? 0
+        let key = "\(quoteColor.description)|\(italicColor.description)|\(sizeTag)|\(text)" as NSString
         if let entry = cache.object(forKey: key) {
             return entry.value
         }
@@ -85,13 +87,18 @@ public enum MessageStyle {
             failurePolicy: .returnPartiallyParsedIfPossible
         )
         var result = (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
+        let inlineCodeFont: Font = if let codeSize {
+            .system(size: codeSize, design: .monospaced)
+        } else {
+            .body.monospaced()
+        }
 
         for run in result.runs {
             if let intent = run.inlinePresentationIntent, intent.contains(.emphasized), !intent.contains(.stronglyEmphasized) {
                 result[run.range].foregroundColor = italicColor
             }
             if let intent = run.inlinePresentationIntent, intent.contains(.code) {
-                result[run.range].font = .body.monospaced()
+                result[run.range].font = inlineCodeFont
             }
         }
 
@@ -139,8 +146,12 @@ public struct RichMessageView: View {
     public var italicColor: Color
     public var mainColor: Color?
     public var fontScale: Double
+    public var fontDesign: Font.Design
 
     private let themeMainColor: ThemeColor?
+    private let usesDefaultMain: Bool
+    private let usesDefaultItalics: Bool
+    private let usesDefaultQuote: Bool
     private let hasBackground: Bool
     /// A reply still streaming changes on every frame: its text is rendered
     /// without filling the caches, which would push out finished messages.
@@ -154,14 +165,19 @@ public struct RichMessageView: View {
         quoteColor: Color = MessageStyle.quoteColor,
         italicColor: Color = .secondary,
         mainColor: Color? = nil,
-        fontScale: Double = 1.0
+        fontScale: Double = 1.0,
+        fontDesign: Font.Design = .default
     ) {
         self.text = text
         self.quoteColor = quoteColor
         self.italicColor = italicColor
         self.mainColor = mainColor
         self.fontScale = fontScale
+        self.fontDesign = fontDesign
         self.themeMainColor = nil
+        self.usesDefaultMain = false
+        self.usesDefaultItalics = false
+        self.usesDefaultQuote = false
         self.hasBackground = false
         self.isStreaming = false
     }
@@ -170,14 +186,23 @@ public struct RichMessageView: View {
         _ text: String,
         theme: ThemeSettings,
         hasBackground: Bool = false,
-        isStreaming: Bool = false
+        isStreaming: Bool = false,
+        fontDesign: Font.Design = .default
     ) {
         self.text = text
+        let isDefaultMain = theme.mainTextColor == ThemeSettings.defaultMainTextColor
+        let isDefaultItalics = theme.italicsTextColor == ThemeSettings.defaultItalicsTextColor
+        let isDefaultQuote = theme.quoteTextColor == ThemeSettings.defaultQuoteTextColor
+
         self.quoteColor = Color(theme.quoteTextColor)
         self.italicColor = Color(theme.italicsTextColor)
         self.mainColor = nil
         self.fontScale = theme.fontScale
-        self.themeMainColor = theme.mainTextColor
+        self.fontDesign = fontDesign
+        self.themeMainColor = isDefaultMain ? nil : theme.mainTextColor
+        self.usesDefaultMain = isDefaultMain
+        self.usesDefaultItalics = isDefaultItalics
+        self.usesDefaultQuote = isDefaultQuote
         self.hasBackground = hasBackground
         self.isStreaming = isStreaming
     }
@@ -189,6 +214,12 @@ public struct RichMessageView: View {
 
     private var resolvedMainColor: Color? {
         if let mainColor { return mainColor }
+        if usesDefaultMain {
+            if hasBackground { return Color.primary }
+            return colorScheme == .dark
+                ? Color(red: 0.941, green: 0.941, blue: 0.957)
+                : Color(red: 0.094, green: 0.094, blue: 0.110)
+        }
         guard let themeMainColor else { return nil }
         // SillyTavern's built-in themes assume a dark chat backdrop; keep text legible in Light Mode without a background.
         if colorScheme == .light, !hasBackground, themeMainColor.relativeLuminance > 0.55 {
@@ -197,8 +228,32 @@ public struct RichMessageView: View {
         return Color(themeMainColor)
     }
 
+    private var resolvedItalicColor: Color {
+        guard usesDefaultItalics else { return italicColor }
+        if hasBackground {
+            return ObsidianTheme.narrationBackdropText(for: colorScheme)
+        }
+        return colorScheme == .dark
+            ? Color(red: 0.604, green: 0.604, blue: 0.659)
+            : Color(red: 0.388, green: 0.388, blue: 0.435)
+    }
+
+    private var resolvedQuoteColor: Color {
+        guard usesDefaultQuote else { return quoteColor }
+        return colorScheme == .dark
+            ? Color(red: 0.902, green: 0.780, blue: 0.596)
+            : Color(red: 0.541, green: 0.345, blue: 0.110)
+    }
+
+    private var inlineCodeSize: CGFloat {
+        max(11, baseBodySize * clampedScale * 0.9)
+    }
+
     private var bodyFont: Font {
-        abs(clampedScale - 1.0) < 0.01 ? .body : .system(size: baseBodySize * clampedScale)
+        if abs(clampedScale - 1.0) < 0.01, fontDesign == .default {
+            return .body
+        }
+        return .system(size: baseBodySize * clampedScale, design: fontDesign)
     }
 
     private var codeFont: Font {
@@ -212,7 +267,11 @@ public struct RichMessageView: View {
         case 3: 1.15
         default: 1.05
         }
-        return .system(size: baseBodySize * clampedScale * multiplier, weight: level <= 2 ? .bold : .semibold)
+        return .system(
+            size: baseBodySize * clampedScale * multiplier,
+            weight: level <= 2 ? .bold : .semibold,
+            design: fontDesign
+        )
     }
 
     public var body: some View {
@@ -222,7 +281,7 @@ public struct RichMessageView: View {
                 .font(bodyFont)
         } else {
             let lastIndex = blocks.count - 1
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 10) {
                 ForEach(Array(blocks.enumerated()), id: \.offset) { offset, block in
                     // While streaming only the last block keeps changing.
                     blockView(block, cache: !isStreaming || offset < lastIndex)
@@ -237,6 +296,7 @@ public struct RichMessageView: View {
         case .paragraph(let content):
             styledText(content, cache: cache)
                 .font(bodyFont)
+                .lineSpacing(4)
                 .foregroundStyle(resolvedMainColor ?? Color.primary)
                 .textSelection(.enabled)
 
@@ -270,7 +330,7 @@ public struct RichMessageView: View {
                         if let checked = item.isChecked {
                             Image(systemName: checked ? "checkmark.square.fill" : "square")
                                 .font(.footnote)
-                                .foregroundStyle(checked ? Color.accentColor : Color.secondary)
+                                .foregroundStyle(checked ? Color.primary : Color.secondary)
                         } else {
                             Text("•")
                                 .font(bodyFont)
@@ -278,6 +338,7 @@ public struct RichMessageView: View {
                         }
                         styledText(item.text, cache: cache)
                             .font(bodyFont)
+                            .lineSpacing(4)
                             .foregroundStyle(resolvedMainColor ?? Color.primary)
                             .textSelection(.enabled)
                     }
@@ -295,6 +356,7 @@ public struct RichMessageView: View {
                             .foregroundStyle(.secondary)
                         styledText(item.text, cache: cache)
                             .font(bodyFont)
+                            .lineSpacing(4)
                             .foregroundStyle(resolvedMainColor ?? Color.primary)
                             .textSelection(.enabled)
                     }
@@ -314,6 +376,7 @@ public struct RichMessageView: View {
         case .paragraph(let content):
             styledText(content, cache: cache)
                 .font(bodyFont)
+                .lineSpacing(4)
                 .foregroundStyle(resolvedMainColor?.opacity(0.85) ?? Color.secondary)
                 .textSelection(.enabled)
         default:
@@ -324,7 +387,13 @@ public struct RichMessageView: View {
     }
 
     private func styledText(_ content: String, cache: Bool = true) -> Text {
-        Text(MessageStyle.attributed(content, quoteColor: quoteColor, italicColor: italicColor, cache: cache))
+        Text(MessageStyle.attributed(
+            content,
+            quoteColor: resolvedQuoteColor,
+            italicColor: resolvedItalicColor,
+            codeSize: inlineCodeSize,
+            cache: cache
+        ))
     }
 }
 
@@ -333,16 +402,18 @@ private struct CodeBlockView: View {
     let code: String
     let font: Font
 
+    @Environment(\.colorScheme) private var colorScheme
     @State private var copied = false
     @State private var resetTask: Task<Void, Never>?
 
     var body: some View {
+        let muted = ObsidianTheme.mutedText(for: colorScheme)
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 if let language, !language.isEmpty {
                     Text(language)
                         .font(.caption.monospaced())
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(muted)
                 }
                 Spacer(minLength: 8)
                 Button {
@@ -357,8 +428,9 @@ private struct CodeBlockView: View {
                 } label: {
                     Image(systemName: copied ? "checkmark" : "doc.on.doc")
                         .font(.caption)
-                        .foregroundStyle(copied ? Color.accentColor : Color.secondary)
-                        .frame(width: 24, height: 24)
+                        .foregroundStyle(copied ? Color.primary : muted)
+                        .frame(width: 36, height: 36)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("Copiar código"))
@@ -371,12 +443,8 @@ private struct CodeBlockView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .padding(10)
-        .background(Color(uiColor: .secondarySystemBackground).opacity(0.88), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(.quaternary, lineWidth: 1)
-        )
+        .padding(12)
+        .background(ObsidianTheme.surfaceMuted(for: colorScheme), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .onDisappear { resetTask?.cancel() }
     }
 }

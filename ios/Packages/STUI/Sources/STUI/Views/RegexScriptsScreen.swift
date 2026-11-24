@@ -133,6 +133,7 @@ public struct RegexScriptsScreen: View {
                 }
             }
         }
+        .obsidianFormStyle()
         .navigationTitle("Regex")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

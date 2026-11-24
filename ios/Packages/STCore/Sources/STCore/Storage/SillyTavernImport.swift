@@ -104,9 +104,16 @@ public enum SillyTavernImport {
     /// same API (SillyTavern may point at a source the app does not support).
     static let connectionKeys = ["chat_completion_source", "custom_url", "deepseek_model", "custom_model"]
 
-    /// `power_user` keys that are the app's own preferences: the library order
-    /// and the shade over chat backgrounds.
-    static let appPreferenceKeys = ["sort_field", "sort_order", "sort_rule", "ios_background_dim"]
+    /// `power_user` keys that are the app's own preferences: the library order,
+    /// background shade, color scheme, and reading font family.
+    static let appPreferenceKeys = [
+        "sort_field",
+        "sort_order",
+        "sort_rule",
+        "ios_background_dim",
+        "ios_color_scheme",
+        "ios_font_family",
+    ]
 
     /// The archive's data folder: the path in front of `characters/`, `chats/`,
     /// `settings.json`… shared by most entries. "" when they sit at the top,

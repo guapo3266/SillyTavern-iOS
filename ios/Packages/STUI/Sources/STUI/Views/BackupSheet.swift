@@ -91,6 +91,7 @@ public struct BackupSheet: View {
                 HelpLabel("Copias de chat", help: .chatBackups)
             }
         }
+        .obsidianFormStyle()
         .navigationTitle("Copias de seguridad")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: scope) {

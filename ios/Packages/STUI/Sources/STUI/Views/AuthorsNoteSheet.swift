@@ -51,6 +51,7 @@ struct AuthorsNoteSheet: View {
                     }
                 }
             }
+            .obsidianFormStyle()
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     HelpMark(.authorsNote)

@@ -55,6 +55,9 @@ public final class AppModel {
     /// Chats saved since the last load, so "recent first" follows the session
     /// without touching `characters` (which would refresh every open chat).
     public private(set) var chatSavedDates: [String: Date] = [:]
+    /// Lightweight tail previews of active conversations, keyed by `"c:\(avatar)"`
+    /// and `"g:\(groupID)"`. Loaded off the main actor after launch.
+    public private(set) var chatPreviews: [String: ChatPreview] = [:]
     public private(set) var isWritingCharacter = false
     public private(set) var avatarRevisions: [String: Int] = [:]
     /// Bumped when a key changes; key reads observe it.
@@ -187,9 +190,11 @@ public final class AppModel {
             groupWriter = GroupWriter(store: handoff.value.0)
             removedGroupIDs.removeAll()
             chatSavedDates = [:]
+            chatPreviews = [:]
             isReady = true
             applyRecentSortOnce()
             scheduleSettingsSave()
+            Task { [weak self] in await self?.refreshChatPreviews() }
         case .failure(let error):
             errorMessage = error.localizedDescription
         }
@@ -271,6 +276,42 @@ public final class AppModel {
         updatePowerUser { $0["ios_background_dim"] = .number(min(max(value, 0), 0.9)) }
     }
 
+    /// Native color-scheme preference (dark obsidian by default). Ignored and
+    /// preserved by SillyTavern desktop.
+    public var appColorScheme: AppColorScheme {
+        guard let raw = settings["power_user"]?["ios_color_scheme"]?.stringValue,
+              let parsed = AppColorScheme(rawValue: raw) else {
+            return .dark
+        }
+        return parsed
+    }
+
+    public func setAppColorScheme(_ scheme: AppColorScheme) {
+        updatePowerUser { $0["ios_color_scheme"] = .string(scheme.rawValue) }
+    }
+
+    /// Native reading font family for chat messages. Ignored and preserved by SillyTavern.
+    public var appFontFamily: AppFontFamily {
+        guard let raw = settings["power_user"]?["ios_font_family"]?.stringValue,
+              let parsed = AppFontFamily(rawValue: raw) else {
+            return .sans
+        }
+        return parsed
+    }
+
+    public func setAppFontFamily(_ family: AppFontFamily) {
+        updatePowerUser { $0["ios_font_family"] = .string(family.rawValue) }
+    }
+
+    /// Currently active persona record, if one matches the selected avatar.
+    public var currentPersona: Persona? {
+        let selected = personaLibrary.selectedAvatar
+        if let match = personas.first(where: { $0.avatar == selected }) {
+            return match
+        }
+        return personas.first
+    }
+
     /// The model the active provider uses.
     public var currentModel: String { provider.model(in: chatSettings) }
 
@@ -320,8 +361,70 @@ public final class AppModel {
         }
     }
 
-    func noteChatSaved(avatar: String) {
-        chatSavedDates[avatar] = Date()
+    func noteChatSaved(avatar: String, preview: ChatPreview? = nil) {
+        let now = Date()
+        chatSavedDates[avatar] = now
+        if let preview {
+            chatPreviews["c:" + avatar] = preview
+        }
+    }
+
+    func noteGroupChatSaved(groupID: String, preview: ChatPreview? = nil) {
+        let now = Date()
+        chatSavedDates["group:" + groupID] = now
+        if let preview {
+            chatPreviews["g:" + groupID] = preview
+        }
+    }
+
+    /// Loads tail previews of active character and group chats off the main actor.
+    public func refreshChatPreviews() async {
+        guard let store else { return }
+        let generation = reloadGeneration
+        let charSpecs = characters.map { ($0.avatar, $0.currentChat) }
+        let groupSnapshot = groups
+        let loaded = await Task.detached(priority: .utility) { () -> [String: ChatPreview] in
+            var result: [String: ChatPreview] = [:]
+            result.reserveCapacity(charSpecs.count + groupSnapshot.count)
+            for (avatar, preferred) in charSpecs {
+                if let preview = store.latestChatPreview(avatar: avatar, preferred: preferred) {
+                    result["c:" + avatar] = preview
+                }
+            }
+            for group in groupSnapshot {
+                if let preview = store.latestGroupChatPreview(group: group) {
+                    result["g:" + group.id] = preview
+                }
+            }
+            return result
+        }.value
+        guard reloadGeneration == generation else { return }
+        // Keep any newer in-session previews that saved while the scan ran.
+        var merged = loaded
+        for (key, existing) in chatPreviews {
+            if let scanned = merged[key], existing.date > scanned.date {
+                merged[key] = existing
+            } else if merged[key] == nil,
+                      (key.hasPrefix("c:") && chatSavedDates[String(key.dropFirst(2))] != nil)
+                        || (key.hasPrefix("g:") && chatSavedDates["group:" + String(key.dropFirst(2))] != nil) {
+                merged[key] = existing
+            }
+        }
+        chatPreviews = merged
+    }
+
+    public func latestActivityDate(for character: TavernCharacter) -> Date? {
+        let saved = chatSavedDates[character.avatar]
+        let preview = chatPreviews["c:" + character.avatar]?.date
+        let stored = character.dateLastChat
+        return [saved, preview, stored].compactMap { $0 }.max()
+    }
+
+    public func latestActivityDate(for group: TavernGroup) -> Date? {
+        let saved = chatSavedDates["group:" + group.id]
+        let preview = chatPreviews["g:" + group.id]?.date
+        let stored = group.dateLastChat
+        return [saved, preview, stored].compactMap { $0 }.max()
     }
 
     /// SillyTavern starts by name; the app starts with the latest chats first.
@@ -888,7 +991,10 @@ public final class AppModel {
             }
             throw error
         }
-        if groupWriter === self.groupWriter { groups.removeAll { $0.id == id } }
+        if groupWriter === self.groupWriter {
+            groups.removeAll { $0.id == id }
+            chatPreviews.removeValue(forKey: "g:" + id)
+        }
     }
 
     /// The library serializes card writes; image conversion and disk access stay
@@ -995,6 +1101,7 @@ public final class AppModel {
         }.value
         characters.removeAll { $0.avatar == avatar }
         avatarRevisions.removeValue(forKey: avatar)
+        chatPreviews.removeValue(forKey: "c:" + avatar)
         updateSettings { settings in
             var tags = TagLibrary(settings: settings)
             tags.removeAvatar(avatar)

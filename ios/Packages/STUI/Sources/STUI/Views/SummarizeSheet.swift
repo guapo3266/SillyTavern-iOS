@@ -106,6 +106,7 @@ public struct SummarizeSheet: View {
                 HelpLabel("Prompt de resumen", help: .summaryPrompt)
             }
         }
+        .obsidianFormStyle()
         .navigationTitle("Resumen")
         .navigationBarTitleDisplayMode(.inline)
         .alert("Error", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {

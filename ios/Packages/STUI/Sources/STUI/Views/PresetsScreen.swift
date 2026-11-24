@@ -159,6 +159,7 @@ public struct PresetsScreen: View {
                 templateField("Cabeceras extra", key: "custom_include_headers", code: true)
             }
         }
+        .obsidianFormStyle()
         .navigationTitle("Presets")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

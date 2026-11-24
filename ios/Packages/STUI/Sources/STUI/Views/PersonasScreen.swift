@@ -67,6 +67,7 @@ struct PersonasScreen: View {
             }
         }
         .disabled(app.isWritingPersona)
+        .obsidianFormStyle()
         .navigationTitle("Personas")
         .searchable(text: $search)
         .toolbar {

@@ -949,7 +949,7 @@ extension DataStore {
         return directories.groups.appendingPathComponent("\(clean).json")
     }
 
-    private func groupChatURL(forID id: String) throws -> URL {
+    func groupChatURL(forID id: String) throws -> URL {
         let stripped = stripJSONLExtension(id)
         let clean = STFormat.sanitizeFileName(stripped)
         guard !clean.isEmpty, clean == stripped, !clean.contains("..") else {
@@ -958,7 +958,7 @@ extension DataStore {
         return directories.groupChats.appendingPathComponent("\(clean).jsonl")
     }
 
-    private func stripJSONLExtension(_ value: String) -> String {
+    func stripJSONLExtension(_ value: String) -> String {
         value.hasSuffix(".jsonl") ? String(value.dropLast(6)) : value
     }
 }

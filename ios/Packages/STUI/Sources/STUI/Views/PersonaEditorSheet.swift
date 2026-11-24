@@ -69,6 +69,7 @@ struct PersonaEditorSheet: View {
                 }
             }
             .disabled(isSaving)
+            .obsidianFormStyle()
             .navigationTitle(isNew ? "Nueva persona" : "Editar persona")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

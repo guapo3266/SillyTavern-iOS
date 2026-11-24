@@ -30,6 +30,7 @@ struct SillyTavernImportSheet: View {
                     sourceSections
                 }
             }
+            .obsidianFormStyle()
             .navigationTitle("SillyTavern")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }

@@ -213,6 +213,7 @@ public struct QuickRepliesScreen: View {
                 HelpLabel("Conjuntos", help: .quickReply)
             }
         }
+        .obsidianFormStyle()
         .navigationTitle("Respuestas rápidas")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

@@ -269,6 +269,10 @@ extension ChatModel {
             self.file.messages.append(message)
             self.save()
             await self.runAutoQuickRepliesIfNeeded(for: .userMessage)
+            guard !Task.isCancelled else {
+                self.finishGeneration()
+                return
+            }
             if let group = self.group {
                 let members = group.memberCharacters(from: self.app.characters)
                 let speakers = GroupLibrary.selectNextSpeakers(

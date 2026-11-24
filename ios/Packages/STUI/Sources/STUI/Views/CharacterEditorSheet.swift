@@ -140,6 +140,7 @@ struct CharacterEditorSheet: View {
                 }
             }
             .disabled(isSaving)
+            .obsidianFormStyle()
             .navigationTitle(character == nil ? "Nuevo personaje" : "Editar personaje")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

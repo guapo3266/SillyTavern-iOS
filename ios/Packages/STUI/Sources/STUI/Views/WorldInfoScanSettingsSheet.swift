@@ -58,6 +58,7 @@ public struct WorldInfoScanSettingsSheet: View {
                     Toggle(isOn: boolBinding(\.useGroupScoring)) { HelpLabel("Puntuación de grupo", help: .wiGroupScoring) }
                 }
             }
+            .obsidianFormStyle()
             .navigationTitle("Escaneo")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

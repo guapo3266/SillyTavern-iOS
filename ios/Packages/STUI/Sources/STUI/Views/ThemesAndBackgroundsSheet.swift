@@ -80,6 +80,7 @@ public struct ThemesAndBackgroundsSheet: View {
     public var body: some View {
         Form {
             if !onlyBackground {
+                appAppearanceSection
                 themeSection
                 colorsSection
                 slidersAndLayoutSection
@@ -87,6 +88,7 @@ public struct ThemesAndBackgroundsSheet: View {
             backgroundsSection
             shadeSection
         }
+        .obsidianFormStyle()
         .navigationTitle(onlyBackground ? "Fondo" : "Apariencia")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -205,13 +207,13 @@ public struct ThemesAndBackgroundsSheet: View {
         .accessibilityLabel(Text("Opciones de tema"))
     }
 
-    /// The shade over the chat background, so text stays readable on any picture.
+    /// The shade over the chat background (or portrait mode), so text stays readable.
     @ViewBuilder private var shadeSection: some View {
-        if effectiveBackground != nil {
+        if effectiveBackground != nil || themeSettings.waifuMode {
             Section {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        HelpLabel("Oscurecer", systemImage: "circle.lefthalf.filled", help: .backgroundDim)
+                        Label("Oscurecer", systemImage: "circle.lefthalf.filled")
                         Spacer()
                         Text(verbatim: "\((app.backgroundDim * 100).rounded().clampedInt ?? 0)%")
                             .monospacedDigit()
@@ -226,10 +228,38 @@ public struct ThemesAndBackgroundsSheet: View {
                     ) { app.previewBackgroundDim = $0 }
                 }
             }
+            .listRowBackground(ObsidianTheme.surface)
         }
     }
 
     // MARK: Sections
+
+    private var appAppearanceSection: some View {
+        Section {
+            Picker(selection: Binding(
+                get: { app.appColorScheme },
+                set: { app.setAppColorScheme($0) }
+            )) {
+                ForEach(AppColorScheme.allCases) { scheme in
+                    Text(scheme.title).tag(scheme)
+                }
+            } label: {
+                Label("Aspecto", systemImage: "moon.stars")
+            }
+
+            Picker(selection: Binding(
+                get: { app.appFontFamily },
+                set: { app.setAppFontFamily($0) }
+            )) {
+                ForEach(AppFontFamily.allCases) { family in
+                    Text(family.title).tag(family)
+                }
+            } label: {
+                Label("Fuente", systemImage: "textformat.alt")
+            }
+        }
+        .listRowBackground(ObsidianTheme.surface)
+    }
 
     private var themeSection: some View {
         Section {
@@ -247,6 +277,7 @@ public struct ThemesAndBackgroundsSheet: View {
                 HelpLabel("Tema", systemImage: "paintpalette", help: .theme)
             }
         }
+        .listRowBackground(ObsidianTheme.surface)
     }
 
     private var colorsSection: some View {
@@ -269,16 +300,15 @@ public struct ThemesAndBackgroundsSheet: View {
             ) {
                 Label("Texto", systemImage: "textformat")
             }
-        } header: {
-            HelpLabel("Colores", help: .themeColors)
         }
+        .listRowBackground(ObsidianTheme.surface)
     }
 
     private var slidersAndLayoutSection: some View {
         Section {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    HelpLabel("Tamaño", systemImage: "textformat.size", help: .fontSize)
+                    Label("Tamaño", systemImage: "textformat.size")
                     Spacer()
                     Text(verbatim: "\(((liveFontScale ?? themeSettings.fontScale) * 100).rounded().clampedInt ?? 100)%")
                         .monospacedDigit()
@@ -296,7 +326,7 @@ public struct ThemesAndBackgroundsSheet: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    HelpLabel("Desenfoque", systemImage: "aqi.medium", help: .blur)
+                    Label("Desenfoque", systemImage: "aqi.medium")
                     Spacer()
                     Text(verbatim: "\((liveBlur ?? themeSettings.blurStrength).rounded().clampedInt ?? 0)")
                         .monospacedDigit()
@@ -339,7 +369,7 @@ public struct ThemesAndBackgroundsSheet: View {
                 Text("Estirar").tag(BackgroundFitting.stretch)
                 Text("Centrar").tag(BackgroundFitting.center)
             } label: {
-                HelpLabel("Ajuste", systemImage: "rectangle.arrowtriangle.2.outward", help: .backgroundFit)
+                Label("Ajuste", systemImage: "rectangle.arrowtriangle.2.outward")
             }
 
             Toggle(isOn: Binding(
@@ -349,6 +379,7 @@ public struct ThemesAndBackgroundsSheet: View {
                 HelpLabel("Modo retrato", systemImage: "person.crop.rectangle", help: .portraitMode)
             }
         }
+        .listRowBackground(ObsidianTheme.surface)
     }
 
     private var backgroundsSection: some View {
@@ -415,9 +446,8 @@ public struct ThemesAndBackgroundsSheet: View {
                 }
                 .padding(.vertical, 4)
             }
-        } header: {
-            Text("Fondos")
         }
+        .listRowBackground(ObsidianTheme.surface)
     }
 
     private func backgroundTile(_ bg: String) -> some View {
@@ -435,18 +465,21 @@ public struct ThemesAndBackgroundsSheet: View {
                 )
                 .frame(height: 108)
                 .frame(maxWidth: .infinity)
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .strokeBorder(isActive ? Color.accentColor : Color.clear, lineWidth: 2.5)
+                    if isActive {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .strokeBorder(Color.white, lineWidth: 2.5)
+                            .shadow(color: .black.opacity(0.65), radius: 2)
+                    }
                 }
 
                 if isLocked || isGlobal {
                     Image(systemName: isLocked ? "pin.fill" : "checkmark.circle.fill")
                         .font(.caption)
-                        .foregroundStyle(isLocked ? Color.orange : Color.accentColor)
-                        .padding(4)
-                        .background(.regularMaterial, in: Circle())
+                        .foregroundStyle(isLocked ? Color.orange : Color.white)
+                        .padding(5)
+                        .background(.black.opacity(0.5), in: Circle())
                         .padding(5)
                 }
             }
@@ -743,6 +776,7 @@ public struct TagManagerSheet: View {
         }
         .navigationTitle(character?.name ?? "Etiquetas")
         .navigationBarTitleDisplayMode(.inline)
+        .obsidianFormStyle()
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
@@ -821,7 +855,7 @@ public struct TagManagerSheet: View {
                 "",
                 selection: Binding(
                     get: {
-                        tag.color.flatMap(ThemeColor.init(cssString:)).map(Color.init) ?? Color.accentColor
+                        tag.color.flatMap(ThemeColor.init(cssString:)).map(Color.init) ?? ObsidianTheme.mutedText
                     },
                     set: { newColor in
                         let css = ThemeColor(newColor).cssRGBA

@@ -106,7 +106,13 @@ struct SillyTavernImportTests {
         ]
         let current: JSONObject = [
             "oai_settings": .object(["chat_completion_source": "deepseek", "deepseek_model": "deepseek-chat"]),
-            "power_user": .object(["sort_field": "date_last_chat", "sort_order": "desc", "ios_background_dim": 0.5]),
+            "power_user": .object([
+                "sort_field": "date_last_chat",
+                "sort_order": "desc",
+                "ios_background_dim": 0.5,
+                "ios_color_scheme": "dark",
+                "ios_font_family": "serif",
+            ]),
         ]
         let merged = SillyTavernImport.mergeSettings(imported: imported, current: current)
         let oai = merged["oai_settings"]?.objectValue
@@ -116,11 +122,13 @@ struct SillyTavernImportTests {
         #expect(oai?["temp_openai"] == 0.7)
         // Keys the app did not have come from SillyTavern.
         #expect(oai?["custom_model"] == "x")
-        // The library order and background shade are the app's; the rest of power_user is imported.
+        // The library order and iOS appearance keys are the app's; the rest of power_user is imported.
         let power = merged["power_user"]?.objectValue
         #expect(power?["sort_field"] == "date_last_chat")
         #expect(power?["sort_order"] == "desc")
         #expect(power?["ios_background_dim"] == 0.5)
+        #expect(power?["ios_color_scheme"] == "dark")
+        #expect(power?["ios_font_family"] == "serif")
         #expect(power?["font_scale"] == 1.2)
     }
 }

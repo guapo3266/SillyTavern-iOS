@@ -278,6 +278,16 @@ public final class ChatModel {
         guard app.reloadGeneration == openedAtReload else { return }
         let file = self.file
         let name = chatName
+        let lastVisible = file.messages.last(where: { !$0.isSystem }) ?? file.messages.last
+        let preview = lastVisible.map {
+            ChatPreview(
+                chatID: name,
+                lastMessage: $0.text,
+                senderName: $0.name,
+                isUser: $0.isUser,
+                date: Date()
+            )
+        }
         if let group {
             guard let groupWriter, !app.removedGroupIDs.contains(group.id) else { return }
             let groupID = group.id
@@ -286,6 +296,7 @@ public final class ChatModel {
             Task {
                 do {
                     try await groupWriter.saveChat(file, chatID: name, groupID: groupID, revision: revision)
+                    app.noteGroupChatSaved(groupID: groupID, preview: preview)
                 } catch {
                     errorMessage = error.localizedDescription
                 }
@@ -300,7 +311,7 @@ public final class ChatModel {
         Task {
             do {
                 if let data = try await chatWriter.save(file, avatar: avatar, chat: name, revision: revision) {
-                    app.noteChatSaved(avatar: avatar)
+                    app.noteChatSaved(avatar: avatar, preview: preview)
                     await backups?.submit(data, avatar: avatar)
                 }
             } catch {

@@ -53,6 +53,7 @@ public struct PromptInspectorSheet: View {
                     wireJSONSection(report)
                 }
             }
+            .obsidianFormStyle()
             .navigationTitle("Inspector de prompt")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

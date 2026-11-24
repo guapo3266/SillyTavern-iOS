@@ -75,6 +75,7 @@ public struct ChatSearchSheet: View {
                     }
                 }
             }
+            .obsidianFormStyle()
             .navigationTitle("Buscar")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query)
@@ -86,12 +87,12 @@ public struct ChatSearchSheet: View {
             }
             .overlay {
                 let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-                if trimmed.isEmpty {
-                    ContentUnavailableView("Buscar", systemImage: "magnifyingglass")
-                } else if isSearching {
-                    ProgressView()
-                } else if displayedHits.isEmpty {
-                    ContentUnavailableView.search(text: query)
+                if !trimmed.isEmpty {
+                    if isSearching {
+                        ProgressView()
+                    } else if displayedHits.isEmpty {
+                        ContentUnavailableView.search(text: query)
+                    }
                 }
             }
             .task(id: "\(scope.rawValue)#\(query)") {
@@ -180,15 +181,20 @@ public struct ChatManageSheet: View {
                         dismiss()
                     } label: {
                         VStack(alignment: .leading, spacing: 4) {
-                            HStack {
+                            HStack(spacing: 6) {
+                                if isActive {
+                                    Image(systemName: "checkmark")
+                                        .font(.caption.weight(.bold))
+                                        .foregroundStyle(ObsidianTheme.primaryAction)
+                                }
                                 Text(info.fileID)
                                     .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(isActive ? Color.accentColor : .primary)
+                                    .foregroundStyle(.primary)
                                     .lineLimit(1)
                                 Spacer()
                                 Text("\(info.messageCount) · \(info.formattedSize)")
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(ObsidianTheme.mutedText)
                                     .monospacedDigit()
                             }
                             Text(info.lastMessage)
@@ -231,6 +237,7 @@ public struct ChatManageSheet: View {
                     }
                 }
             }
+            .obsidianFormStyle()
             .navigationTitle("Chats")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $search)
@@ -472,28 +479,33 @@ public struct PendingAttachmentsStrip: View {
                         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 } else {
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(.quaternary)
+                        .fill(ObsidianTheme.surfaceRaised)
                         .frame(width: 56, height: 56)
-                        .overlay { Image(systemName: "photo") }
+                        .overlay {
+                            Image(systemName: "photo")
+                                .foregroundStyle(ObsidianTheme.mutedText)
+                        }
                 }
                 removeButton(at: index)
-                    .padding(3)
             }
             .accessibilityLabel(Text(title.isEmpty ? "Imagen" : title))
 
         case .file(_, let fileName, _):
-            HStack(spacing: 6) {
+            HStack(spacing: 4) {
                 Image(systemName: "doc.text")
                     .font(.footnote)
+                    .foregroundStyle(ObsidianTheme.mutedText)
                 Text(fileName)
                     .font(.footnote)
+                    .foregroundStyle(.primary)
                     .lineLimit(1)
                     .frame(maxWidth: 160)
                 removeButton(at: index)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 7)
-            .glassEffect(.regular, in: .capsule)
+            .padding(.leading, 10)
+            .padding(.trailing, 4)
+            .padding(.vertical, 4)
+            .background(ObsidianTheme.surfaceRaised, in: Capsule())
         }
     }
 
@@ -505,6 +517,8 @@ public struct PendingAttachmentsStrip: View {
                 .font(.caption)
                 .symbolRenderingMode(.palette)
                 .foregroundStyle(.white, .black.opacity(0.6))
+                .frame(width: 28, height: 28)
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Quitar"))
@@ -565,10 +579,11 @@ public struct MessageAttachmentsView: View {
                                 } label: {
                                     Label(file.name, systemImage: "doc.text")
                                         .font(.footnote)
+                                        .foregroundStyle(.primary)
                                         .lineLimit(1)
                                         .padding(.horizontal, 10)
                                         .padding(.vertical, 6)
-                                        .background(.background.secondary, in: Capsule())
+                                        .background(ObsidianTheme.surfaceRaised, in: Capsule())
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -647,10 +662,10 @@ private struct AttachmentImageThumbnail: View {
                     .scaledToFill()
             } else {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(.quaternary)
+                    .fill(ObsidianTheme.surfaceRaised)
                     .overlay {
                         Image(systemName: "photo")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(ObsidianTheme.mutedText)
                     }
             }
         }

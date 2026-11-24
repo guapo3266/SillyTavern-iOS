@@ -64,6 +64,7 @@ public struct GroupsScreen: View {
                         }
                     }
                 }
+                .obsidianFormStyle()
             }
         }
         .navigationTitle("Grupos")
@@ -336,6 +337,7 @@ public struct GroupEditorSheet: View {
                     HelpLabel("Tarjetas", help: .groupJoinAffixes)
                 }
             }
+            .obsidianFormStyle()
             .navigationTitle(existingGroup == nil ? "Nuevo grupo" : "Editar grupo")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -558,19 +560,15 @@ public struct GroupMemberBar: View {
                     Button {
                         onAutoTurn()
                     } label: {
-                        VStack(spacing: 3) {
-                            Image(systemName: "sparkles")
-                                .font(.system(size: 15, weight: .semibold))
-                                .frame(width: 34, height: 34)
-                                .background(Color.secondary.opacity(0.15), in: Circle())
-                            Text("Siguiente")
-                                .font(.caption2)
-                                .lineLimit(1)
-                        }
-                        .frame(width: 56)
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 16, weight: .semibold))
+                            .frame(width: 40, height: 40)
+                            .background(Color.secondary.opacity(0.15), in: Circle())
+                            .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
                     .disabled(isGenerating || group.enabledMembers(from: app.characters).isEmpty)
+                    .accessibilityLabel(Text("Siguiente turno"))
                 }
             }
             .padding(.horizontal, 12)
@@ -610,6 +608,7 @@ private struct GroupMemberPickerSheet: View {
                 }
                 .buttonStyle(.plain)
             }
+            .obsidianFormStyle()
             .navigationTitle("Personajes")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchText, prompt: "Personajes")
@@ -638,54 +637,60 @@ private struct GroupMemberPickerSheet: View {
     }
 }
 
-private struct GroupAvatarCollage: View {
-    @Bindable var app: AppModel
+struct GroupAvatarCollage: View {
+    let app: AppModel
     let members: [TavernCharacter]
     let size: CGFloat
 
+    private var cornerRadius: CGFloat {
+        max(6, (size * 0.22).rounded())
+    }
+
     var body: some View {
         let preview = Array(members.prefix(4))
+        let radius = cornerRadius
         Group {
             if preview.isEmpty {
                 Image(systemName: "person.3.fill")
                     .font(.system(size: size * 0.4))
                     .foregroundStyle(.secondary)
                     .frame(width: size, height: size)
-                    .background(Color.secondary.opacity(0.15), in: RoundedRectangle(cornerRadius: 10))
+                    .background(Color.secondary.opacity(0.15), in: RoundedRectangle(cornerRadius: radius, style: .continuous))
             } else if preview.count == 1 {
                 let single = preview[0]
                 Avatar(
                     url: app.avatarURL(for: single),
                     size: size,
-                    cornerRadius: 10,
+                    cornerRadius: radius,
                     revision: app.avatarRevisions[single.avatar, default: 0]
                 )
             } else {
                 let cell = (size - 2) / 2
+                let innerRadius = max(2, (cell * 0.16).rounded())
                 VStack(spacing: 2) {
                     HStack(spacing: 2) {
-                        collageCell(at: 0, in: preview, size: cell)
-                        collageCell(at: 1, in: preview, size: cell)
+                        collageCell(at: 0, in: preview, size: cell, radius: innerRadius)
+                        collageCell(at: 1, in: preview, size: cell, radius: innerRadius)
                     }
                     HStack(spacing: 2) {
-                        collageCell(at: 2, in: preview, size: cell)
-                        collageCell(at: 3, in: preview, size: cell)
+                        collageCell(at: 2, in: preview, size: cell, radius: innerRadius)
+                        collageCell(at: 3, in: preview, size: cell, radius: innerRadius)
                     }
                 }
                 .frame(width: size, height: size)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
             }
         }
     }
 
     @ViewBuilder
-    private func collageCell(at index: Int, in preview: [TavernCharacter], size: CGFloat) -> some View {
+    private func collageCell(at index: Int, in preview: [TavernCharacter], size: CGFloat, radius: CGFloat) -> some View {
         if index < preview.count {
             let member = preview[index]
             Avatar(
                 url: app.avatarURL(for: member),
                 size: size,
-                cornerRadius: 3,
+                cornerRadius: radius,
                 revision: app.avatarRevisions[member.avatar, default: 0]
             )
         } else {
