@@ -87,11 +87,7 @@ public enum MessageStyle {
             failurePolicy: .returnPartiallyParsedIfPossible
         )
         var result = (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
-        let inlineCodeFont: Font = if let codeSize {
-            .system(size: codeSize, design: .monospaced)
-        } else {
-            .body.monospaced()
-        }
+        let inlineCodeFont: Font = codeSize.map { .system(size: $0, design: .monospaced) } ?? .body.monospaced()
 
         for run in result.runs {
             if let intent = run.inlinePresentationIntent, intent.contains(.emphasized), !intent.contains(.stronglyEmphasized) {
@@ -407,7 +403,7 @@ private struct CodeBlockView: View {
     @State private var resetTask: Task<Void, Never>?
 
     var body: some View {
-        let muted = ObsidianTheme.mutedText(for: colorScheme)
+        let muted = ObsidianTheme.resolvedMutedText(for: colorScheme)
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 if let language, !language.isEmpty {
@@ -444,7 +440,7 @@ private struct CodeBlockView: View {
             }
         }
         .padding(12)
-        .background(ObsidianTheme.surfaceMuted(for: colorScheme), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(ObsidianTheme.resolvedSurfaceMuted(for: colorScheme), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .onDisappear { resetTask?.cancel() }
     }
 }

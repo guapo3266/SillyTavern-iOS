@@ -96,22 +96,23 @@ extension DataStore {
         let tailWindow: UInt64 = 24_576
         if let handle = try? FileHandle(forReadingFrom: url) {
             defer { try? handle.close() }
-            if let fileSize = try? handle.seekToEnd(), fileSize > 0 {
-                let offset: UInt64 = fileSize > tailWindow ? fileSize - tailWindow : 0
-                if (try? handle.seek(toOffset: offset)) != nil,
-                   let maybeData = try? handle.readToEnd(),
-                   let tailData = maybeData,
-                   !tailData.isEmpty {
-                    let lines = ChatInfo.readlineLines(tailData)
-                    let startIndex = (offset > 0 && lines.count > 1) ? 1 : 0
-                    if let preview = parseLastPreviewLine(lines[startIndex...], chatID: chatID, fallbackDate: modified) {
-                        return preview
-                    }
-                    if offset == 0 {
-                        return nil
+            do {
+                let fileSize = try handle.seekToEnd()
+                if fileSize > 0 {
+                    let offset: UInt64 = fileSize > tailWindow ? fileSize - tailWindow : 0
+                    try handle.seek(toOffset: offset)
+                    if let tailData = try handle.readToEnd(), !tailData.isEmpty {
+                        let lines = ChatInfo.readlineLines(tailData)
+                        let startIndex = (offset > 0 && lines.count > 1) ? 1 : 0
+                        if let preview = parseLastPreviewLine(lines[startIndex...], chatID: chatID, fallbackDate: modified) {
+                            return preview
+                        }
+                        if offset == 0 {
+                            return nil
+                        }
                     }
                 }
-            }
+            } catch {}
         }
 
         // Fallback when the last single message exceeds the 24 KB tail window.

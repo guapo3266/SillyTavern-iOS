@@ -152,7 +152,7 @@ public enum ObsidianTheme {
 
     /// Scheme-explicit muted text (respects local `ReadingScheme` over photo backdrops
     /// even when the hosting `UIWindow` uses a different interface style).
-    public static func mutedText(for colorScheme: ColorScheme) -> Color {
+    public static func resolvedMutedText(for colorScheme: ColorScheme) -> Color {
         if colorScheme == .dark {
             return Color(red: 0.66, green: 0.66, blue: 0.72)
         }
@@ -193,14 +193,14 @@ public enum ObsidianTheme {
     }
 
     /// Recessed neutral surface resolved explicitly from SwiftUI's effective `colorScheme`.
-    public static func surfaceMuted(for colorScheme: ColorScheme) -> Color {
+    public static func resolvedSurfaceMuted(for colorScheme: ColorScheme) -> Color {
         colorScheme == .dark
             ? Color(red: 0.082, green: 0.082, blue: 0.102)
             : Color(red: 0.937, green: 0.937, blue: 0.953)
     }
 
     /// Lifted surface resolved explicitly from SwiftUI's effective `colorScheme`.
-    public static func surfaceRaised(for colorScheme: ColorScheme) -> Color {
+    public static func resolvedSurfaceRaised(for colorScheme: ColorScheme) -> Color {
         colorScheme == .dark
             ? Color(red: 0.145, green: 0.145, blue: 0.176)
             : Color(red: 0.914, green: 0.914, blue: 0.933)
@@ -247,7 +247,15 @@ public extension View {
     func obsidianFormStyle() -> some View {
         scrollContentBackground(.hidden)
             .background(ObsidianTheme.canvas.ignoresSafeArea())
-            .toggleStyle(SwitchToggleStyle(tint: ObsidianTheme.switchOnTint))
+            .toggleStyle(ObsidianSwitchToggleStyle())
+    }
+}
+
+private struct ObsidianSwitchToggleStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Toggle(configuration)
+            .toggleStyle(.switch)
+            .tint(ObsidianTheme.switchOnTint)
     }
 }
 
@@ -262,7 +270,9 @@ final class PortraitAmbientColorCache: @unchecked Sendable {
         return cache
     }()
 
-    static let fallbackColor = UIColor(red: 0.34, green: 0.36, blue: 0.46, alpha: 1)
+    static var fallbackColor: UIColor {
+        UIColor(red: 0.34, green: 0.36, blue: 0.46, alpha: 1)
+    }
 
     func cached(url: URL, revision: Int) -> UIColor? {
         cache.object(forKey: key(url, revision))
@@ -272,10 +282,9 @@ final class PortraitAmbientColorCache: @unchecked Sendable {
         if let existing = cached(url: url, revision: revision) {
             return existing
         }
-        let extracted = await Task.detached(priority: .utility) { () -> Handoff<UIColor> in
-            let color = Self.extractAmbientColor(from: url) ?? Self.fallbackColor
-            return Handoff(value: color)
-        }.value.value
+        let extracted = await Task.detached(priority: .utility) { () -> Handoff<UIColor?> in
+            Handoff(value: Self.extractAmbientColor(from: url))
+        }.value.value ?? Self.fallbackColor
         cache.setObject(extracted, forKey: key(url, revision))
         return extracted
     }
@@ -298,19 +307,24 @@ final class PortraitAmbientColorCache: @unchecked Sendable {
         let side = 16
         var pixels = [UInt8](repeating: 0, count: side * side * 4)
         let colorSpace = CGColorSpaceCreateDeviceRGB()
-        guard let context = CGContext(
-            data: &pixels,
-            width: side,
-            height: side,
-            bitsPerComponent: 8,
-            bytesPerRow: side * 4,
-            space: colorSpace,
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ) else {
-            return nil
+        let didDraw = pixels.withUnsafeMutableBytes { rawBuffer -> Bool in
+            guard let baseAddress = rawBuffer.baseAddress,
+                  let context = CGContext(
+                      data: baseAddress,
+                      width: side,
+                      height: side,
+                      bitsPerComponent: 8,
+                      bytesPerRow: side * 4,
+                      space: colorSpace,
+                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                  ) else {
+                return false
+            }
+            context.interpolationQuality = .low
+            context.draw(cgImage, in: CGRect(x: 0, y: 0, width: side, height: side))
+            return true
         }
-        context.interpolationQuality = .low
-        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: side, height: side))
+        guard didDraw else { return nil }
 
         var sumR: Double = 0
         var sumG: Double = 0

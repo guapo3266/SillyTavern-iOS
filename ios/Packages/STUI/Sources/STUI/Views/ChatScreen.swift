@@ -559,7 +559,7 @@ private struct ChatIntroHeader: View, Equatable {
                     if let subtitle, !subtitle.isEmpty {
                         Text(verbatim: subtitle)
                             .font(.caption)
-                            .foregroundStyle(ObsidianTheme.mutedText(for: colorScheme))
+                            .foregroundStyle(ObsidianTheme.resolvedMutedText(for: colorScheme))
                             .multilineTextAlignment(.center)
                             .lineLimit(1)
                     }
@@ -752,7 +752,7 @@ struct MessageRow: View, Equatable {
 
     @ViewBuilder
     private var characterMessageView: some View {
-        let muted = ObsidianTheme.mutedText(for: colorScheme)
+        let muted = ObsidianTheme.resolvedMutedText(for: colorScheme)
         switch theme.chatDisplay {
         case 1:
             // Burbujas: compact left-aligned bubble with side avatar.
@@ -865,7 +865,7 @@ struct MessageRow: View, Equatable {
     }
 
     private var lastReplyFooter: some View {
-        let muted = ObsidianTheme.mutedText(for: colorScheme)
+        let muted = ObsidianTheme.resolvedMutedText(for: colorScheme)
         return HStack(spacing: 4) {
             SwipeBar(model: model, message: message, index: index)
 
@@ -950,8 +950,8 @@ struct ReasoningBlock: View {
     }
 
     var body: some View {
-        let muted = ObsidianTheme.mutedText(for: colorScheme)
-        let fill = ObsidianTheme.surfaceMuted(for: colorScheme)
+        let muted = ObsidianTheme.resolvedMutedText(for: colorScheme)
+        let fill = ObsidianTheme.resolvedSurfaceMuted(for: colorScheme)
         if isThinking || !reasoning.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 Button {
@@ -1003,7 +1003,7 @@ struct SwipeBar: View {
     var body: some View {
         let count = message.swipes?.count ?? 1
         let current = (message.swipeID ?? 0) + 1
-        let muted = ObsidianTheme.mutedText(for: colorScheme)
+        let muted = ObsidianTheme.resolvedMutedText(for: colorScheme)
         if count > 1 {
             let canGoBack = current > 1
             let canGoForward = !(index == 0 && current >= count)
@@ -1042,7 +1042,7 @@ struct SwipeBar: View {
             .foregroundStyle(.primary)
             .buttonStyle(.plain)
             .padding(.horizontal, 2)
-            .background(ObsidianTheme.surfaceRaised(for: colorScheme), in: Capsule())
+            .background(ObsidianTheme.resolvedSurfaceRaised(for: colorScheme), in: Capsule())
         } else if index > 0 {
             Button {
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -1070,7 +1070,7 @@ struct Composer: View {
     @State private var showsFileImporter = false
 
     var body: some View {
-        let muted = ObsidianTheme.mutedText(for: colorScheme)
+        let muted = ObsidianTheme.resolvedMutedText(for: colorScheme)
         let sendBackground: Color = colorScheme == .dark
             ? Color(red: 0.949, green: 0.949, blue: 0.961)
             : Color(red: 0.094, green: 0.094, blue: 0.114)

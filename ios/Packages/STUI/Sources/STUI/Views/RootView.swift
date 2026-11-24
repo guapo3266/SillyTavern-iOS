@@ -211,10 +211,11 @@ public struct RootView: View {
             }
         }
         .onChange(of: app.reloadGeneration) { _, _ in
-            let activeRoute: ChatRoute? = if let active = current {
-                if let group = active.group { .group(group.id) } else { .character(active.character.avatar) }
+            let activeRoute: ChatRoute?
+            if let active = current {
+                activeRoute = active.group.map { .group($0.id) } ?? .character(active.character.avatar)
             } else {
-                nil
+                activeRoute = nil
             }
             let wasShowingChat = !homePath.isEmpty || !chatsPath.isEmpty
             let restoreTab: AppTab = !chatsPath.isEmpty ? .chats : .home
