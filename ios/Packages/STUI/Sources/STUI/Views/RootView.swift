@@ -53,6 +53,35 @@ public struct RootView: View {
     public init(app: AppModel) { _app = State(initialValue: app) }
 
     public var body: some View {
+        dialogsShell
+            .onChange(of: selectedTab) { _, tab in
+                syncActiveChat(for: tab)
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase != .active { Task { await app.flushSettings() } }
+            }
+            .onChange(of: app.characters) { _, characters in
+                handleCharactersChanged(characters)
+            }
+            .onChange(of: app.groups) { _, groups in
+                handleGroupsChanged(groups)
+            }
+            .onChange(of: app.reloadGeneration) { _, _ in
+                handleReloadGenerationChanged()
+            }
+            .onChange(of: app.settings["tags"]) { _, _ in
+                let valid = Set(app.tagLibrary.tags.map(\.id))
+                selectedTagIDs.formIntersection(valid)
+            }
+            .onChange(of: app.requestedCharacterAvatar) { _, avatar in
+                guard let avatar, app.characters.contains(where: { $0.avatar == avatar }) else { return }
+                selectedTab = .home
+                openCharacter(avatar, in: .home)
+                app.clearRequestedCharacterSelection()
+            }
+    }
+
+    private var tabShell: some View {
         TabView(selection: $selectedTab) {
             Tab("Inicio", systemImage: "square.grid.2x2", value: AppTab.home) {
                 NavigationStack(path: $homePath) {
@@ -84,177 +113,193 @@ public struct RootView: View {
                 .frame(width: 0, height: 0)
                 .accessibilityHidden(true)
         }
-        .onChange(of: selectedTab) { _, tab in
-            syncActiveChat(for: tab)
-        }
-        .sheet(item: $editor) { target in
-            CharacterEditorSheet(app: app, character: target.character) { saved in
-                if target.character == nil {
-                    openCharacter(saved.avatar, in: selectedTab == .chats ? .chats : .home)
+    }
+
+    private var sheetsShell: some View {
+        tabShell
+            .sheet(item: $editor) { target in
+                CharacterEditorSheet(app: app, character: target.character) { saved in
+                    if target.character == nil {
+                        openCharacter(saved.avatar, in: selectedTab == .chats ? .chats : .home)
+                    }
                 }
-            }
-            .preferredColorScheme(app.appColorScheme.preferredColorScheme)
-        }
-        .sheet(item: $groupEditor) { target in
-            GroupEditorSheet(app: app, group: target.group) { saved in
-                app.upsertGroupInMemory(saved)
-                if target.group == nil {
-                    openGroup(saved, in: selectedTab == .chats ? .chats : .home)
-                }
-            }
-            .preferredColorScheme(app.appColorScheme.preferredColorScheme)
-        }
-        .sheet(item: $tagTarget) { target in
-            NavigationStack {
-                TagManagerSheet(app: app, character: target.character)
-            }
-            .preferredColorScheme(app.appColorScheme.preferredColorScheme)
-        }
-        .sheet(isPresented: $showsSillyTavernImport) {
-            SillyTavernImportSheet(app: app)
                 .preferredColorScheme(app.appColorScheme.preferredColorScheme)
-        }
-        .fileImporter(isPresented: $showsImporter, allowedContentTypes: [.png, .json], allowsMultipleSelection: true) { result in
-            switch result {
-            case .success(let urls):
-                Task { await app.importCharacters(from: urls) }
-            case .failure(let error):
-                if (error as NSError).code != NSUserCancelledError { app.errorMessage = error.localizedDescription }
             }
-        }
-        .fileExporter(
-            isPresented: $showsExporter,
-            document: exportTarget?.document,
-            contentType: exportTarget?.contentType ?? .json,
-            defaultFilename: exportTarget?.filename ?? "character"
-        ) { result in
-            if case .failure(let error) = result, (error as NSError).code != NSUserCancelledError {
-                app.errorMessage = error.localizedDescription
+            .sheet(item: $groupEditor) { target in
+                GroupEditorSheet(app: app, group: target.group) { saved in
+                    app.upsertGroupInMemory(saved)
+                    if target.group == nil {
+                        openGroup(saved, in: selectedTab == .chats ? .chats : .home)
+                    }
+                }
+                .preferredColorScheme(app.appColorScheme.preferredColorScheme)
             }
-            exportTarget = nil
-        }
-        .confirmationDialog(
-            "¿Borrar «\(deletingCharacter?.name ?? "")»?",
-            isPresented: Binding(get: { deletingCharacter != nil }, set: { if !$0 { deletingCharacter = nil } }),
-            titleVisibility: .visible
-        ) {
-            Button("Borrar personaje y chats", role: .destructive) {
-                deleteTargetCharacter(deleteChats: true)
+            .sheet(item: $tagTarget) { target in
+                NavigationStack {
+                    TagManagerSheet(app: app, character: target.character)
+                }
+                .preferredColorScheme(app.appColorScheme.preferredColorScheme)
             }
-            Button("Mantener chats", role: .destructive) {
-                deleteTargetCharacter(deleteChats: false)
+            .sheet(isPresented: $showsSillyTavernImport) {
+                SillyTavernImportSheet(app: app)
+                    .preferredColorScheme(app.appColorScheme.preferredColorScheme)
             }
-            Button("Cancelar", role: .cancel) { deletingCharacter = nil }
-        }
-        .confirmationDialog(
-            "¿Borrar «\(deletingGroup?.name ?? "")»?",
-            isPresented: Binding(get: { deletingGroup != nil }, set: { if !$0 { deletingGroup = nil } }),
-            titleVisibility: .visible
-        ) {
-            Button("Borrar grupo y chats", role: .destructive) {
-                deleteTargetGroup(deleteChats: true)
-            }
-            Button("Borrar solo grupo", role: .destructive) {
-                deleteTargetGroup(deleteChats: false)
-            }
-            Button("Cancelar", role: .cancel) { deletingGroup = nil }
-        }
-        .onChange(of: scenePhase) { _, phase in
-            if phase != .active { Task { await app.flushSettings() } }
-        }
-        .onChange(of: app.characters) { _, characters in
-            let byAvatar = Dictionary(characters.map { ($0.avatar, $0) }, uniquingKeysWith: { first, _ in first })
-            for (avatar, model) in chats {
-                if let updated = byAvatar[avatar] {
-                    model.updateCharacter(updated)
-                } else {
-                    model.stop()
-                    chats.removeValue(forKey: avatar)
+            .fileImporter(isPresented: $showsImporter, allowedContentTypes: [.png, .json], allowsMultipleSelection: true) { result in
+                switch result {
+                case .success(let urls):
+                    Task { await app.importCharacters(from: urls) }
+                case .failure(let error):
+                    if (error as NSError).code != NSUserCancelledError { app.errorMessage = error.localizedDescription }
                 }
             }
-            for model in groupChats.values {
-                model.invalidateDisplayCache()
-            }
-            homePath.removeAll { route in
-                if case .character(let avatar) = route { return byAvatar[avatar] == nil }
-                return false
-            }
-            chatsPath.removeAll { route in
-                if case .character(let avatar) = route { return byAvatar[avatar] == nil }
-                return false
-            }
-            if let active = current, !active.isGroup, byAvatar[active.character.avatar] == nil {
-                current = nil
-            }
-        }
-        .onChange(of: app.groups) { _, groups in
-            // Group ids come from the files' contents, which a copied file can repeat.
-            let byID = Dictionary(groups.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-            for (id, model) in groupChats {
-                if let updated = byID[id] {
-                    model.updateGroup(updated)
-                } else {
-                    model.stop()
-                    groupChats.removeValue(forKey: id)
+            .fileExporter(
+                isPresented: $showsExporter,
+                document: exportTarget?.document,
+                contentType: exportTarget?.contentType ?? .json,
+                defaultFilename: exportTarget?.filename ?? "character"
+            ) { result in
+                if case .failure(let error) = result, (error as NSError).code != NSUserCancelledError {
+                    app.errorMessage = error.localizedDescription
                 }
+                exportTarget = nil
             }
-            homePath.removeAll { route in
-                if case .group(let id) = route { return byID[id] == nil }
-                return false
+    }
+
+    private var dialogsShell: some View {
+        sheetsShell
+            .confirmationDialog(
+                "¿Borrar «\(deletingCharacter?.name ?? "")»?",
+                isPresented: isDeletingCharacter,
+                titleVisibility: .visible
+            ) {
+                Button("Borrar personaje y chats", role: .destructive) {
+                    deleteTargetCharacter(deleteChats: true)
+                }
+                Button("Mantener chats", role: .destructive) {
+                    deleteTargetCharacter(deleteChats: false)
+                }
+                Button("Cancelar", role: .cancel) { deletingCharacter = nil }
             }
-            chatsPath.removeAll { route in
-                if case .group(let id) = route { return byID[id] == nil }
-                return false
+            .confirmationDialog(
+                "¿Borrar «\(deletingGroup?.name ?? "")»?",
+                isPresented: isDeletingGroup,
+                titleVisibility: .visible
+            ) {
+                Button("Borrar grupo y chats", role: .destructive) {
+                    deleteTargetGroup(deleteChats: true)
+                }
+                Button("Borrar solo grupo", role: .destructive) {
+                    deleteTargetGroup(deleteChats: false)
+                }
+                Button("Cancelar", role: .cancel) { deletingGroup = nil }
             }
-            if let activeGroupID = current?.group?.id, byID[activeGroupID] == nil {
-                current = nil
+            .alert(Text("Error"), isPresented: isShowingError) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(app.errorMessage ?? "")
             }
-        }
-        .onChange(of: app.reloadGeneration) { _, _ in
-            let activeRoute: ChatRoute?
-            if let active = current {
-                activeRoute = active.group.map { .group($0.id) } ?? .character(active.character.avatar)
+    }
+
+    private var isDeletingCharacter: Binding<Bool> {
+        Binding(
+            get: { deletingCharacter != nil },
+            set: { presented in if !presented { deletingCharacter = nil } }
+        )
+    }
+
+    private var isDeletingGroup: Binding<Bool> {
+        Binding(
+            get: { deletingGroup != nil },
+            set: { presented in if !presented { deletingGroup = nil } }
+        )
+    }
+
+    private var isShowingError: Binding<Bool> {
+        Binding(
+            get: { app.errorMessage != nil },
+            set: { presented in if !presented { app.errorMessage = nil } }
+        )
+    }
+
+    private func handleCharactersChanged(_ characters: [TavernCharacter]) {
+        let byAvatar = Dictionary(characters.map { ($0.avatar, $0) }, uniquingKeysWith: { first, _ in first })
+        for (avatar, model) in chats {
+            if let updated = byAvatar[avatar] {
+                model.updateCharacter(updated)
             } else {
-                activeRoute = nil
-            }
-            let wasShowingChat = !homePath.isEmpty || !chatsPath.isEmpty
-            let restoreTab: AppTab = !chatsPath.isEmpty ? .chats : .home
-            // These copies predate the reload and no longer save: stop what
-            // they are still generating instead of paying for it.
-            for model in Array(chats.values) + Array(groupChats.values) where model.isGenerating {
                 model.stop()
+                chats.removeValue(forKey: avatar)
             }
-            chats.removeAll()
-            groupChats.removeAll()
+        }
+        for model in groupChats.values {
+            model.invalidateDisplayCache()
+        }
+        homePath.removeAll { route in
+            if case .character(let avatar) = route { return byAvatar[avatar] == nil }
+            return false
+        }
+        chatsPath.removeAll { route in
+            if case .character(let avatar) = route { return byAvatar[avatar] == nil }
+            return false
+        }
+        if let active = current, !active.isGroup, byAvatar[active.character.avatar] == nil {
             current = nil
-            homePath.removeAll()
-            chatsPath.removeAll()
-            guard wasShowingChat, let activeRoute else { return }
-            switch activeRoute {
-            case .character(let avatar):
-                if app.characters.contains(where: { $0.avatar == avatar }) {
-                    openCharacter(avatar, in: restoreTab)
-                }
-            case .group(let id):
-                if let group = app.groups.first(where: { $0.id == id }) {
-                    openGroup(group, in: restoreTab)
-                }
+        }
+    }
+
+    private func handleGroupsChanged(_ groups: [TavernGroup]) {
+        // Group ids come from the files' contents, which a copied file can repeat.
+        let byID = Dictionary(groups.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        for (id, model) in groupChats {
+            if let updated = byID[id] {
+                model.updateGroup(updated)
+            } else {
+                model.stop()
+                groupChats.removeValue(forKey: id)
             }
         }
-        .onChange(of: app.settings["tags"]) { _, _ in
-            let valid = Set(app.tagLibrary.tags.map(\.id))
-            selectedTagIDs.formIntersection(valid)
+        homePath.removeAll { route in
+            if case .group(let id) = route { return byID[id] == nil }
+            return false
         }
-        .onChange(of: app.requestedCharacterAvatar) { _, avatar in
-            guard let avatar, app.characters.contains(where: { $0.avatar == avatar }) else { return }
-            selectedTab = .home
-            openCharacter(avatar, in: .home)
-            app.clearRequestedCharacterSelection()
+        chatsPath.removeAll { route in
+            if case .group(let id) = route { return byID[id] == nil }
+            return false
         }
-        .alert(Text("Error"), isPresented: Binding(get: { app.errorMessage != nil }, set: { if !$0 { app.errorMessage = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(app.errorMessage ?? "")
+        if let activeGroupID = current?.group?.id, byID[activeGroupID] == nil {
+            current = nil
+        }
+    }
+
+    private func handleReloadGenerationChanged() {
+        let activeRoute: ChatRoute?
+        if let active = current {
+            activeRoute = active.group.map { .group($0.id) } ?? .character(active.character.avatar)
+        } else {
+            activeRoute = nil
+        }
+        let wasShowingChat = !homePath.isEmpty || !chatsPath.isEmpty
+        let restoreTab: AppTab = !chatsPath.isEmpty ? .chats : .home
+        // These copies predate the reload and no longer save: stop what
+        // they are still generating instead of paying for it.
+        for model in Array(chats.values) + Array(groupChats.values) where model.isGenerating {
+            model.stop()
+        }
+        chats.removeAll()
+        groupChats.removeAll()
+        current = nil
+        homePath.removeAll()
+        chatsPath.removeAll()
+        guard wasShowingChat, let activeRoute else { return }
+        switch activeRoute {
+        case .character(let avatar):
+            if app.characters.contains(where: { $0.avatar == avatar }) {
+                openCharacter(avatar, in: restoreTab)
+            }
+        case .group(let id):
+            if let group = app.groups.first(where: { $0.id == id }) {
+                openGroup(group, in: restoreTab)
+            }
         }
     }
 
