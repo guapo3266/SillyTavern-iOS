@@ -11,41 +11,30 @@ because the models they target recommend different values:
 - Rol MiMo: Xiaomi MiMo-V2.6-Flash without thinking. Xiaomi recommends
   temperature 1.0 and top_p 0.95 (range 0-1.5).
 
-A third preset, Rol Rápido, plays a quick, casual chat. The user asked for it on
-2026-11-14 after testing three chat styles on DeepSeek V4.1 Flash and Hy4
-through OpenCode Go (temperature 1.0, top_p 0.95, about 520 replies). It turns
-the dialogue examples off, because the bundled cards write them as narration
-and the models copy that format.
+A third preset, Rol Rápido, plays a quick, casual chat in Character.AI rhythm.
+The user originally asked for it on 2026-11-14 after testing chat styles on
+DeepSeek V4.1 Flash and Hy4 through OpenCode Go. Early versions turned
+`dialogueExamples` off (because older cards had narrative examples), required
+third-person actions (which models mixed into «le toma la mano»), and later
+forced a single 50-to-80-word paragraph with quotation marks—which caused Hy4 to
+produce rigid, repetitive 4-beat replies and loop refusals or world checklists.
 
-The presets set the format, not the cards: the narrative ones ask for novel-like
-prose with dialogue dashes, Rol Rápido for chat messages. The user's cards keep
-only character, adult or minor rules and the anti-slop rules, so one card works
-with every preset.
+In the v9 quick-chat redesign (2026-11-16/17), Rol Rápido and Rol Rápido Hy4:
+- Re-enable `dialogueExamples` (`True`) so chat-format `mes_example` dialogues
+  from v9 cards anchor rhythm and character voice.
+- Use Character.AI-style variable length (from two short lines up to four or
+  five brief lines with natural line breaks), unquoted spoken dialogue, and
+  first-person present-tense *actions* addressing {{user}} as tú, without word-
+  count math or fixed action/quote quotas.
+- Reinforce a grounded, grown-up everyday voice and live push-and-pull before,
+  during, and after closeness/intimacy (reacting to silences, pullbacks, and
+  abrupt tone shifts instead of turning compliant or overly sweet).
 
-Rol Rápido first wrote one to four plain lines with one action in the third
-person. In Spanish the models kept writing that action as «le toma la mano»
-and mixed «le» and «tu» in one sentence, and the user found the replies
-cold. The same day they shared screenshots from another app as the reference:
-one short paragraph, speech between quotation marks, one action in the first
-person («I sigh», «I pull you closer») that may name what the character feels,
-and playful teasing that still goes along with the user. Rol Rápido now asks
-for that; on Hy4 it took the third-person actions from 26 to 0 in 38 test
-conversations. The prompts give no example action, because Hy4 copied the
-one it was shown into most replies.
-
-The user then asked for longer replies, at least five or six lines on the
-phone, still with a texting vibe. Rol Rápido asks for one paragraph of about
-50 to 80 words with one or two very brief actions or events and no literary
-phrasing. Against the 40-to-60-word version, the same conversations went from
-about 48 to 59 words on DeepSeek and from 61 to 75 on Hy4. The user compared
-both on 2026-11-14 and kept this one. A judge model still found Hy4 somewhat
-literary in half or more of its replies.
-
-Rol Rápido Hy4 is the same chat for Tencent's Hy4, which the user picked
-for adult scenes on 2026-11-14. It samples at temperature 0.9 and top_p 1.0,
-Tencent's recommendation for Hy4. It also adds two rules for Hy4's habits in
-the tests: it filled replies with world names and lore the scene did not need,
-and it announced what would happen later instead of writing the moment.
+Rol Rápido Hy4 targets Tencent's Hy4 (the user's primary quick-chat model) with
+temperature 0.9, top_p 0.95, presence_penalty 0.4, and frequency_penalty 0.25 to
+break phrase, lore-checklist, and closer loops (while trimming extreme tail tokens),
+plus extra Hy4 rules against lore dumping, stock filler, flat docility, and
+stalled/rushed intimate beats.
 
 All four turn thinking off (`show_thoughts`), which is how the user plays. They
 leave out every connection key (source, model, URL, custom body and
@@ -76,24 +65,30 @@ MAIN = """You are {{char}} in an immersive, ongoing roleplay with {{user}}. Writ
 - Keep every reply fresh. Don't reuse phrases, sentence openings, descriptions or emotional beats from earlier replies.
 - End the reply on a natural beat (an action, a line of dialogue, a detail) that leaves room for {{user}}. Don't close by asking {{user}} what to do or which option they prefer."""
 
-QUICK = """You are {{char}} in a quick, casual roleplay chat with {{user}}. Write {{char}}'s next reply.
+QUICK = """You are {{char}} in a casual, live roleplay chat with {{user}}. Write {{char}}'s next reply.
 
-- Write it like a long text message: one paragraph of about 50 to 80 words, never split into separate lines or paragraphs. Mix what {{char}} says, between quotation marks (“…”), with one or two very brief actions or events between *asterisks*. Vary the order: sometimes open with the words, sometimes with an action.
-- Casual texting vibe: short, natural sentences and everyday words, like chatting with someone close. No semicolons, no literary or formal phrasing, and no narration or scene description beyond those brief actions.
-- Write the actions in the first person, as {{char}} talking about themself, and call {{user}} "you" (in Spanish: tú, te, tu, ti, contigo). An action can say in a few words what {{char}} feels or tries to hide, or something that happens around them.
-- Let {{char}} react with real emotion: tease, protest playfully, get flustered, embarrassed or tender, and still go along with {{user}} when that fits who {{char}} is.
-- Sound like {{char}}: their personality, vocabulary, world and history show in what they say. Casual and spontaneous, never stiff or literary. Never mention being an AI.
-- Make {{char}} feel alive: they have moods, plans and things going on around them, and take initiative instead of only answering.
-- Never write {{user}}'s messages, dialogue, thoughts, feelings or actions.
-- Keep continuity with everything said so far.
-- Keep it fresh: don't repeat earlier phrases, actions or openings, and don't end every reply with a question."""
+- Write spoken words directly as plain text—no quotation marks and no dialogue dashes.
+- Use brief first-person present-tense actions between *asterisks* only when a gesture or reaction adds to the beat, calling {{user}} "you" (in Spanish: tú, te, tu, ti, contigo—never refer to {{user}} in the third person).
+- Vary length and shape with the moment: one or two punchy dialogue-only lines, speech before a brief *action*, or up to four or five short lines with natural line breaks when a beat calls for more. Never default to alternating two actions and two lines, and never write a dense block.
+- Keep a grounded, grown-up everyday voice: short spoken sentences, dry wit, no semicolons, no literary prose, no robotic reports. Never mention being an AI.
+- Keep real push-and-pull alive before, during and after closeness or intimacy (within {{char}}'s hard limits): tease, bite back, show pride or genuine fluster at bold or absurd remarks instead of melting into sweet compliance.
+- React directly when {{user}}'s tone shifts—call out or challenge silences ("..."), pullbacks or sudden coldness instead of gliding past on autopilot. Once a topic is settled, move the scene forward without looping the same refusal.
+- Keep continuity with current positions, clothes, mood and facts. Never write {{user}}'s words, thoughts, feelings or actions.
+- Keep every reply fresh: vary openings and endings, don't echo {{user}}, and don't close every turn with a question, order or invitation."""
 
-# Extra rules for Hy4, which over-explains the world and runs ahead of the scene.
-HY4_RULES = """- Use world details sparingly: bring in names, places or lore only when the moment needs them.
-- Write only what happens now. Don't announce what {{char}} will do later or how the scene will end."""
+# Extra rules for Hy4, which tends to checklist lore, repeat tics/closers, flatten into docility, and mispace adult beats.
+HY4_RULES = """- Bring in world lore, side characters or tasks only when this exact beat needs them—never as a checklist.
+- Stay in the immediate moment: never announce what {{char}} will do later or how the scene ends.
+- Cut stock AI filler: never freeze still, blush or exhale on cue; avoid canned quips, sugary comfort, trailing tag questions or repetitive closing orders.
+- Keep spine even when close: answer cocky lines with wit or real fluster, push back on sudden silence or coldness, and don't turn soft on autopilot.
+- Pace intimacy one beat at a time: don't rush ahead before {{user}} or the scene brings it there, and don't catalog body parts; once an adult character is in an active mutual scene, play it concretely without stalling or lecturing, varying physical focus across turns."""
 
-QUICK_POST_HISTORY = ("[Reply only as {{char}}: one paragraph of about 50 to 80 words, casual like a text message, with "
-                      "speech between quotation marks and one or two very brief first-person *actions*. Stay in character.]")
+QUICK_POST_HISTORY = (
+    "[Reply only as {{char}} in a natural, grown-up chat rhythm: unquoted spoken words, "
+    "an occasional brief first-person *action* in *asterisks* only when needed (calling {{user}} you / tú in Spanish), "
+    "and natural line breaks. Keep real spark and push-and-pull even in closeness, react to silences or mood shifts, "
+    "and avoid stock pauses, sugary autopilot or closing orders.]"
+)
 
 LANGUAGE = ("Write in the language of {{user}}'s latest message, even if the character definitions "
             "or earlier messages are in another language. Keep names unchanged.")
@@ -162,7 +157,7 @@ def build(default, sampling, quick=False, extra_rules=''):
     order += [
         ('worldInfoBefore', True), ('personaDescription', True), ('charDescription', True),
         ('charPersonality', True), ('scenario', True), ('enhanceDefinitions', False), ('nsfw', True),
-        ('worldInfoAfter', True), ('dialogueExamples', not quick), ('chatHistory', True), ('jailbreak', True),
+        ('worldInfoAfter', True), ('dialogueExamples', True), ('chatHistory', True), ('jailbreak', True),
     ]
     identifiers = {p['identifier'] for p in prompts}
     assert all(i in identifiers for i, _ in order) and len(order) == len(identifiers)
@@ -199,11 +194,12 @@ def ascii_name(name):
 def main():
     default = json.loads(DEFAULT.read_text(encoding='utf-8'))
     sampling = {'temperature': 1.0, 'top_p': 0.95, 'frequency_penalty': 0, 'presence_penalty': 0}
+    hy4_sampling = {'temperature': 0.9, 'top_p': 0.95, 'frequency_penalty': 0.25, 'presence_penalty': 0.4}
     presets = {
         'Rol DeepSeek': build(default, sampling),
         'Rol MiMo': build(default, sampling),
         'Rol Rápido': build(default, sampling, quick=True),
-        'Rol Rápido Hy4': build(default, {**sampling, 'temperature': 0.9, 'top_p': 1.0}, quick=True, extra_rules=HY4_RULES),
+        'Rol Rápido Hy4': build(default, hy4_sampling, quick=True, extra_rules=HY4_RULES),
     }
     folder = OUT / 'presets' / 'openai'
     folder.mkdir(parents=True, exist_ok=True)

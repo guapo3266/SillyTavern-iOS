@@ -169,6 +169,9 @@ struct GenerationTests {
         let mimo = body(["show_thoughts": false], model: "mimo-v2.6-flash")
         #expect(mimo["thinking"] == ["type": "disabled"])
         #expect(mimo["reasoning_effort"] == "none")
+        let flashFree = body(["show_thoughts": false], model: "hy4-flash-free")
+        #expect(flashFree["thinking"] == ["type": "disabled"])
+        #expect(flashFree["reasoning_effort"] == "none", "it ignores thinking and burns its budget reasoning")
         #expect(body(["show_thoughts": true], model: "hy4")["thinking"] == nil, "the model's own default")
         // The custom body still wins.
         let custom = body(["show_thoughts": false, "custom_include_body": "thinking:\n  type: enabled"], model: "hy4")

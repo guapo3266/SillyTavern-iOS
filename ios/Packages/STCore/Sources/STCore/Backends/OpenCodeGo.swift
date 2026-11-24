@@ -27,10 +27,13 @@ public enum OpenCodeGo {
     /// 2026-11-12: DeepSeek V4.1 Flash, Hy4, LongCat, GLM and MiniMax read
     /// `thinking: {type: disabled}`; MiMo ignores it and reads
     /// `reasoning_effort: "none"`, which makes MiniMax leak its thinking into
-    /// the reply, so that one goes to MiMo only.
+    /// the reply, so that one goes to MiMo only. Probed on 2026-11-17:
+    /// `hy4-flash-free` also ignores `thinking` (it spends up to 2048 tokens
+    /// reasoning and returns empty text) and honors `reasoning_effort: "none"`.
     public static func thinkingOff(model: String) -> JSONObject {
         var fields: JSONObject = ["thinking": ["type": "disabled"]]
-        if model.lowercased().hasPrefix("mimo") {
+        let name = model.lowercased()
+        if name.hasPrefix("mimo") || name == "hy4-flash-free" {
             fields["reasoning_effort"] = "none"
         }
         return fields

@@ -58,13 +58,24 @@ struct DataStoreTests {
         // Choosing it never changes the connection.
         #expect(oai["chat_completion_source"]?.stringValue == "openai")
 
-        // The quick-chat preset leaves out the cards' narrative examples.
+        // The quick-chat presets keep dialogueExamples enabled for chat-format cards.
         try PresetLibrary.selectPreset(named: "Rol Rápido", in: store)
         let quick = try #require(try store.loadSettings()?["oai_settings"]?.objectValue)
         #expect(quick["preset_settings_openai"]?.stringValue == "Rol Rápido")
         let order = quick["prompt_order"]?[0]?["order"]?.arrayValue ?? []
-        #expect(order.contains { $0["identifier"]?.stringValue == "dialogueExamples" && $0["enabled"] == .bool(false) })
+        #expect(order.contains { $0["identifier"]?.stringValue == "dialogueExamples" && $0["enabled"] == .bool(true) })
         #expect(quick["chat_completion_source"]?.stringValue == "openai")
+
+        try PresetLibrary.selectPreset(named: "Rol Rápido Hy4", in: store)
+        let hy4 = try #require(try store.loadSettings()?["oai_settings"]?.objectValue)
+        #expect(hy4["preset_settings_openai"]?.stringValue == "Rol Rápido Hy4")
+        let hy4Order = hy4["prompt_order"]?[0]?["order"]?.arrayValue ?? []
+        #expect(hy4Order.contains { $0["identifier"]?.stringValue == "dialogueExamples" && $0["enabled"] == .bool(true) })
+        #expect(hy4["temp_openai"] == .number(0.9))
+        #expect(hy4["top_p_openai"] == .number(0.95))
+        #expect(hy4["pres_pen_openai"] == .number(0.4))
+        #expect(hy4["freq_pen_openai"] == .number(0.25))
+        #expect(hy4["chat_completion_source"]?.stringValue == "openai")
     }
 
     @Test func charactersAndChatsLifecycle() throws {
