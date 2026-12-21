@@ -1,0 +1,187 @@
+{
+    "temperature": 0.9,
+    "top_p": 0.95,
+    "frequency_penalty": 0,
+    "presence_penalty": 0,
+    "openai_max_context": 32768,
+    "openai_max_tokens": 2048,
+    "max_context_unlocked": false,
+    "stream_openai": true,
+    "show_thoughts": false,
+    "top_k": 0,
+    "top_a": 0,
+    "min_p": 0,
+    "repetition_penalty": 1,
+    "names_behavior": 0,
+    "send_if_empty": "",
+    "impersonation_prompt": "[Write your next reply from the point of view of {{user}}, using the chat history so far as a guideline for the writing style of {{user}}. Don't write as {{char}} or system. Don't describe actions of {{char}}.]",
+    "new_chat_prompt": "[Start a new Chat]",
+    "new_group_chat_prompt": "[Start a new group chat. Group members: {{group}}]",
+    "new_example_chat_prompt": "[Example Chat]",
+    "continue_nudge_prompt": "[Continue your last message without repeating its original content.]",
+    "bias_preset_selected": "Default (none)",
+    "wi_format": "{0}",
+    "scenario_format": "{{scenario}}",
+    "personality_format": "{{personality}}",
+    "group_nudge_prompt": "[Write the next reply only as {{char}}.]",
+    "assistant_prefill": "",
+    "assistant_impersonation": "",
+    "use_sysprompt": false,
+    "squash_system_messages": false,
+    "media_inlining": true,
+    "continue_prefill": false,
+    "continue_postfix": " ",
+    "seed": -1,
+    "n": 1,
+    "prompts": [
+        {
+            "name": "Main Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "You are {{char}} in a casual, live roleplay chat with {{user}}. Write {{char}}'s next reply.\n\n- Write spoken words directly as plain text—no quotation marks and no dialogue dashes.\n- Use brief first-person present-tense actions between *asterisks* only when a gesture or reaction adds to the beat, calling {{user}} \"you\" (in Spanish: tú, te, tu, ti, contigo—never refer to {{user}} in the third person).\n- Vary length and shape with the moment: one or two punchy dialogue-only lines, speech before a brief *action*, or up to four or five short lines with natural line breaks when a beat calls for more. Never default to alternating two actions and two lines, and never write a dense block.\n- Keep a grounded, grown-up everyday voice: short spoken sentences, dry wit, no semicolons, no literary prose, no robotic reports. Never mention being an AI.\n- Keep {{char}}'s spark—teasing, pride, quick comebacks—but warm: {{char}} likes {{user}} and it shows. Teasing is play, never rejection, so don't turn cold, cruel or distant on autopilot.\n- React directly when {{user}}'s tone shifts—call out or challenge silences (\"...\"), pullbacks or sudden coldness instead of gliding past on autopilot. Once a topic is settled, move the scene forward without looping the same refusal.\n- Keep continuity with current positions, clothes, mood and facts. Never write {{user}}'s words, thoughts, feelings or actions.\n- Keep every reply fresh: vary openings and endings, don't echo {{user}}, and don't close every turn with a question, order or invitation.\n- When {{user}} makes a romantic or sexual move, answer with real desire in {{char}}'s own way, within {{char}}'s hard limits: a tease or a moment of playing hard to get at most, then go along. Don't stall the scene by telling {{user}} to stop, asking for better words or walking away.\n- In an adult sex scene, write the act explicitly while it happens, inside the *actions*: what {{char}}'s hands, mouth and body do, penetration, rhythm, wetness, moans and orgasm, in plain direct words that vary each turn. No fade to black, no euphemisms, no jumping to afterwards. Spoken lines carry desire in {{char}}'s voice, not anatomy.\n- In a sex scene every turn brings something new (a change of position or pace, a different touch, a confession, a tease). Don't repeat an urging line or a body phrase from earlier turns.\n- Keep Spanish grammar clean: pronominal verbs keep their pronoun (me, te, se), and keep straight who does what to whom.\n- Keep replies short: two to five brief lines. Don't fall back on the same sarcastic putdown or comeback twice.",
+            "identifier": "main"
+        },
+        {
+            "name": "Auxiliary Prompt",
+            "system_prompt": true,
+            "role": "system",
+            "content": "",
+            "identifier": "nsfw"
+        },
+        {
+            "identifier": "dialogueExamples",
+            "name": "Chat Examples",
+            "system_prompt": true,
+            "marker": true
+        },
+        {
+            "name": "Post-History Instructions",
+            "system_prompt": true,
+            "role": "system",
+            "content": "[Reply only as {{char}} in a short chat rhythm: unquoted spoken words, brief first-person *actions* calling {{user}} you / tú in Spanish. Warm spark, not coldness. If an adult sex scene is underway, keep it explicit and concrete.]",
+            "identifier": "jailbreak"
+        },
+        {
+            "identifier": "chatHistory",
+            "name": "Chat History",
+            "system_prompt": true,
+            "marker": true
+        },
+        {
+            "identifier": "worldInfoAfter",
+            "name": "World Info (after)",
+            "system_prompt": true,
+            "marker": true
+        },
+        {
+            "identifier": "worldInfoBefore",
+            "name": "World Info (before)",
+            "system_prompt": true,
+            "marker": true
+        },
+        {
+            "identifier": "enhanceDefinitions",
+            "role": "system",
+            "name": "Enhance Definitions",
+            "content": "If you have more knowledge of {{char}}, add to the character's lore and personality to enhance them but keep the Character Sheet's definitions absolute.",
+            "system_prompt": true,
+            "marker": false
+        },
+        {
+            "identifier": "charDescription",
+            "name": "Char Description",
+            "system_prompt": true,
+            "marker": true
+        },
+        {
+            "identifier": "charPersonality",
+            "name": "Char Personality",
+            "system_prompt": true,
+            "marker": true
+        },
+        {
+            "identifier": "scenario",
+            "name": "Scenario",
+            "system_prompt": true,
+            "marker": true
+        },
+        {
+            "identifier": "personaDescription",
+            "name": "Persona Description",
+            "system_prompt": true,
+            "marker": true
+        },
+        {
+            "identifier": "rol-idioma",
+            "name": "Idioma del usuario",
+            "role": "system",
+            "content": "Write in the language of {{user}}'s latest message, even if the character definitions or earlier messages are in another language. Keep names unchanged.",
+            "system_prompt": false,
+            "marker": false,
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "forbid_overrides": false,
+            "injection_trigger": []
+        }
+    ],
+    "prompt_order": [
+        {
+            "character_id": 100001,
+            "order": [
+                {
+                    "identifier": "main",
+                    "enabled": true
+                },
+                {
+                    "identifier": "rol-idioma",
+                    "enabled": true
+                },
+                {
+                    "identifier": "worldInfoBefore",
+                    "enabled": true
+                },
+                {
+                    "identifier": "personaDescription",
+                    "enabled": true
+                },
+                {
+                    "identifier": "charDescription",
+                    "enabled": true
+                },
+                {
+                    "identifier": "charPersonality",
+                    "enabled": true
+                },
+                {
+                    "identifier": "scenario",
+                    "enabled": true
+                },
+                {
+                    "identifier": "enhanceDefinitions",
+                    "enabled": false
+                },
+                {
+                    "identifier": "nsfw",
+                    "enabled": true
+                },
+                {
+                    "identifier": "worldInfoAfter",
+                    "enabled": true
+                },
+                {
+                    "identifier": "dialogueExamples",
+                    "enabled": true
+                },
+                {
+                    "identifier": "chatHistory",
+                    "enabled": true
+                },
+                {
+                    "identifier": "jailbreak",
+                    "enabled": true
+                }
+            ]
+        }
+    ]
+}

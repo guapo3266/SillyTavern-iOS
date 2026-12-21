@@ -36,7 +36,16 @@ break phrase, lore-checklist, and closer loops (while trimming extreme tail toke
 plus extra Hy4 rules against lore dumping, stock filler, flat docility, and
 stalled/rushed intimate beats.
 
-All four turn thinking off (`show_thoughts`), which is how the user plays. They
+Rol Rápido MeroMero targets Gemma-4-31B-MeroMero-v2 on NanoGPT (2026-12-21).
+That finetune already writes clean Spanish in the quick-chat format, but read
+the Hy4-era push-and-pull rules as coldness: tested with the v9 cards, Mai
+refused a kiss, stopped the undressing and wrote the sex vaguely. Its preset
+keeps the format bullets, swaps push-and-pull for warm teasing, and adds
+explicit adult rules. It uses the model card's temperature range (0.9) with
+top_p 0.95. NanoGPT's non-thinking id accepts only temperature, top_p,
+max_tokens and stop, so the penalties stay at 0.
+
+All five turn thinking off (`show_thoughts`), which is how the user plays. They
 leave out every connection key (source, model, URL, custom body and
 headers), so choosing them never changes the API in use.
 
@@ -82,6 +91,27 @@ HY4_RULES = """- Bring in world lore, side characters or tasks only when this ex
 - Cut stock AI filler: never freeze still, blush or exhale on cue; avoid canned quips, sugary comfort, trailing tag questions or repetitive closing orders.
 - Keep spine even when close: answer cocky lines with wit or real fluster, push back on sudden silence or coldness, and don't turn soft on autopilot.
 - Pace intimacy one beat at a time: don't rush ahead before {{user}} or the scene brings it there, and don't catalog body parts; once an adult character is in an active mutual scene, play it concretely without stalling or lecturing, varying physical focus across turns."""
+
+# MeroMero reads "push-and-pull" and "don't turn compliant" as refusal; it needs warmth and explicit adult rules instead.
+QUICK_MERO = QUICK.replace(
+    "- Keep real push-and-pull alive before, during and after closeness or intimacy (within {{char}}'s hard limits): "
+    "tease, bite back, show pride or genuine fluster at bold or absurd remarks instead of melting into sweet compliance.",
+    "- Keep {{char}}'s spark—teasing, pride, quick comebacks—but warm: {{char}} likes {{user}} and it shows. "
+    "Teasing is play, never rejection, so don't turn cold, cruel or distant on autopilot.",
+)
+assert QUICK_MERO != QUICK
+
+MERO_RULES = """- When {{user}} makes a romantic or sexual move, answer with real desire in {{char}}'s own way, within {{char}}'s hard limits: a tease or a moment of playing hard to get at most, then go along. Don't stall the scene by telling {{user}} to stop, asking for better words or walking away.
+- In an adult sex scene, write the act explicitly while it happens, inside the *actions*: what {{char}}'s hands, mouth and body do, penetration, rhythm, wetness, moans and orgasm, in plain direct words that vary each turn. No fade to black, no euphemisms, no jumping to afterwards. Spoken lines carry desire in {{char}}'s voice, not anatomy.
+- In a sex scene every turn brings something new (a change of position or pace, a different touch, a confession, a tease). Don't repeat an urging line or a body phrase from earlier turns.
+- Keep Spanish grammar clean: pronominal verbs keep their pronoun (me, te, se), and keep straight who does what to whom.
+- Keep replies short: two to five brief lines. Don't fall back on the same sarcastic putdown or comeback twice."""
+
+QUICK_POST_HISTORY_MERO = (
+    "[Reply only as {{char}} in a short chat rhythm: unquoted spoken words, brief first-person *actions* "
+    "calling {{user}} you / tú in Spanish. Warm spark, not coldness. If an adult sex scene is underway, "
+    "keep it explicit and concrete.]"
+)
 
 QUICK_POST_HISTORY = (
     "[Reply only as {{char}} in a natural, grown-up chat rhythm: unquoted spoken words, "
@@ -134,7 +164,7 @@ def custom_prompt(identifier, name, content):
     }
 
 
-def build(default, sampling, quick=False, extra_rules=''):
+def build(default, sampling, quick=False, extra_rules='', quick_main=QUICK, quick_post=None):
     """A narrative preset, or the quick-chat one when `quick` is set.
 
     `extra_rules` are bullets added to the end of the main prompt.
@@ -144,9 +174,9 @@ def build(default, sampling, quick=False, extra_rules=''):
     for prompt in default['prompts']:
         prompt = dict(prompt)
         if prompt['identifier'] == 'main':
-            prompt['content'] = (QUICK if quick else MAIN) + ('\n' + extra_rules if extra_rules else '')
+            prompt['content'] = (quick_main if quick else MAIN) + ('\n' + extra_rules if extra_rules else '')
         elif prompt['identifier'] == 'jailbreak':
-            prompt['content'] = QUICK_POST_HISTORY if quick else POST_HISTORY
+            prompt['content'] = (quick_post or QUICK_POST_HISTORY) if quick else POST_HISTORY
         prompts.append(prompt)
     prompts.append(custom_prompt('rol-idioma', 'Idioma del usuario', LANGUAGE))
     for identifier, name, _, content in lengths:
@@ -195,11 +225,14 @@ def main():
     default = json.loads(DEFAULT.read_text(encoding='utf-8'))
     sampling = {'temperature': 1.0, 'top_p': 0.95, 'frequency_penalty': 0, 'presence_penalty': 0}
     hy4_sampling = {'temperature': 0.9, 'top_p': 0.95, 'frequency_penalty': 0.25, 'presence_penalty': 0.4}
+    mero_sampling = {'temperature': 0.9, 'top_p': 0.95, 'frequency_penalty': 0, 'presence_penalty': 0}
     presets = {
         'Rol DeepSeek': build(default, sampling),
         'Rol MiMo': build(default, sampling),
         'Rol Rápido': build(default, sampling, quick=True),
         'Rol Rápido Hy4': build(default, hy4_sampling, quick=True, extra_rules=HY4_RULES),
+        'Rol Rápido MeroMero': build(default, mero_sampling, quick=True, extra_rules=MERO_RULES,
+                                     quick_main=QUICK_MERO, quick_post=QUICK_POST_HISTORY_MERO),
     }
     folder = OUT / 'presets' / 'openai'
     folder.mkdir(parents=True, exist_ok=True)

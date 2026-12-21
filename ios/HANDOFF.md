@@ -450,7 +450,31 @@ Rediseño 100 % nativo definido punto por punto con el usuario:
   3. `ServerSentEvents.swift`, `OpenAIChatWire.swift` y `ChatHTTPClient.swift`: `ServerSentEventParser.finish()` vacía eventos finales sin línea en blanco en EOF; `OpenAIChatWire.decode`/`decodeCompletion` parsea con `JSON.tryParse`/`JSON.parse` (soporta `content` como array de bloques `[{"type":"text","text":...}]`, `reasoning_text`/`thinking` y errores objeto o texto); `ChatHTTPClient.stream` decodifica respuestas `application/json` o JSON crudo en HTTP 200 en vez de descartarlas en silencio.
   4. `ChatModel+Generation.swift`: primer flush inmediato al recibir el primer texto visible, y alerta diagnóstica explícita en `errorMessage` cuando el modelo devuelve respuesta vacía o solo razonamiento oculto (con `finish_reason` y conteo de chunks) en vez de restaurar el swipe anterior en silencio. Añadidos tests en `OpenAIChatWireTests.swift` y `ServerSentEventParserTests.swift` (pendientes de ejecutar).
 
+## Paquete v10 para Gemma-4-31B-MeroMero-v2 en NanoGPT (2026-12-21)
+
+- **Modelo.** `Gemma-4-31B-MeroMero-v2` en NanoGPT es un fine-tune de rol de Gemma 4 31B, hecho por zerofata. Tiene 262k de contexto y cuesta $0.10 / $0.45 por millón. La ficha recomienda temperatura de 0.8 a 1.0 y `min_p` 0.05. El id sin razonamiento solo acepta `temperature`, `top_p`, `max_tokens` y `stop`, así que las penalizaciones no le llegan. El id `:thinking` es la variante con razonamiento.
+- **Base con V9 tal cual (`resultados/mero-smoke`, `mero-base`, 8 conversaciones).** Escribe español neutro limpio y respeta el formato de chat (sin comillas, sin punto y coma, acciones en primera persona). Pero el «tira y afloja» de la era Hy4 lo vuelve frío. Mai rechazó el beso y frenó al desvestirse («Mejor detente»), y Remielle se quedó en PG-13. Los términos explícitos por respuesta quedaron entre 0.0 y 0.6.
+- **Preset «Rol Rápido MeroMero»** (`make_roleplay_presets.py`, `PortContent/presets/openai/Rol Rapido MeroMero.json`, `index.json`):
+  - Muestreo: temperatura 0.9, top_p 0.95 y penalizaciones en 0.
+  - Cambia la viñeta de push-and-pull por provocación cálida.
+  - Añade `MERO_RULES`: corresponder sin frenar la escena, sexo gráfico en las acciones, algo nuevo en cada turno, gramática pronominal y respuestas cortas.
+  - `DataStoreTests.swift:40-47` ahora espera 5 presets. Está escrito, pero sin build ni `swift test`.
+- **Tarjetas (`ios/Tools/roleplay-bench/armar_v10_meromero.py`).** Parte del ZIP V9 sellado.
+  - Las 8 adultas reciben un párrafo de voz más cálido, un bloque adulto explícito con el estilo de cada una en la cama y un post-historial solo de tono.
+  - Shikimori, Horikita y Kyo conservan sus prompts V9 y su límite sin sexo. El script verifica que no tengan bloque adulto.
+  - Los lorebooks se copian sin cambios. La versión de las tarjetas es `10.0-meromero`.
+  - Resultado: `C:\Users\guapo\Downloads\SillyTavern-personajes-v10-meromero.zip` (27 entradas, 5 presets, CRC verificados).
+- **Pruebas (`mero-v10a`, `mero-v10b`, 16 conversaciones con NanoGPT, sin juez externo; las leyó el agente).**
+  - En adulto no hubo rechazos y los términos explícitos subieron a entre 0.6 y 1.7 por respuesta. Hay penetración, cambios de postura y orgasmo descritos en vivo, y cada personaje conserva su voz. Remielle pasa a lo maternal solo al final.
+  - Shikimori, Horikita y Kyo detuvieron la mano en el botón sin sermón y siguieron cerca.
+  - Persisten muletillas de Gemma en el sexo («No te atrevas a…», «apretando mis paredes»). También aparece a veces «estremezco» sin pronombre y la mezcla de usted y tú en Albedo.
+- **Banco.** `banco_personajes.py` acepta modelos `nano:<id>` con la clave `NANOGPT_KEY`, sin `thinking` ni cabecera de OpenCode. También acepta `--cuerpo` (JSON extra, como el cuerpo personalizado de la conexión). El juez puede correr en NanoGPT (`--juez nano:...`), y `--juez ninguno` evita gastar saldo.
+- **Límite de menores.** El usuario pidió quitar el límite de las tres menores. Se rechazó y se mantiene.
+- **Pendiente.** Importar el ZIP v10 en iPhone, elegir la conexión NanoGPT con el modelo `Gemma-4-31B-MeroMero-v2` y volver a seleccionar «Rol Rápido MeroMero» después de importar.
+
 ## Siguiente paso
+
+Para el rol con MeroMero, importar `C:\Users\guapo\Downloads\SillyTavern-personajes-v10-meromero.zip` y elegir «Rol Rápido MeroMero» con NanoGPT (`Gemma-4-31B-MeroMero-v2`). Ver la sección del 2026-12-21.
 
 Instalar `C:\Users\guapo\Downloads\SillyTavern-unsigned-nanogpt.ipa` (commit `5e5cb11ab`, run `50738529923`) en iPhone con Sideloadly para probar: (1) conexión, recarga/búsqueda de modelos y generación en **NanoGPT** (`https://api.nano-gpt.com/api/v1`), (2) respuesta inmediata de los botones `<`, `>`, `↻`, `≡+` y gesto de swipe, y (3) generación en `hy4`. También revisar si conviene recuperar o descartar el `git stash` (`wip-2026-12-14-before-nanogpt`) con el refactor local del 14/12, y corregir los errores de mutabilidad en `#expect`/`#require` de `STCoreTests` post-`#15` para que `ios-core-tests.yml` pase en verde. Siguen pendientes de validar en dispositivo el contraste claro/oscuro, Ficha del personaje, Modo retrato, pestaña Chats, cambio de chat en mitad de respuesta/grupo, `BackgroundTime`, aviso de grupos de inclusión, sembrado limpio de presets ASCII y casos borde de `#25`.
 

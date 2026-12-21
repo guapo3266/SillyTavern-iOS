@@ -16,5 +16,10 @@
         "filename": "presets/openai/Rol Rapido Hy4.json",
         "type": "openai_preset",
         "target": "Rol Rápido Hy4.json"
+    },
+    {
+        "filename": "presets/openai/Rol Rapido MeroMero.json",
+        "type": "openai_preset",
+        "target": "Rol Rápido MeroMero.json"
     }
 ]
