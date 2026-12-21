@@ -42,6 +42,24 @@ struct ChatProviderTests {
         #expect(plan.body["thinking"] != nil)
     }
 
+    @Test func nanoGPTUsesConfiguredEndpointAndRequiresKey() throws {
+        var raw: JSONObject = ["custom_model": "gpt-5.4", "keep": "value"]
+        ChatProvider.nanoGPT.apply(to: &raw)
+        let settings = ChatCompletionSettings(raw)
+        #expect(ChatProvider.current(in: settings) == .nanoGPT)
+        #expect(ChatProvider.nanoGPT.secretKey == "api_key_nanogpt")
+        #expect(ChatProvider.nanoGPT.wire(settings: settings, sessionID: "chat")?.baseURL == NanoGPT.chatBaseURL)
+        #expect(ChatProvider.nanoGPT.validationError(settings: settings, apiKey: "") != nil)
+        #expect(ChatProvider.nanoGPT.validationError(settings: settings, apiKey: "ng-key") == nil)
+
+        ChatProvider.custom.apply(to: &raw)
+        let afterCustom = ChatCompletionSettings(raw)
+        #expect(ChatProvider.current(in: afterCustom) == .custom)
+        #expect(afterCustom.customURL == ChatProvider.openAIBaseURL.absoluteString)
+        #expect(afterCustom.customModel.isEmpty)
+        #expect(raw["keep"] == "value")
+    }
+
     @Test func incompleteConnectionsAreRejectedBeforeGenerating() {
         #expect(ChatProvider.deepSeek.validationError(settings: ChatCompletionSettings(), apiKey: "") != nil)
         var raw = JSONObject()

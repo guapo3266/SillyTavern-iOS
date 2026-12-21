@@ -1,0 +1,87 @@
+name: iOS (IPA sin firmar)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ipa:
+    name: Build unsigned IPA (macOS 26 / Xcode 26)
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Seleccionar Xcode 26 y verificar entorno
+        run: |
+          if ! xcodebuild -version | grep -q "Xcode 26"; then
+            XCODE26=$(ls -d /Applications/Xcode_26*.app /Applications/Xcode-26*.app /Applications/Xcode.app 2>/dev/null | head -n 1 || true)
+            if [ -n "$XCODE26" ]; then
+              sudo xcode-select -s "$XCODE26/Contents/Developer"
+            fi
+          fi
+          sw_vers
+          xcodebuild -version
+          swift --version
+
+      - name: Generar el proyecto de Xcode
+        run: |
+          which xcodegen || brew install xcodegen
+          cd ios
+          xcodegen generate
+
+      - name: Compilar el archivo sin firmar
+        run: |
+          mkdir -p build
+          LOG=build/xcodebuild.log
+          if ! xcodebuild archive \
+              -project ios/SillyTavern.xcodeproj \
+              -scheme SillyTavern \
+              -configuration Release \
+              -destination 'generic/platform=iOS' \
+              -archivePath build/SillyTavern.xcarchive \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              > "$LOG" 2>&1; then
+            echo "======== errores de compilación ========"
+            grep -E "error:" "$LOG" | sort -u | head -n 100
+            echo "======== final del log ========"
+            tail -n 60 "$LOG"
+            exit 1
+          fi
+          tail -n 5 "$LOG"
+
+      - name: Empaquetar la IPA
+        run: |
+          APP=build/SillyTavern.xcarchive/Products/Applications/SillyTavern.app
+          test -d "$APP"
+          rm -rf build/Payload
+          mkdir -p build/Payload
+          cp -R "$APP" build/Payload/
+          cd build
+          zip -qry SillyTavern-unsigned.ipa Payload
+          ls -lh SillyTavern-unsigned.ipa
+
+      - name: Subir IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: SillyTavern-unsigned-ipa
+          path: build/SillyTavern-unsigned.ipa
+          retention-days: 14
+
+      - name: Subir log de compilación en caso de fallo
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: build/xcodebuild.log
+          retention-days: 7

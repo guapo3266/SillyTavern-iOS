@@ -254,7 +254,7 @@ enum GlossaryKey: String, CaseIterable, Identifiable, Sendable {
         // MARK: Connection
         case .provider:
             GlossaryEntry(.connection, "network", "Proveedor",
-                          "A qué servicio se envían los mensajes: DeepSeek, OpenCode Go o cualquier API compatible con OpenAI.")
+                          "A qué servicio se envían los mensajes: DeepSeek, OpenCode Go, NanoGPT o cualquier API compatible con OpenAI.")
         case .customURL:
             GlossaryEntry(.connection, "link", "URL",
                           "Dirección de la API compatible con OpenAI, normalmente terminada en /v1.")

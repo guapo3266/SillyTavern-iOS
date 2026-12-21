@@ -1697,6 +1697,7 @@ struct ChatTitle: View {
 /// choice is global: every chat uses the active connection.
 struct ModelMenu: View {
     let app: AppModel
+    @State private var showsModelPicker = false
 
     var body: some View {
         let current = app.currentModel
@@ -1704,12 +1705,18 @@ struct ModelMenu: View {
         let profiles = library.profiles
         Menu {
             if !app.models.isEmpty {
-                Picker(selection: Binding(get: { app.currentModel }, set: { app.setModel($0) })) {
-                    ForEach(app.modelChoices, id: \.self) { Text(verbatim: $0).tag($0) }
-                } label: {
-                    EmptyView()
+                if app.modelChoices.count <= 25 {
+                    Picker(selection: Binding(get: { app.currentModel }, set: { app.setModel($0) })) {
+                        ForEach(app.modelChoices, id: \.self) { Text(verbatim: $0).tag($0) }
+                    } label: {
+                        EmptyView()
+                    }
+                    .pickerStyle(.inline)
+                } else {
+                    Button("Elegir modelo", systemImage: "magnifyingglass") {
+                        showsModelPicker = true
+                    }
                 }
-                .pickerStyle(.inline)
             }
             Button("Recargar modelos", systemImage: "arrow.clockwise") {
                 Task { await app.loadModels() }
@@ -1767,6 +1774,9 @@ struct ModelMenu: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Modelo"))
         .accessibilityValue(Text(verbatim: current))
+        .sheet(isPresented: $showsModelPicker) {
+            ModelPickerSheet(app: app)
+        }
     }
 }
 

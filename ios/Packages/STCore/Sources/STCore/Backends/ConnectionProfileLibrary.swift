@@ -80,7 +80,7 @@ public struct ConnectionProfile: Sendable, Equatable, Identifiable {
             let explicit = raw["api"]?.stringValue ?? ""
             if !explicit.isEmpty { return explicit }
             let rawMode = raw["mode"]?.stringValue ?? ""
-            if ["deepseek", "opencodego", "opencode_go", "opencode-go", "custom", "openai"].contains(rawMode.lowercased()) {
+            if ["deepseek", "opencodego", "opencode_go", "opencode-go", "nanogpt", "nano_gpt", "nano-gpt", "custom", "openai"].contains(rawMode.lowercased()) {
                 return rawMode
             }
             return "custom"
@@ -154,6 +154,7 @@ public struct ConnectionProfile: Sendable, Equatable, Identifiable {
         switch provider {
         case .deepSeek: "deepseek"
         case .openCodeGo: "opencodeGo"
+        case .nanoGPT: "nanogpt"
         case .custom: "custom"
         }
     }
@@ -164,9 +165,12 @@ public struct ConnectionProfile: Sendable, Equatable, Identifiable {
             return .deepSeek
         case "opencodego", "opencode_go", "opencode-go":
             return .openCodeGo
+        case "nanogpt", "nano_gpt", "nano-gpt":
+            return .nanoGPT
         default:
-            if let url = URL(string: apiUrl), OpenCodeGo.serves(url) {
-                return .openCodeGo
+            if let url = URL(string: apiUrl) {
+                if OpenCodeGo.serves(url) { return .openCodeGo }
+                if NanoGPT.serves(url) { return .nanoGPT }
             }
             return .custom
         }
@@ -344,6 +348,8 @@ public struct ConnectionProfileLibrary: Sendable, Equatable {
             apiUrl = ""
         case .openCodeGo:
             apiUrl = chatSettings.customURL.isEmpty ? OpenCodeGo.chatBaseURL.absoluteString : chatSettings.customURL
+        case .nanoGPT:
+            apiUrl = chatSettings.customURL.isEmpty ? NanoGPT.chatBaseURL.absoluteString : chatSettings.customURL
         case .custom:
             apiUrl = chatSettings.customURL
         }
@@ -413,6 +419,17 @@ public struct ConnectionProfileLibrary: Sendable, Equatable {
             ChatProvider.openCodeGo.apply(to: &oai)
             let trimmedURL = profile.apiUrl.trimmingCharacters(in: .whitespacesAndNewlines)
             if !trimmedURL.isEmpty, let url = URL(string: trimmedURL), OpenCodeGo.serves(url) {
+                oai["custom_url"] = .string(trimmedURL)
+            }
+            if !profile.model.isEmpty {
+                oai["custom_model"] = .string(profile.model)
+            } else if profile.raw["model"] != nil {
+                oai["custom_model"] = .string("")
+            }
+        case .nanoGPT:
+            ChatProvider.nanoGPT.apply(to: &oai)
+            let trimmedURL = profile.apiUrl.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmedURL.isEmpty, let url = URL(string: trimmedURL), NanoGPT.serves(url) {
                 oai["custom_url"] = .string(trimmedURL)
             }
             if !profile.model.isEmpty {

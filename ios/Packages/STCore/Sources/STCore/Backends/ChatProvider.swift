@@ -4,6 +4,7 @@ import Foundation
 public enum ChatProvider: String, CaseIterable, Identifiable, Sendable {
     case deepSeek
     case openCodeGo
+    case nanoGPT
     case custom
 
     public var id: String { rawValue }
@@ -11,6 +12,7 @@ public enum ChatProvider: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .deepSeek: "DeepSeek"
         case .openCodeGo: "OpenCode Go"
+        case .nanoGPT: "NanoGPT"
         case .custom: "OpenAI"
         }
     }
@@ -18,6 +20,7 @@ public enum ChatProvider: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .deepSeek: "api_key_deepseek"
         case .openCodeGo: "api_key_opencode_go"
+        case .nanoGPT: "api_key_nanogpt"
         case .custom: "api_key_custom"
         }
     }
@@ -25,7 +28,10 @@ public enum ChatProvider: String, CaseIterable, Identifiable, Sendable {
 
     public static func current(in settings: ChatCompletionSettings) -> ChatProvider {
         guard settings.source == "custom" else { return .deepSeek }
-        if let url = URL(string: settings.customURL), OpenCodeGo.serves(url) { return .openCodeGo }
+        if let url = URL(string: settings.customURL) {
+            if OpenCodeGo.serves(url) { return .openCodeGo }
+            if NanoGPT.serves(url) { return .nanoGPT }
+        }
         return .custom
     }
 
@@ -36,14 +42,18 @@ public enum ChatProvider: String, CaseIterable, Identifiable, Sendable {
         case .openCodeGo:
             raw["chat_completion_source"] = "custom"
             raw["custom_url"] = .string(OpenCodeGo.chatBaseURL.absoluteString)
+        case .nanoGPT:
+            raw["chat_completion_source"] = "custom"
+            raw["custom_url"] = .string(NanoGPT.chatBaseURL.absoluteString)
         case .custom:
             raw["chat_completion_source"] = "custom"
             if let customURL {
                 raw["custom_url"] = .string(customURL)
             } else {
                 let previous = raw["custom_url"]?.stringValue ?? ""
-                if jsTrim(previous).isEmpty || URL(string: previous).map(OpenCodeGo.serves) == true {
-                    // Keeping Go's URL makes current(in:) immediately select Go again.
+                let isManagedPreset = URL(string: previous).map { OpenCodeGo.serves($0) || NanoGPT.serves($0) } == true
+                if jsTrim(previous).isEmpty || isManagedPreset {
+                    // Keeping a preset provider's URL makes current(in:) immediately select it again.
                     raw["custom_url"] = .string(Self.openAIBaseURL.absoluteString)
                     raw["custom_model"] = ""
                 }
@@ -63,6 +73,13 @@ public enum ChatProvider: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .deepSeek: return OpenAIChatWire(baseURL: OpenAIChatWire.deepSeekBaseURL, flavor: .deepSeek)
         case .openCodeGo: return OpenCodeGo.adapting(OpenAIChatWire(baseURL: OpenCodeGo.chatBaseURL), sessionID: sessionID)
+        case .nanoGPT:
+            var text = jsTrim(settings.customURL)
+            while text.hasSuffix("/") { text.removeLast() }
+            if let url = URL(string: text), NanoGPT.serves(url) {
+                return OpenAIChatWire(baseURL: url)
+            }
+            return OpenAIChatWire(baseURL: NanoGPT.chatBaseURL)
         case .custom:
             var text = jsTrim(settings.customURL)
             while text.hasSuffix("/") { text.removeLast() }

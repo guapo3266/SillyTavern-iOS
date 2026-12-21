@@ -11,6 +11,7 @@ struct ProfileScreen: View {
     @State private var key = ""
     @State private var editedKeySlot: String?
     @State private var showsSillyTavernImport = false
+    @State private var showsModelPicker = false
 
     private var settings: ChatCompletionSettings { app.chatSettings }
 
@@ -85,6 +86,9 @@ struct ProfileScreen: View {
         .sheet(isPresented: $showsSillyTavernImport) {
             SillyTavernImportSheet(app: app)
         }
+        .sheet(isPresented: $showsModelPicker) {
+            ModelPickerSheet(app: app)
+        }
         .onAppear { loadKey(for: app.keySlot) }
         .onChange(of: app.keySlot) { _, newSlot in
             saveKey()
@@ -156,9 +160,9 @@ struct ProfileScreen: View {
             Picker(selection: Binding(get: { app.provider }, set: { app.setProvider($0) })) {
                 ForEach(Provider.allCases) { Text($0.title).tag($0) }
             } label: {
-                EmptyView()
+                HelpLabel("Proveedor", systemImage: "network", help: .provider)
             }
-            .pickerStyle(.segmented)
+            .pickerStyle(.menu)
             .accessibilityIdentifier("connection.provider")
 
             if app.provider == .custom {
@@ -187,13 +191,28 @@ struct ProfileScreen: View {
                         TextField("model", text: oaiText(app.provider.modelKey))
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
-                    } else {
+                    } else if app.models.count <= 20 {
                         Picker(selection: oaiText(app.provider.modelKey)) {
                             ForEach(app.modelChoices, id: \.self) { Text($0).tag($0) }
                         } label: {
                             EmptyView()
                         }
                         .labelsHidden()
+                    } else {
+                        Button {
+                            showsModelPicker = true
+                        } label: {
+                            HStack(spacing: 4) {
+                                Text(verbatim: app.currentModel.isEmpty ? "Elegir modelo" : app.currentModel)
+                                    .foregroundStyle(app.currentModel.isEmpty ? .secondary : .primary)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                                Image(systemName: "chevron.up.chevron.down")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .buttonStyle(.borderless)
                     }
                     Spacer(minLength: 0)
                     ConnectionDot(check: app.connectionCheck)
@@ -267,6 +286,81 @@ struct ProfileScreen: View {
             },
             set: { newValue in app.updateChatCompletion { $0[key] = .number(newValue) } }
         )
+    }
+}
+
+/// Searchable picker for providers that return large model catalogs (e.g. NanoGPT).
+struct ModelPickerSheet: View {
+    let app: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+
+    private var trimmedQuery: String {
+        query.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var filteredModels: [String] {
+        let needle = trimmedQuery
+        guard !needle.isEmpty else { return app.modelChoices }
+        return app.modelChoices.filter { $0.localizedCaseInsensitiveContains(needle) }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if !trimmedQuery.isEmpty, !app.modelChoices.contains(trimmedQuery) {
+                    Section {
+                        Button {
+                            app.setModel(trimmedQuery)
+                            dismiss()
+                        } label: {
+                            Label("Usar «\(trimmedQuery)»", systemImage: "plus.circle")
+                        }
+                    }
+                }
+                Section {
+                    ForEach(filteredModels, id: \.self) { model in
+                        Button {
+                            app.setModel(model)
+                            dismiss()
+                        } label: {
+                            HStack {
+                                Text(verbatim: model)
+                                    .foregroundStyle(.primary)
+                                    .lineLimit(2)
+                                Spacer(minLength: 8)
+                                if model == app.currentModel {
+                                    Image(systemName: "checkmark")
+                                        .foregroundStyle(.tint)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .obsidianFormStyle()
+            .navigationTitle("Modelos")
+            .navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Buscar modelo")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button { dismiss() } label: { Image(systemName: "xmark") }
+                        .accessibilityLabel(Text("Cerrar"))
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        Task { await app.loadModels() }
+                    } label: {
+                        if app.isLoadingModels {
+                            ProgressView()
+                        } else {
+                            Image(systemName: "arrow.clockwise")
+                        }
+                    }
+                    .accessibilityLabel(Text("Recargar modelos"))
+                }
+            }
+        }
     }
 }
 

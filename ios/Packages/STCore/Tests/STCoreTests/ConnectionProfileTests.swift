@@ -45,6 +45,17 @@ struct ConnectionProfileTests {
         #expect(!goProfile.stream)
         #expect(!goProfile.showThoughts)
 
+        // NanoGPT detection & capture.
+        var nanoOAI = JSONObject()
+        ChatProvider.nanoGPT.apply(to: &nanoOAI)
+        nanoOAI["custom_model"] = "deepseek-v4"
+        let nanoSettings: JSONObject = ["oai_settings": .object(nanoOAI)]
+        let nanoProfile = ConnectionProfileLibrary.capture(from: nanoSettings, name: "NanoGPT")
+        #expect(nanoProfile.api == "nanogpt")
+        #expect(nanoProfile.provider == .nanoGPT)
+        #expect(nanoProfile.apiUrl == NanoGPT.chatBaseURL.absoluteString)
+        #expect(nanoProfile.model == "deepseek-v4")
+
         // Updating an existing profile preserves unknown keys in raw.
         var seeded = dsProfile
         seeded.raw["regex-preset"] = "custom-regex-id"

@@ -266,6 +266,7 @@ public struct ConnectionProfilesScreen: View {
         switch provider {
         case .deepSeek: "brain"
         case .openCodeGo: "bolt"
+        case .nanoGPT: "sparkles"
         case .custom: "network"
         }
     }
@@ -394,9 +395,17 @@ public struct ConnectionProfileEditorSheet: View {
             get: { draft.provider },
             set: { newValue in
                 draft.provider = newValue
-                if newValue == .openCodeGo && draft.apiUrl.isEmpty {
-                    draft.apiUrl = OpenCodeGo.chatBaseURL.absoluteString
-                } else if newValue == .custom && (draft.apiUrl.isEmpty || URL(string: draft.apiUrl).map(OpenCodeGo.serves) == true) {
+                if newValue == .openCodeGo {
+                    if draft.apiUrl.isEmpty || URL(string: draft.apiUrl).map(OpenCodeGo.serves) != true {
+                        draft.apiUrl = OpenCodeGo.chatBaseURL.absoluteString
+                    }
+                } else if newValue == .nanoGPT {
+                    if draft.apiUrl.isEmpty || URL(string: draft.apiUrl).map(NanoGPT.serves) != true {
+                        draft.apiUrl = NanoGPT.chatBaseURL.absoluteString
+                    }
+                } else if newValue == .custom,
+                          draft.apiUrl.isEmpty
+                          || URL(string: draft.apiUrl).map({ OpenCodeGo.serves($0) || NanoGPT.serves($0) }) == true {
                     draft.apiUrl = ChatProvider.openAIBaseURL.absoluteString
                 }
             }
@@ -411,9 +420,9 @@ public struct ConnectionProfileEditorSheet: View {
                     Picker(selection: providerBinding) {
                         ForEach(ChatProvider.allCases) { Text($0.title).tag($0) }
                     } label: {
-                        EmptyView()
+                        Label("Proveedor", systemImage: "network")
                     }
-                    .pickerStyle(.segmented)
+                    .pickerStyle(.menu)
                 }
 
                 Section {
