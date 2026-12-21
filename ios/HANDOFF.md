@@ -458,7 +458,8 @@ Rediseño 100 % nativo definido punto por punto con el usuario:
   - Muestreo: temperatura 0.9, top_p 0.95 y penalizaciones en 0.
   - Cambia la viñeta de push-and-pull por provocación cálida.
   - Añade `MERO_RULES`: corresponder sin frenar la escena, sexo gráfico en las acciones, algo nuevo en cada turno, gramática pronominal y respuestas cortas.
-  - `DataStoreTests.swift:40-47` ahora espera 5 presets. Está escrito, pero sin build ni `swift test`.
+  - `DataStoreTests.swift:40-47` ahora espera 5 presets. Está escrito, pero sin ejecutar `swift test`.
+  - Commit `5bae60437`. Se compiló en verde en GitHub Actions (run `50744100641`, 3m40s) y se descargó en `C:\Users\guapo\Downloads\SillyTavern-unsigned-meromero.ipa` (21 260 404 bytes). Se verificó el ZIP y que incluya `PortContent/presets/openai/Rol Rapido MeroMero.json`. Falta instalarla en iPhone.
 - **Tarjetas (`ios/Tools/roleplay-bench/armar_v10_meromero.py`).** Parte del ZIP V9 sellado.
   - Las 8 adultas reciben un párrafo de voz más cálido, un bloque adulto explícito con el estilo de cada una en la cama y un post-historial solo de tono.
   - Shikimori, Horikita y Kyo conservan sus prompts V9 y su límite sin sexo. El script verifica que no tengan bloque adulto.
