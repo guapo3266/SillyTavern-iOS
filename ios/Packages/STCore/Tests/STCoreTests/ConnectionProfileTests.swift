@@ -144,6 +144,49 @@ struct ConnectionProfileTests {
         #expect(!oai2.showThoughts)
     }
 
+    @Test func promptPostProcessingIsRecordedAndAppliedLikeTheSlashCommand() {
+        var oai = JSONObject()
+        ChatProvider.nanoGPT.apply(to: &oai)
+        oai["custom_prompt_post_processing"] = "merge"
+        let merged = ConnectionProfileLibrary.capture(from: ["oai_settings": .object(oai)], name: "Merge")
+        #expect(merged.promptPostProcessing == "merge")
+
+        oai["custom_prompt_post_processing"] = ""
+        let plain = ConnectionProfileLibrary.capture(from: ["oai_settings": .object(oai)], name: "Plain")
+        #expect(plain.promptPostProcessing == "none")
+
+        var settings: JSONObject = ["oai_settings": .object(oai)]
+        ConnectionProfileLibrary.apply(profile: merged, to: &settings)
+        #expect(ChatCompletionSettings(settings: settings).promptPostProcessing == "merge")
+        ConnectionProfileLibrary.apply(profile: plain, to: &settings)
+        #expect(ChatCompletionSettings(settings: settings).promptPostProcessing == "")
+
+        // Profiles from before the field, and values the command rejects, leave it alone.
+        var legacy = merged
+        legacy.raw.removeValue(forKey: "prompt-post-processing")
+        legacy.raw.removeValue(forKey: "examples-as-turns")
+        var invalid = merged
+        invalid.promptPostProcessing = "claude"
+        settings["oai_settings"]?["custom_prompt_post_processing"] = "semi"
+        ConnectionProfileLibrary.apply(profile: legacy, to: &settings)
+        ConnectionProfileLibrary.apply(profile: invalid, to: &settings)
+        #expect(ChatCompletionSettings(settings: settings).promptPostProcessing == "semi")
+
+        // Examples as turns is an app field: recorded on capture, applied only when present.
+        settings["oai_settings"]?["examples_as_turns"] = true
+        let turns = ConnectionProfileLibrary.capture(from: settings, name: "Turns")
+        #expect(turns.examplesAsTurns)
+        ConnectionProfileLibrary.apply(profile: legacy, to: &settings)
+        #expect(ChatCompletionSettings(settings: settings).examplesAsTurns, "legacy profiles keep the current value")
+        ConnectionProfileLibrary.apply(profile: plain, to: &settings)
+        #expect(!ChatCompletionSettings(settings: settings).examplesAsTurns)
+
+        #expect(PromptProcessing(commandValue: " Single ") == .single)
+        #expect(PromptProcessing(commandValue: "none") == PromptProcessing.none)
+        #expect(PromptProcessing(commandValue: "") == nil)
+        #expect(PromptProcessing.mergeTools.commandValue == "merge_tools")
+    }
+
     @Test func characterAndChatBindingsResolveWithChatPriorityAndCleanUpOnDelete() {
         let p1 = ConnectionProfile(name: "Global", api: "deepseek", model: "deepseek-v4-flash")
         let p2 = ConnectionProfile(name: "Char", api: "opencodeGo", model: "glm-5")

@@ -231,6 +231,19 @@ struct ProfileScreen: View {
             } label: {
                 HelpIcon("cpu", help: .model)
             }
+            Picker(selection: oaiText("custom_prompt_post_processing")) {
+                ForEach(PromptProcessingChoice.values(including: settings.promptPostProcessing), id: \.self) {
+                    Text(PromptProcessingChoice.title($0)).tag($0)
+                }
+            } label: {
+                HelpLabel("Post-procesado", systemImage: "arrow.triangle.merge", help: .promptPostProcessing)
+            }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("connection.postProcessing")
+            Toggle(isOn: oaiFlag("examples_as_turns")) {
+                HelpLabel("Ejemplos como turnos", systemImage: "text.bubble", help: .examplesAsTurns)
+            }
+            .accessibilityIdentifier("connection.examplesAsTurns")
         }
         .listRowBackground(ObsidianTheme.surface)
     }
@@ -286,6 +299,31 @@ struct ProfileScreen: View {
             },
             set: { newValue in app.updateChatCompletion { $0[key] = .number(newValue) } }
         )
+    }
+}
+
+/// Prompt Post-Processing options as the connection pickers show them. Values
+/// are `custom_prompt_post_processing` settings ("" for none).
+enum PromptProcessingChoice {
+    /// The selectable values, plus the current one when a setting or an import
+    /// holds another (a `_tools` variant, say), so the picker never shows blank.
+    static func values(including current: String) -> [String] {
+        let values = PromptProcessing.selectable.map(\.rawValue)
+        return values.contains(current) ? values : values + [current]
+    }
+
+    static func title(_ value: String) -> String {
+        guard let type = PromptProcessing(rawValue: value) else { return value }
+        switch type {
+        case .none: return "Ninguno"
+        case .merge, .claude: return "Unir roles"
+        case .semi: return "Semiestricto"
+        case .strict: return "Estricto"
+        case .single: return "Un solo mensaje"
+        case .mergeTools: return "Unir roles (herramientas)"
+        case .semiTools: return "Semiestricto (herramientas)"
+        case .strictTools: return "Estricto (herramientas)"
+        }
     }
 }
 

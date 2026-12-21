@@ -162,6 +162,9 @@ public enum ChatCompletionRequestBuilder {
     public static func build(_ context: ChatCompletionRequestContext) -> ChatCompletionRequestPlan {
         let (data, stream, canMultiSwipe) = generateData(context)
         var messages = (data["messages"]?.arrayValue ?? []).compactMap(\.objectValue)
+        if context.settings.examplesAsTurns {
+            messages = PromptConverters.examplesAsTurns(messages)
+        }
         // `/generate` applies the user's post-processing for every source first.
         if let type = PromptProcessing(rawValue: data["custom_prompt_post_processing"]?.stringValue ?? ""), type != .none {
             messages = PromptConverters.postProcess(messages, type: type, names: context.names)

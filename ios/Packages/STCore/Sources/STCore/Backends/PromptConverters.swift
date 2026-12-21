@@ -29,6 +29,27 @@ public enum PromptProcessing: String, Sendable, CaseIterable {
     case strict
     case strictTools = "strict_tools"
     case single
+
+    /// The options SillyTavern's select offers without tool calling, which the
+    /// port leaves out. The `_tools` variants still apply when a setting holds them.
+    public static let selectable: [PromptProcessing] = [.none, .merge, .semi, .strict, .single]
+
+    /// The value `/prompt-post-processing` reports and Connection Manager
+    /// records in a profile: "none" stands for no processing.
+    public var commandValue: String { self == .none ? "none" : rawValue }
+
+    /// Reads a recorded or typed value the way `/prompt-post-processing` does:
+    /// trimmed, lowercased, "none" for no processing. Only the select's options
+    /// are valid, so the deprecated `claude` alias and an empty value are not.
+    public init?(commandValue: String) {
+        let text = commandValue.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if text == "none" {
+            self = .none
+            return
+        }
+        guard let type = PromptProcessing(rawValue: text), type != .none, type != .claude else { return nil }
+        self = type
+    }
 }
 
 /// Server-side prompt rewriting (`src/prompt-converters.js`).
@@ -48,6 +69,27 @@ public enum PromptConverters {
         case .strictTools: merge(messages, names: names, strict: true, placeholders: true, tools: true)
         case .single: merge(messages, names: names, strict: true, single: true)
         case .none: messages
+        }
+    }
+
+    /// Not in SillyTavern. Dialogue examples (system messages named
+    /// `example_user` / `example_assistant`) become real user and assistant
+    /// turns. Servers that drop `name`, like NanoGPT's Gemma, otherwise send
+    /// them as unlabeled system turns. It runs before post-processing, which
+    /// would fold the examples into the system text.
+    public static func examplesAsTurns(_ messages: [JSONObject]) -> [JSONObject] {
+        messages.map { message in
+            guard message["role"]?.stringValue == "system" else { return message }
+            let role: String
+            switch message["name"]?.stringValue {
+            case "example_user": role = "user"
+            case "example_assistant": role = "assistant"
+            default: return message
+            }
+            var turn = message
+            turn["role"] = .string(role)
+            turn["name"] = nil
+            return turn
         }
     }
 

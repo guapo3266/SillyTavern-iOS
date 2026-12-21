@@ -92,7 +92,7 @@ enum GlossaryKey: String, CaseIterable, Identifiable, Sendable {
     case persona, personaDefault, personaPinChat, personaAutoLock, personaMultiple
     case personaPosition, personaWorld
     // Connection
-    case provider, customURL, apiKey, model, streaming, showThoughts, reasoningEffort
+    case provider, customURL, apiKey, model, promptPostProcessing, examplesAsTurns, streaming, showThoughts, reasoningEffort
     case temperature, maxContext, maxTokens
     // Connection profiles
     case connectionProfile, profileCapture, profilePinChat
@@ -264,6 +264,12 @@ enum GlossaryKey: String, CaseIterable, Identifiable, Sendable {
         case .model:
             GlossaryEntry(.connection, "cpu", "Modelo",
                           "El modelo que responde, el mismo en todos los chats. [[arrow.clockwise]] descarga la lista del proveedor. El punto sale verde si la conexión respondió y rojo si falló. También se cambia desde la cabecera del chat.")
+        case .promptPostProcessing:
+            GlossaryEntry(.connection, "arrow.triangle.merge", "Post-procesado",
+                          "Rehace la lista de mensajes justo antes de enviarla, como el Prompt Post-Processing de SillyTavern. Unir roles junta los mensajes seguidos del mismo rol y escribe el nombre delante de cada ejemplo de diálogo. Sirve con modelos que ignoran el campo «name», como Gemma en NanoGPT. Semiestricto además convierte en mensajes tuyos los de sistema que no van al inicio. Estricto también hace que el chat empiece con un mensaje tuyo. Un solo mensaje lo envía todo junto como un mensaje tuyo. El JSON del inspector muestra el resultado.")
+        case .examplesAsTurns:
+            GlossaryEntry(.connection, "text.bubble", "Ejemplos como turnos",
+                          "Envía los ejemplos de diálogo como mensajes tuyos y del personaje, en vez de mensajes de sistema con nombre. Así el modelo imita mejor su forma de hablar cuando el servidor ignora el campo «name», como Gemma en NanoGPT. SillyTavern no tiene esta opción.")
         case .streaming:
             GlossaryEntry(.connection, "dot.radiowaves.left.and.right", "Streaming",
                           "La respuesta aparece mientras se escribe, en vez de llegar entera al final.")

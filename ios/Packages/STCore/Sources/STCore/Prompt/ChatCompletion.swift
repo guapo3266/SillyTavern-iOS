@@ -316,28 +316,50 @@ public final class ChatCompletion {
     /// `squashSystemMessages`: merges consecutive unnamed system messages, except
     /// the new-chat separators and the group nudge, and drops empty system messages.
     public func squashSystemMessages() {
+        root.items = squashedMessages().map { PromptNode.message($0) }
+    }
+
+    /// The request `messages` that `squashSystemMessages` would leave, without
+    /// changing the prompt. The inspector's dry run keeps its sections apart
+    /// but still shows the JSON that a real generation sends.
+    public func squashedChat() -> [JSONObject] {
+        squashedMessages().compactMap { $0.content.isTruthy ? MessageCollection.wire($0) : nil }
+    }
+
+    /// The squash itself. A message that absorbs others is a copy, so the
+    /// prompt's own messages stay as they were.
+    private func squashedMessages() -> [PromptMessage] {
         let excluded: Set<String> = ["newMainChat", "newChat", "groupNudge"]
         func shouldSquash(_ message: PromptMessage) -> Bool {
             !excluded.contains(message.identifier) && message.role == "system" && (message.name ?? "").isEmpty
         }
         var squashed: [PromptMessage] = []
-        var last: PromptMessage?
+        var lastIsCopy = false
         for message in root.flatten() {
             if message.role == "system", !message.content.isTruthy {
                 continue
             }
-            if shouldSquash(message), let previous = last, shouldSquash(previous) {
-                previous.content = .text(Self.text(of: previous.content) + "\n" + Self.text(of: message.content))
-                previous.tokens = counter.countMessage(
-                    [("role", previous.role), ("content", Self.text(of: previous.content))],
+            if shouldSquash(message), let previous = squashed.last, shouldSquash(previous) {
+                let target: PromptMessage
+                if lastIsCopy {
+                    target = previous
+                } else {
+                    target = PromptMessage(role: previous.role, content: previous.content, identifier: previous.identifier)
+                    target.name = previous.name
+                    squashed[squashed.count - 1] = target
+                    lastIsCopy = true
+                }
+                target.content = .text(Self.text(of: target.content) + "\n" + Self.text(of: message.content))
+                target.tokens = counter.countMessage(
+                    [("role", target.role), ("content", Self.text(of: target.content))],
                     full: false
                 )
             } else {
                 squashed.append(message)
-                last = message
+                lastIsCopy = false
             }
         }
-        root.items = squashed.map { PromptNode.message($0) }
+        return squashed
     }
 
     private static func text(of content: PromptContent) -> String {

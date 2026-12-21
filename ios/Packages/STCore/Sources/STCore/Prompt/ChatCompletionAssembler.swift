@@ -178,9 +178,15 @@ public struct ChatCompletionAssembler {
         } catch {
             failure = nil
         }
-        if settings.squashSystemMessages, !dryRun {
-            completion.squashSystemMessages()
+        guard settings.squashSystemMessages else {
+            return ChatCompletionResult(messages: completion.chat(), error: failure, completion: completion)
         }
+        // A dry run keeps the prompt's sections apart, as ST does, but its
+        // messages are still the ones a real generation would send.
+        if dryRun {
+            return ChatCompletionResult(messages: completion.squashedChat(), error: failure, completion: completion)
+        }
+        completion.squashSystemMessages()
         return ChatCompletionResult(messages: completion.chat(), error: failure, completion: completion)
     }
 

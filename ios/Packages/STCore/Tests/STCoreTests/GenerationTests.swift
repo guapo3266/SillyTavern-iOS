@@ -242,6 +242,38 @@ struct GenerationTests {
         #expect(request.headers["X-Test"] == "Seraphina")
     }
 
+    @Test func examplesAsTurnsRunsBeforePostProcessing() {
+        let messages: [JSONObject] = [
+            ["role": "system", "content": "Main"],
+            ["role": "system", "content": "[Example Chat]"],
+            ["role": "system", "content": "Hi", "name": "example_user"],
+            ["role": "system", "content": "*waves* Hello", "name": "example_assistant"],
+            ["role": "system", "content": "[Start a new Chat]"],
+            ["role": "assistant", "content": "Welcome."],
+            ["role": "user", "content": "Hey", "name": "Alex"],
+        ]
+        func roles(_ raw: JSONObject) -> [String] {
+            let context = ChatCompletionRequestContext(
+                settings: settings(raw), model: "m", type: "normal", messages: messages,
+                names: PromptNames(charName: "Seraphina", userName: "Alex")
+            )
+            let sent = ChatCompletionRequestBuilder.build(context).body["messages"]?.arrayValue ?? []
+            return sent.map { "\($0["role"]?.stringValue ?? "")/\($0["name"]?.stringValue ?? "")" }
+        }
+        let base: JSONObject = ["chat_completion_source": "custom", "custom_url": "https://example.test/v1"]
+
+        // Off by default: SillyTavern's named system messages.
+        #expect(roles(base) == ["system/", "system/", "system/example_user", "system/example_assistant", "system/", "assistant/", "user/Alex"])
+
+        var turns = base
+        turns["examples_as_turns"] = true
+        #expect(roles(turns) == ["system/", "system/", "user/", "assistant/", "system/", "assistant/", "user/Alex"])
+
+        // With Merge on top the examples stay turns instead of folding into the system text.
+        turns["custom_prompt_post_processing"] = "merge"
+        #expect(roles(turns) == ["system/", "user/", "assistant/", "system/", "assistant/", "user/"])
+    }
+
     // MARK: Author's Note
 
     @Test func authorsNoteFollowsItsInterval() {

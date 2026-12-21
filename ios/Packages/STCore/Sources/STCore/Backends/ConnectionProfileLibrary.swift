@@ -35,6 +35,8 @@ public struct ConnectionProfile: Sendable, Equatable, Identifiable {
         reasoningEffort: String = "auto",
         stream: Bool = false,
         showThoughts: Bool = true,
+        promptPostProcessing: String = "none",
+        examplesAsTurns: Bool = false,
         preserving raw: JSONObject = JSONObject()
     ) {
         var object = raw
@@ -54,6 +56,8 @@ public struct ConnectionProfile: Sendable, Equatable, Identifiable {
         object["show-thoughts"] = .bool(showThoughts)
         object.removeValue(forKey: "showThoughts")
         object.removeValue(forKey: "show_thoughts")
+        object["prompt-post-processing"] = .string(promptPostProcessing)
+        object["examples-as-turns"] = .bool(examplesAsTurns)
         self.raw = object
     }
 
@@ -148,6 +152,19 @@ public struct ConnectionProfile: Sendable, Equatable, Identifiable {
             raw.removeValue(forKey: "showThoughts")
             raw.removeValue(forKey: "show_thoughts")
         }
+    }
+
+    /// `prompt-post-processing`, as `/prompt-post-processing` reports it
+    /// ("none" for no processing). Empty when the profile never recorded it.
+    public var promptPostProcessing: String {
+        get { raw["prompt-post-processing"]?.stringValue ?? "" }
+        set { raw["prompt-post-processing"] = .string(newValue) }
+    }
+
+    /// `examples-as-turns`, an app field like `stream` (not in SillyTavern).
+    public var examplesAsTurns: Bool {
+        get { raw["examples-as-turns"].isTruthy }
+        set { raw["examples-as-turns"] = .bool(newValue) }
     }
 
     public static func apiString(for provider: ChatProvider) -> String {
@@ -368,6 +385,8 @@ public struct ConnectionProfileLibrary: Sendable, Equatable {
             reasoningEffort: chatSettings.reasoningEffort.isEmpty ? "auto" : chatSettings.reasoningEffort,
             stream: chatSettings.streaming,
             showThoughts: chatSettings.showThoughts,
+            promptPostProcessing: chatSettings.promptPostProcessing.isEmpty ? "none" : chatSettings.promptPostProcessing,
+            examplesAsTurns: chatSettings.examplesAsTurns,
             preserving: existing?.raw ?? JSONObject()
         )
     }
@@ -453,6 +472,13 @@ public struct ConnectionProfileLibrary: Sendable, Equatable {
         }
         if !profile.reasoningEffort.isEmpty {
             oai["reasoning_effort"] = .string(profile.reasoningEffort)
+        }
+        // `/prompt-post-processing <value>`: an invalid value changes nothing.
+        if let type = PromptProcessing(commandValue: profile.promptPostProcessing) {
+            oai["custom_prompt_post_processing"] = .string(type.rawValue)
+        }
+        if profile.raw["examples-as-turns"] != nil {
+            oai["examples_as_turns"] = .bool(profile.examplesAsTurns)
         }
         if profile.raw["stream"] != nil || profile.raw["stream_openai"] != nil {
             oai["stream_openai"] = .bool(profile.stream)

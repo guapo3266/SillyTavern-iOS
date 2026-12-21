@@ -77,6 +77,9 @@ public struct ChatCompletionSettings: Sendable {
     }
     /// `custom_prompt_post_processing`.
     public var promptPostProcessing: String { string("custom_prompt_post_processing") }
+    /// `examples_as_turns`, not in SillyTavern: dialogue examples go as real
+    /// user and assistant turns (`PromptConverters.examplesAsTurns`).
+    public var examplesAsTurns: Bool { flag("examples_as_turns") }
     public var streaming: Bool { flag("stream_openai") }
     public var temperature: Double { number("temp_openai") }
     public var frequencyPenalty: Double { number("freq_pen_openai") }

@@ -87,6 +87,63 @@ struct PromptInspectorTests {
         #expect(parsedBody == report.requestBody)
     }
 
+    @Test func wireJSONShowsSquashAndPostProcessingWhileSectionsStayApart() throws {
+        let character = try Self.seraphina()
+        let chat = [
+            ChatMessage(name: "Seraphina", isUser: false, text: "Welcome, {{user}}."),
+            ChatMessage(name: "Alex", isUser: true, text: "Tell me about the library."),
+        ]
+        let settings: JSONObject = [
+            "power_user": [
+                "persona_description": "Alex is a botanist.",
+                "persona_description_position": 0,
+            ],
+        ]
+        func report(_ oaiSettings: JSONObject) -> PromptInspectionReport {
+            let oai = ChatCompletionSettings(oaiSettings)
+            let input = GenerationInput(
+                character: character,
+                chat: chat,
+                chatMetadata: JSONObject(),
+                userName: "Alex",
+                settings: settings,
+                chatCompletion: oai,
+                promptManager: PromptManagerState(settings: oai.raw)
+            )
+            return PromptInspector.inspect(input, services: makeServices(character: character, chat: chat))
+        }
+        func wire(_ report: PromptInspectionReport) -> [JSONObject] {
+            (report.requestBody["messages"]?.arrayValue ?? []).compactMap(\.objectValue)
+        }
+        var oai: JSONObject = [
+            "chat_completion_source": "custom",
+            "custom_url": "https://example.test/v1",
+            "openai_max_context": 32_000,
+            "openai_max_tokens": 400,
+        ]
+
+        let plain = report(oai)
+        let plainFirst = wire(plain).first?["content"]?.stringValue ?? ""
+        #expect(!plainFirst.contains("Alex is a botanist."))
+
+        // Squash: the sections stay apart, but the JSON is what a real generation sends.
+        oai["squash_system_messages"] = true
+        let squashed = report(oai)
+        #expect(squashed.sections.contains { $0.identifier == "main" })
+        #expect(squashed.sections.contains { $0.identifier == "personaDescription" })
+        let squashedFirst = wire(squashed).first?["content"]?.stringValue ?? ""
+        #expect(squashedFirst.hasPrefix(plainFirst))
+        #expect(squashedFirst.contains("Alex is a botanist."))
+        #expect(wire(squashed).count < wire(plain).count)
+
+        // Post-processing runs before the JSON is shown: Strict leaves one system message.
+        oai["squash_system_messages"] = false
+        oai["custom_prompt_post_processing"] = "strict"
+        let strict = wire(report(oai))
+        #expect(strict.first?["role"] == "system")
+        #expect(strict.dropFirst().allSatisfy { $0["role"]?.stringValue != "system" })
+    }
+
     @Test func dryRunInspectionReportsActivatedWorldInfoWithoutMutatingTimedEffects() throws {
         let character = try Self.seraphina()
         let chat = [

@@ -412,6 +412,17 @@ public struct ConnectionProfileEditorSheet: View {
         )
     }
 
+    /// The profile records `/prompt-post-processing` values ("none"); the picker
+    /// shares the settings' values ("") with the connection screen.
+    private var postProcessingBinding: Binding<String> {
+        Binding(
+            get: {
+                PromptProcessing(commandValue: draft.promptPostProcessing)?.rawValue ?? draft.promptPostProcessing
+            },
+            set: { draft.promptPostProcessing = PromptProcessing(rawValue: $0)?.commandValue ?? $0 }
+        )
+    }
+
     public var body: some View {
         NavigationStack {
             Form {
@@ -457,6 +468,18 @@ public struct ConnectionProfileEditorSheet: View {
                     } label: {
                         Image(systemName: "shield")
                     }
+                    Picker(selection: postProcessingBinding) {
+                        ForEach(PromptProcessingChoice.values(including: postProcessingBinding.wrappedValue), id: \.self) {
+                            Text(PromptProcessingChoice.title($0)).tag($0)
+                        }
+                    } label: {
+                        Image(systemName: "arrow.triangle.merge")
+                    }
+                    .accessibilityLabel(Text("Post-procesado"))
+                    Toggle(isOn: $draft.examplesAsTurns) {
+                        Image(systemName: "text.bubble")
+                    }
+                    .accessibilityLabel(Text("Ejemplos como turnos"))
                 }
 
                 Section {
