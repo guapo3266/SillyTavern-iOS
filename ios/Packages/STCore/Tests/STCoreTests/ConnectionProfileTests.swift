@@ -117,7 +117,8 @@ struct ConnectionProfileTests {
         lib.upsert(goProfile)
 
         // Applying OpenAI profile applies StoryPreset AND overrides stream/showThoughts from profile.
-        #expect(lib.applyProfile(withID: openAIProfile.id, store: store))
+        let appliedOpenAI = lib.applyProfile(withID: openAIProfile.id, store: store)
+        #expect(appliedOpenAI)
         #expect(lib.selectedProfileID == openAIProfile.id)
 
         let oai1 = ChatCompletionSettings(settings: lib.settings)
@@ -134,7 +135,8 @@ struct ConnectionProfileTests {
         #expect(oai1.reasoningEffort == "medium")
 
         // Switching to Go profile updates provider, URL, model, and flags.
-        #expect(lib.applyProfile(withID: goProfile.id, store: store))
+        let appliedGo = lib.applyProfile(withID: goProfile.id, store: store)
+        #expect(appliedGo)
         #expect(lib.selectedProfileID == goProfile.id)
         let oai2 = ChatCompletionSettings(settings: lib.settings)
         #expect(ChatProvider.current(in: oai2) == .openCodeGo)
@@ -219,9 +221,11 @@ struct ConnectionProfileTests {
         #expect(dup?.name == "Char copia")
 
         // Deleting a bound/selected profile clears selectedProfileID and characterProfiles entries.
-        #expect(lib.deleteProfile(withID: p2.id))
+        let deletedBound = lib.deleteProfile(withID: p2.id)
+        #expect(deletedBound)
         #expect(lib.profileID(forCharacter: "Seraphina.png") == nil)
-        #expect(lib.deleteProfile(withID: p1.id))
+        let deletedSelected = lib.deleteProfile(withID: p1.id)
+        #expect(deletedSelected)
         #expect(lib.selectedProfileID == nil)
     }
 

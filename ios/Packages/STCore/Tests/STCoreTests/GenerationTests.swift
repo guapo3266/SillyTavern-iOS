@@ -425,7 +425,7 @@ struct GenerationTests {
                      "content": "Preset main for {{char}} and {{user}}."],
                     ["identifier": "chatHistory", "name": "Chat History", "system_prompt": true, "marker": true],
                     ["identifier": "jailbreak", "name": "Post-History Instructions", "system_prompt": true, "role": "system",
-                     "content": jailbreakContent],
+                     "content": .string(jailbreakContent)],
                 ],
                 "prompt_order": [[
                     "character_id": 100_001,
@@ -464,6 +464,7 @@ struct GenerationTests {
         let withBoth = run(jailbreakContent: "Preset PHI for {{char}}.")
         #expect(withBoth.map { $0["content"]?.stringValue ?? "" } == [
             "Preset main for Shikimori and Jonathan.\n\nCard rules for Shikimori and Jonathan.",
+            "[Start a new Chat]",
             "Hi",
             "Preset PHI for Shikimori.\n[Card PHI for Shikimori.]",
         ])
@@ -471,6 +472,7 @@ struct GenerationTests {
         let withEmptyJailbreak = run(jailbreakContent: "")
         #expect(withEmptyJailbreak.map { $0["content"]?.stringValue ?? "" } == [
             "Preset main for Shikimori and Jonathan.\n\nCard rules for Shikimori and Jonathan.",
+            "[Start a new Chat]",
             "Hi",
             "\n[Card PHI for Shikimori.]",
         ])

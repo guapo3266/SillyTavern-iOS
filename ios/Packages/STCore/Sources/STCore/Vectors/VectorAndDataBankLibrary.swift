@@ -1090,7 +1090,7 @@ extension DataStore {
     }
 
     public func readDataBankText(for attachment: DataBankAttachment) throws -> String {
-        guard let url = userFileURL(forPath: attachment.url) else {
+        guard let url = userFileLocation(forPath: attachment.url) else {
             throw DataStoreError.invalidFile(attachment.url)
         }
         guard fileExists(url) else {
@@ -1104,7 +1104,7 @@ extension DataStore {
     }
 
     public func updateDataBankText(_ text: String, for attachment: inout DataBankAttachment) throws {
-        guard let url = userFileURL(forPath: attachment.url) else {
+        guard let url = userFileLocation(forPath: attachment.url) else {
             throw DataStoreError.invalidFile(attachment.url)
         }
         let data = Data(text.utf8)
@@ -1113,7 +1113,7 @@ extension DataStore {
     }
 
     public func deleteDataBankFile(forPath path: String) throws {
-        guard let url = userFileURL(forPath: path) else {
+        guard let url = userFileLocation(forPath: path) else {
             throw DataStoreError.invalidFile(path)
         }
         if fileExists(url) {

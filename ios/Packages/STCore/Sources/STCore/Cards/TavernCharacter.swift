@@ -95,7 +95,7 @@ public struct TavernCharacter: Sendable, Equatable, Identifiable {
     public var depthPrompt: (prompt: String, depth: Int, role: String) {
         let prompt = card.value(atPath: "data.extensions.depth_prompt.prompt")?.stringValue ?? ""
         let depthValue = card.value(atPath: "data.extensions.depth_prompt.depth").jsNumber
-        let depth = depthValue.isFinite ? Int(depthValue) : 4
+        let depth = depthValue.finiteOr(4).boundedInt ?? 4
         let role = card.value(atPath: "data.extensions.depth_prompt.role")?.stringValue ?? "system"
         return (prompt, depth, role)
     }

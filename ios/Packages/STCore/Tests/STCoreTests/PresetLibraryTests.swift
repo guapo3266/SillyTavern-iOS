@@ -333,17 +333,16 @@ struct PresetLibraryTests {
         #expect(result.messages.contains { $0["content"] == "Be concise." && $0["role"] == "system" })
 
         // Deletion refuses built-in system prompts and markers.
-        #expect(!state.deletePrompt(withIdentifier: "main"))
-        #expect(!state.deletePrompt(withIdentifier: "nsfw"))
-        #expect(!state.deletePrompt(withIdentifier: "jailbreak"))
-        #expect(!state.deletePrompt(withIdentifier: "enhanceDefinitions"))
-        #expect(!state.deletePrompt(withIdentifier: "chatHistory"))
-        #expect(!state.deletePrompt(withIdentifier: "worldInfoBefore"))
+        for identifier in ["main", "nsfw", "jailbreak", "enhanceDefinitions", "chatHistory", "worldInfoBefore"] {
+            let deleted = state.deletePrompt(withIdentifier: identifier)
+            #expect(!deleted, "\(identifier)")
+        }
         #expect(state.prompt(withIdentifier: "main") != nil)
         #expect(state.prompt(withIdentifier: "chatHistory") != nil)
 
         // Deletion succeeds for custom prompts and removes from both prompts and order.
-        #expect(state.deletePrompt(withIdentifier: customID))
+        let deletedCustom = state.deletePrompt(withIdentifier: customID)
+        #expect(deletedCustom)
         #expect(state.prompt(withIdentifier: customID) == nil)
         #expect(!state.order.contains { $0.identifier == customID })
     }
@@ -408,7 +407,8 @@ struct PresetLibraryTests {
 
         // System prompt reset restores default content.
         var resettable = restored
-        #expect(resettable.resetSystemPrompt(withIdentifier: "main"))
+        let didReset = resettable.resetSystemPrompt(withIdentifier: "main")
+        #expect(didReset)
         #expect(resettable.prompt(withIdentifier: "main")?["content"] == PromptManagerState.defaultPrompts[0]["content"])
     }
 }

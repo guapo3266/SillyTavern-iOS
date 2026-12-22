@@ -70,7 +70,7 @@ public struct ReasoningSettings: Sendable, Equatable {
         autoExpand = source["auto_expand"].isTruthy
         showHidden = source["show_hidden"].isTruthy
         let additions = source["max_additions"].coalesce(1).jsNumber
-        maxAdditions = additions.isFinite ? Int(additions) : 1
+        maxAdditions = additions.finiteOr(1).boundedInt ?? 1
     }
 }
 

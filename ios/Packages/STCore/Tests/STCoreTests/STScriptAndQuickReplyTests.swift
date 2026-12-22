@@ -138,7 +138,7 @@ struct STScriptAndQuickReplyTests {
         /setvar key=bag index=coins as=number 42 |
         /let temp alpha |
         /var temp beta |
-        /pass {{getvar::hp}}-{{getglobalvar::gold}}-{{getvar::bag::coins}}-{{var::temp}}
+        /pass {{getvar::hp}}-{{getglobalvar::gold}}-{{getvarkey::bag::coins}}-{{var::temp}}
         """
 
         let result = try await STScriptEngine.execute(script, context: &context)
@@ -151,7 +151,7 @@ struct STScriptAndQuickReplyTests {
 
         var flushContext = STScriptContext(settings: settings, chatMetadata: metadata)
         let afterFlush = try await STScriptEngine.execute(
-            "/flushvar hp | /flushglobalvar gold | /pass {{getvar::hp}}|{{getglobalvar::gold}}",
+            "/flushvar hp | /flushglobalvar gold | /pass {{getvar::hp}}\\|{{getglobalvar::gold}}",
             context: &flushContext
         )
         #expect(afterFlush.pipe == "|")
@@ -192,7 +192,7 @@ struct STScriptAndQuickReplyTests {
             context: &abortContext
         )
         #expect(aborted.isAborted == true)
-        #expect(aborted.pipe == "kept")
+        #expect(aborted.pipe == "")
         #expect(aborted.echoMessages.isEmpty)
     }
 

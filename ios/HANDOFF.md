@@ -518,7 +518,13 @@ Rediseño 100 % nativo definido punto por punto con el usuario:
 - **Razonamiento apagado en NanoGPT.** Se envía `reasoning: {effort: none}` (`NanoGPT.thinkingOff`). Probado el 2026-12-21: DeepSeek V4 Flash pasó de 104 tokens de razonamiento a 0, e `include_reasoning: false` solo lo oculta. Los modelos que siempre piensan responden HTTP 400 (Mistral 5 Nano), así que la petición lleva `fallbackBody` y `ChatHTTPClient` la repite sin ese campo. Si el usuario escribió su propio `reasoning` en el cuerpo, no hay reintento.
 - **Respuesta cortada.** Si `finish_reason` es `length`, el botón Continuar del pie se pone naranja y dice «Cortada». Se guarda solo en memoria (`ChatModel.cutReply`).
 - **Kitani.** La cuenta del usuario fija MeroMero v2 a ese proveedor. Responde HTTP 400 a `frequency_penalty`, `presence_penalty`, `repetition_penalty`, `top_k`, `min_p` o `seed` con un valor activo, y acepta los neutros. Por eso «Rol Rápido Hy4» (0.25 / 0.4) falla con MeroMero y «Rol Rápido MeroMero» no. A ratos deja peticiones colgadas o responde 502, también con el cuerpo de antes.
-- **Tests.** El target `STCoreTests` no compilaba desde después de #15 y `ios-core-tests.yml` fallaba en cada push. El arreglo va en un commit aparte (pendiente).
+- **Tests.** El target `STCoreTests` no compilaba desde después de #15 y `ios-core-tests.yml` fallaba en cada push. Se arreglaron los errores de compilación y las expectativas que contradecían a ST. Falta el resultado de la suite completa.
+- **Fallos de la app que salieron al revisar los tests**, comprobados contra el código de ST:
+  - En los grupos en modo unir, `<FIELDNAME>` se sustituía por `description`, `mes_example`, etc. ST usa `Description`, `Personality`, `Scenario` y `Example Messages`, y también lo sustituye dentro del propio campo (`GroupLibrary.joinCardField`).
+  - El nombre del archivo al exportar un script de Regex sigue el `sanitizeFileName` de la extensión (`regex-mi_script.json`).
+  - Borrar un documento del Data Bank cuyo archivo ya no existe daba error. Editarlo ahora lo vuelve a crear (`userFileLocation`).
+  - Un número enorme en una tarjeta, script o ajuste importado (`1e30`) cerraba la app en siete lugares que usaban `Int(_:)`. Ahora usan `boundedInt`.
+  - El chat exportado como texto termina con una línea en blanco, como en ST.
 
 ## Siguiente paso
 

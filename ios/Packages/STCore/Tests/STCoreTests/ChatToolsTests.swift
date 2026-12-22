@@ -82,7 +82,7 @@ struct ChatToolsTests {
         var environment = ChatCompletionEnvironment(
             settings: ChatCompletionSettings(oai),
             promptManager: PromptManagerState(settings: oai),
-            counter: WordTokenCounter()
+            counter: ChatMessageTokenCounter(tokenizer: nil, tiktokenRules: false)
         ) { text, _, _ in text ?? "" }
         environment.imageInlining = true
         environment.loadImage = { store.loadInlineImage(path: $0) }
@@ -151,7 +151,7 @@ struct ChatToolsTests {
 
         let txt = ChatBranchAndSearch.exportPlainText(from: chat)
         #expect(!txt.contains("Hidden note"))
-        #expect(txt == "Alex: Where is the silver key?\n\nSeraphina: In the library.\nLook behind the clock.")
+        #expect(txt == "Alex: Where is the silver key?\n\nSeraphina: In the library.\nLook behind the clock.\n\n")
 
         let jsonl = ChatBranchAndSearch.exportJSONL(from: chat)
         let importedID = try store.importChat(jsonl, avatar: "Seraphina.png", fileName: "Library Run.jsonl")

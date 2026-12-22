@@ -295,12 +295,12 @@ struct GroupLibraryTests {
         #expect(joinedExcludeMuted.name == "Alice")
         #expect(joinedExcludeMuted.avatar == "Alice.png")
         #expect(joinedExcludeMuted.description == """
-        [description - Alice]: Alice wields a sword. [end]
-        [description - Bob]: Bob casts spells. [end]
+        [Description - Alice]: Alice wields a sword. [end]
+        [Description - Bob]: Bob casts spells. [end]
         """)
         #expect(joinedExcludeMuted.personality == """
-        [personality - Alice]: Brave [end]
-        [personality - Bob]: Clever [end]
+        [Personality - Alice]: Brave [end]
+        [Personality - Bob]: Clever [end]
         """)
         #expect(joinedExcludeMuted.exampleMessages.contains("<START>\n{{user}}: Ready?\nAlice: Always."))
         #expect(!joinedExcludeMuted.description.contains("shadows"))
@@ -308,7 +308,7 @@ struct GroupLibraryTests {
         // AppendIncludeDisabled includes muted Carol as well.
         group.generationMode = .appendIncludeDisabled
         let joinedAll = GroupLibrary.makeGenerationCharacter(for: alice, group: group, members: members)
-        #expect(joinedAll.description.contains("[description - Carol]: Carol hides in shadows. [end]"))
+        #expect(joinedAll.description.contains("[Description - Carol]: Carol hides in shadows. [end]"))
 
         // Group nudge formatting and member reordering helpers.
         let nudge = GroupLibrary.formatGroupNudge(speaker: bob, userName: "Hero")

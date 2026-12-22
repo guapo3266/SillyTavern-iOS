@@ -281,7 +281,7 @@ public struct ThemeSettings: Sendable, Equatable {
                 return Self.defaultChatDisplay
             }
             let numeric = value.jsNumber
-            return numeric.isFinite ? Int(numeric) : Self.defaultChatDisplay
+            return numeric.isFinite ? numeric.boundedInt ?? Self.defaultChatDisplay : Self.defaultChatDisplay
         }
         set {
             setPowerValue(.number(Double(newValue)), for: "chat_display")

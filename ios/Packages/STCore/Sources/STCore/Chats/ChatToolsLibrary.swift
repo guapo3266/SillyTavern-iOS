@@ -141,9 +141,9 @@ public enum ChatBranchAndSearch {
                 .replacingOccurrences(of: "\r\n", with: "\n")
                 .replacingOccurrences(of: "\r", with: "\n")
             guard !rawText.isEmpty else { continue }
-            chunks.append("\(message.name): \(rawText)")
+            chunks.append("\(message.name): \(rawText)\n\n")
         }
-        return chunks.joined(separator: "\n\n")
+        return chunks.joined()
     }
 
     /// Exports the chat as SillyTavern `.jsonl` bytes.
@@ -348,6 +348,16 @@ extension DataStore {
             return filesCandidate
         }
         return nil
+    }
+
+    /// Where a user file is or would be, whether or not it exists. `nil` only
+    /// for a path that leaves `directories.files`.
+    func userFileLocation(forPath rawPath: String) -> URL? {
+        if let existing = userFileURL(forPath: rawPath) { return existing }
+        guard let relative = safeRelativeComponents(rawPath)?.joined(separator: "/") else { return nil }
+        return [directories.root, directories.files]
+            .map { $0.appendingPathComponent(relative, isDirectory: false) }
+            .first { isUnder($0, parent: directories.files) }
     }
 
     /// Reads an image from `user/images/` or `root` and base64-encodes it with MIME type for `GenerationServices.loadImage`.

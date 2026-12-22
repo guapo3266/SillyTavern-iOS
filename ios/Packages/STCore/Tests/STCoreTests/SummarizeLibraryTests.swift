@@ -68,7 +68,7 @@ struct SummarizeLibraryTests {
 
     @Test func chatMetadataAndPerMessageHistorySyncAndRestore() {
         var metadata = JSONObject()
-        var msg0 = ChatMessage(name: "User", isUser: true, text: "We arrive at the tavern.")
+        let msg0 = ChatMessage(name: "User", isUser: true, text: "We arrive at the tavern.")
         var msg1 = ChatMessage(name: "Innkeeper", isUser: false, text: "Welcome travelers.")
         msg1.extra = ["memory": .string("They reached the tavern.")]
         var chat = [msg0, msg1]

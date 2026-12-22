@@ -150,8 +150,8 @@ public struct SummarizeSettings: Sendable, Equatable {
             if let intVal = value.intValue {
                 return intVal
             }
-            if let num = value.doubleValue, num.isFinite {
-                return Int(num)
+            if let num = value.doubleValue, num.isFinite, let bounded = num.boundedInt {
+                return bounded
             }
             if let str = value.stringValue, let parsed = Int(jsTrim(str)) {
                 return parsed

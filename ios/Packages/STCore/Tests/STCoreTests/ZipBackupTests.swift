@@ -27,9 +27,13 @@ struct ZipBackupTests {
         let storedZip = try ZipArchive.encode(entries, compress: false)
         let deflatedZip = try ZipArchive.encode(entries, compress: true)
 
-        // Signatures present and deflate shrinks compressible text.
+        // Signature present; deflate shrinks compressible text where it exists.
         #expect(deflatedZip.starts(with: [0x50, 0x4B, 0x03, 0x04]))
+        #if os(iOS) || os(macOS) || os(tvOS) || os(watchOS) || os(visionOS)
         #expect(deflatedZip.count < storedZip.count)
+        #else
+        #expect(deflatedZip == storedZip)
+        #endif
 
         let decodedStored = try ZipArchive.decode(storedZip)
         let decodedDeflated = try ZipArchive.decode(deflatedZip)

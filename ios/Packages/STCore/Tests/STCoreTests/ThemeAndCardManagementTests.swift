@@ -207,8 +207,18 @@ struct ThemeAndCardManagementTests {
         #expect(cardObject["fav"] == false)
         #expect(cardObject.value(atPath: "data.extensions.fav") == false)
         #expect(cardObject["chat"] == nil)
+        // The card keeps the V1 fields at the top level, so the validator stops
+        // at 1, as SillyTavern's does; the V2 part alone has to validate too.
         var validator = TavernCardValidator(card: cardObject)
-        #expect(validator.validate() == 2)
+        let version = validator.validate()
+        #expect(version == 1)
+        var v2Card = JSONObject()
+        for key in ["spec", "spec_version", "data"] {
+            v2Card[key] = cardObject[key]
+        }
+        var v2Validator = TavernCardValidator(card: v2Card)
+        let v2Version = v2Validator.validate()
+        #expect(v2Version == 2)
     }
 
     @Test func characterDuplicateAndDeleteWithAndWithoutChats() throws {
@@ -282,7 +292,8 @@ struct ThemeAndCardManagementTests {
         library.upsert(sourcePersona)
         library.toggleDefault("alex.png")
 
-        let duplicated = try #require(library.duplicate(avatar: "alex.png", newAvatar: "alex_copy.png"))
+        let duplicate = library.duplicate(avatar: "alex.png", newAvatar: "alex_copy.png")
+        let duplicated = try #require(duplicate)
         #expect(duplicated.avatar == "alex_copy.png")
         #expect(duplicated.name == "Alex")
         #expect(duplicated.title == "Scout")
@@ -357,8 +368,10 @@ struct ThemeAndCardManagementTests {
         #expect(tags.toggleTag(fantasy.id, for: alice.avatar) == false)
         #expect(tags.hasTag(fantasy.id, on: alice.avatar) == false)
 
-        let noir = try #require(tags.createTag(named: "Noir", color: "rgba(40, 40, 60, 1)"))
-        #expect(tags.renameTag(id: noir.id, to: "Cyber Noir"))
+        let created = tags.createTag(named: "Noir", color: "rgba(40, 40, 60, 1)")
+        let noir = try #require(created)
+        let renamed = tags.renameTag(id: noir.id, to: "Cyber Noir")
+        #expect(renamed)
         tags.setTagColor(id: noir.id, color: "rgba(20, 120, 200, 1)")
         #expect(tags.tag(id: noir.id)?.name == "Cyber Noir")
         #expect(tags.tag(id: noir.id)?.color == "rgba(20, 120, 200, 1)")

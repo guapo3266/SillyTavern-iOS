@@ -153,7 +153,7 @@ public struct WorldInfoEditableEntry: Sendable, Equatable, Identifiable {
                 return 1
             }
             let level = value.jsNumber
-            return level.isFinite && level > 0 ? Int(level) : nil
+            return level.isFinite && level > 0 ? level.boundedInt : nil
         }
         set {
             guard let level = newValue, level > 0 else {

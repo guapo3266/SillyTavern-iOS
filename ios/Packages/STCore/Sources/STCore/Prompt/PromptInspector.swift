@@ -485,7 +485,7 @@ public enum PromptInspector: Sendable {
         if !substitutedNote.isEmpty {
             let position = ExtensionPromptPosition(rawValue: note.prompt.position) ?? .inChat
             let role = (ExtensionPromptRole(rawValue: note.prompt.role) ?? .system).chatRole
-            let depth = note.prompt.depth.isFinite ? Int(note.prompt.depth) : 4
+            let depth = note.prompt.depth.finiteOr(4).boundedInt ?? 4
             let key = ExtensionPrompts.Key.authorsNote
             appendReport(ActiveExtensionPromptReport(
                 id: key,

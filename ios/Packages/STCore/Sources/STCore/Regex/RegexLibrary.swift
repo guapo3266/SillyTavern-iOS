@@ -23,7 +23,7 @@ extension RegexScript: Identifiable {
     public var substituteRegex: Int {
         guard let value = raw["substituteRegex"], !value.isNull else { return 0 }
         let number = value.jsNumber
-        return number.isFinite ? Int(number) : 0
+        return number.finiteOr(0).boundedInt ?? 0
     }
 
     public var minDepth: Int? { Self.optionalDepth(raw["minDepth"]) }
@@ -454,10 +454,10 @@ public enum RegexLibrary {
         JSON.stringifyData(encodeScripts(scripts), indent: indent)
     }
 
+    /// The regex extension's own `sanitizeFileName`, not the server's.
     public static func exportFileName(for script: RegexScript) -> String {
-        let base = script.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let sanitized = STFormat.sanitizeFileName(base.isEmpty ? "script" : base)
-        return "regex-\(sanitized.isEmpty ? "script" : sanitized).json"
+        let name = RegexHelper.replace(#"[\s.<>:"/\\|?*\x00-\x1F\x7F]"#, in: script.name) { _ in "_" }
+        return "regex-\(name.lowercased()).json"
     }
 
     // MARK: Parsing helpers & Live Preview

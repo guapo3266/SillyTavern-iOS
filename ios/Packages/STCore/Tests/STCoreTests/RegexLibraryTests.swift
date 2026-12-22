@@ -81,7 +81,7 @@ struct RegexLibraryTests {
         RegexLibrary.setGlobalScripts(scripts, in: &settings)
         #expect(RegexLibrary.globalScripts(in: settings).first?.isDisabled == true)
 
-        RegexLibrary.delete(id: first.id, in: &scripts)
+        RegexLibrary.delete(id: first.id, from: &scripts)
         RegexLibrary.setGlobalScripts(scripts, in: &settings)
         #expect(RegexLibrary.globalScripts(in: settings).map(\.id) == [second.id])
     }
@@ -250,6 +250,7 @@ struct RegexLibraryTests {
             _ = try RegexLibrary.importScripts(from: #"["bad"]"#)
         }
         #expect(RegexLibrary.exportFileName(for: original) == "regex-clean.json")
+        #expect(RegexLibrary.exportFileName(for: RegexScript(name: "Mi Script v1.2", findRegex: "a")) == "regex-mi_script_v1_2.json")
     }
 
     @Test func livePreviewIgnoresDisabledAndAppliesMacrosAndTrims() {

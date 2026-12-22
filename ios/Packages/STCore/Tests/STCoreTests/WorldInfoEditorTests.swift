@@ -64,14 +64,16 @@ struct WorldInfoEditorTests {
         // Update entry.
         second.content = "Updated woodland"
         second.delayUntilRecursionLevel = 3
-        #expect(book.updateEntry(second))
+        let updatedSecond = book.updateEntry(second)
+        #expect(updatedSecond)
         #expect(book.entry(uid: 1)?.content == "Updated woodland")
         #expect(book.entry(uid: 1)?.delayUntilRecursion == true)
         #expect(book.entry(uid: 1)?.delayUntilRecursionLevel == 3)
         #expect(book.entry(uid: 1)?.characterFilter == WorldInfoCharacterFilter(isExclude: true, names: ["Seraphina"], tags: ["t1"]))
 
         // Duplicate entry gets next uid & displayIndex while copying fields.
-        let duplicated = try #require(book.duplicateEntry(uid: 1))
+        let duplicate = book.duplicateEntry(uid: 1)
+        let duplicated = try #require(duplicate)
         #expect(duplicated.uid == 2)
         #expect(duplicated.displayIndex == 2)
         #expect(duplicated.comment == "Eldoria")
@@ -79,9 +81,11 @@ struct WorldInfoEditorTests {
         #expect(duplicated.key == ["eldoria", "forest"])
 
         // Delete middle entry; next entry increments without reusing deleted uid.
-        #expect(book.deleteEntry(uid: 1))
+        let deletedSecond = book.deleteEntry(uid: 1)
+        #expect(deletedSecond)
         #expect(book.entry(uid: 1) == nil)
-        #expect(!book.updateEntry(second))
+        let updatedDeleted = book.updateEntry(second)
+        #expect(!updatedDeleted)
         #expect(book.entries.map(\.uid) == [0, 2])
 
         let third = book.createEntry()
@@ -120,6 +124,7 @@ struct WorldInfoEditorTests {
                     "key": ["dragon"],
                     "comment": "Dragon",
                     "content": "Fire-breathing beast",
+                    "position": 0,
                     "unknownEntryField": ["nested": "keep-me"],
                 ],
             ],
@@ -129,9 +134,11 @@ struct WorldInfoEditorTests {
         var book = WorldInfoBook(raw: try store.loadWorld(named: "Myth"))
         var entry = try #require(book.entry(uid: 4))
         entry.order = 250
-        #expect(book.updateEntry(entry))
+        let updatedEntry = book.updateEntry(entry)
+        #expect(updatedEntry)
 
-        let dup = try #require(book.duplicateEntry(uid: 4))
+        let duplicate = book.duplicateEntry(uid: 4)
+        let dup = try #require(duplicate)
         #expect(dup.uid == 5)
         #expect(dup.raw["unknownEntryField"]?["nested"] == "keep-me")
 

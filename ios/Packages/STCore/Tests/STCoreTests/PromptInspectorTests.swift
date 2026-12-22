@@ -72,7 +72,8 @@ struct PromptInspectorTests {
         #expect(report.maxResponseTokens == 400)
         #expect(report.availableContextTokens == 31_600)
         #expect(report.totalPromptTokens > 0)
-        #expect(report.remainingBudgetTokens == 31_600 - report.totalPromptTokens)
+        // SillyTavern reserves 3 tokens to prime the reply.
+        #expect(report.remainingBudgetTokens == 31_600 - 3 - report.totalPromptTokens)
 
         // Dry-run skips system message squashing, keeping prompt sections separate.
         #expect(report.sections.contains { $0.identifier == "main" && $0.role == "system" && $0.tokens > 0 })
@@ -220,7 +221,10 @@ struct PromptInspectorTests {
         var dryCheck = input
         dryCheck.dryRun = true
         let dryPrepared = GenerationPlanner.prepare(dryCheck, services: makeServices(character: character, chat: chat) { $0 == "MoonLore" ? worldBook : nil })
-        #expect(dryPrepared.chatMetadata["timedWorldInfo"] == nil)
+        // SillyTavern creates the empty maps in a dry run too.
+        let timedEffects = dryPrepared.chatMetadata["timedWorldInfo"]
+        #expect(timedEffects?["sticky"]?.objectValue?.isEmpty == true)
+        #expect(timedEffects?["cooldown"]?.objectValue?.isEmpty == true)
     }
 
     @Test func dryRunInspectionReportsActiveExtensionPrompts() throws {

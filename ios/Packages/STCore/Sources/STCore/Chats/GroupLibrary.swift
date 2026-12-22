@@ -473,28 +473,28 @@ public enum GroupLibrary: Sendable {
 
         let includedMembers = resolveIncludedMembers(for: speaker, group: group, members: members)
         let joinedDescription = joinCardField(
-            fieldName: "description",
+            fieldName: "Description",
             isExampleMessages: false,
             members: includedMembers,
             group: group,
             userName: userName
         ) { $0.description }
         let joinedPersonality = joinCardField(
-            fieldName: "personality",
+            fieldName: "Personality",
             isExampleMessages: false,
             members: includedMembers,
             group: group,
             userName: userName
         ) { $0.personality }
         let joinedScenario = joinCardField(
-            fieldName: "scenario",
+            fieldName: "Scenario",
             isExampleMessages: false,
             members: includedMembers,
             group: group,
             userName: userName
         ) { $0.scenario }
         let joinedExamples = joinCardField(
-            fieldName: "mes_example",
+            fieldName: "Example Messages",
             isExampleMessages: true,
             members: includedMembers,
             group: group,
@@ -614,7 +614,7 @@ public enum GroupLibrary: Sendable {
             guard !raw.isEmpty else { continue }
 
             let bodySource: String
-            if isExampleMessages, !raw.lowercased().hasPrefix("<start>") {
+            if isExampleMessages, !ChatHistoryFormatting.startsWith(raw, "<START>") {
                 bodySource = "<START>\n\(raw)"
             } else {
                 bodySource = raw
@@ -624,7 +624,8 @@ public enum GroupLibrary: Sendable {
             let suffixTemplate = replaceFieldName(group.generationModeJoinSuffix, with: fieldName)
 
             let prefix = replaceCharacterAndUserMacros(prefixTemplate, charName: member.name, userName: userName)
-            let body = replaceCharacterAndUserMacros(bodySource, charName: member.name, userName: userName)
+            let bodyTemplate = jsTrim(replaceFieldName(bodySource, with: fieldName))
+            let body = replaceCharacterAndUserMacros(bodyTemplate, charName: member.name, userName: userName)
             let suffix = replaceCharacterAndUserMacros(suffixTemplate, charName: member.name, userName: userName)
 
             parts.append(prefix + body + suffix)
