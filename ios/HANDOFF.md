@@ -550,7 +550,9 @@ El usuario pasó de Sideloadly a SideStore para actualizar la app desde el iPhon
 - **Lista:** `https://github.com/guapo3266/SillyTavern-iOS/releases/latest/download/apps.json`. La escribe `ios/Tools/sidestore/make_source.py` leyendo la propia IPA (versión, tamaño, hash, iOS mínimo y permisos), porque SideStore rechaza la descarga si algo no coincide.
 - **Versión:** SideStore solo ofrece una actualización si sube `mayor.menor.parche`. Por eso la versión sale del número de ejecución. `project.yml` conserva 0.1.0 (2) para Codemagic.
 - **En el iPhone (iPhone 12, iOS 27.2):** SideStore 0.7.0-alpha, instalada con iloader y el mismo Apple ID de Sideloadly. LocalDevVPN ya no está en la App Store, así que usa WireGuard con EMProxy y «Device IP» `10.7.0.1`. Se renovó a sí misma con éxito.
-- **Sin comprobar:** que SideStore instale SillyTavern encima de la copia de Sideloadly y conserve los datos. Por el código, usa el mismo identificador (`app.stnative.SillyTavern.WT82ZTJC7Z`). Hay una copia de los datos en `C:\Users\guapo\Downloads\SillyTavern-respaldo-iPhone-2026-12-22`.
+- **Publicada: 0.2.19** (commit `05c4873ef`, run `51183381970`, en `macos-15-intel`, 58803762 bytes). La lista, la IPA y el icono se descargan sin iniciar sesión, y el tamaño y el hash coinciden. La 0.2.18 se canceló en la cola de Apple Silicon.
+- **Límite de 3 apps:** es por iPhone, no por cuenta. Actualizar una app que ya está instalada no gasta otro lugar.
+- **Sin comprobar:** que SideStore instale SillyTavern encima de la copia de Sideloadly y conserve los datos. Por el código, usa el mismo identificador (`app.stnative.SillyTavern.WT82ZTJC7Z`). Hay una copia de los datos en `C:\Users\guapo\Downloads\SillyTavern-respaldo-iPhone-2026-12-22-antes-de-SideStore` (8 chats, 101 mensajes).
 
 ## Siguiente paso
 
