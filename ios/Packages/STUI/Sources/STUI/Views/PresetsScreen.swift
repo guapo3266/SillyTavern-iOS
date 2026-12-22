@@ -106,7 +106,13 @@ public struct PresetsScreen: View {
 
             Section("Muestreo") {
                 PresetNumberRow(title: "Top P", symbol: "chart.bar", value: oaiNumber("top_p_openai"), range: 0...1, step: 0.05, help: .topP)
-                PresetNumberRow(title: "Top K", symbol: "list.number", value: oaiNumber("top_k_openai"), range: 0...500, step: 1, integer: true, help: .topK)
+                // As in SillyTavern, only the sources that take these show them.
+                if app.provider == .nanoGPT {
+                    PresetNumberRow(title: "Top K", symbol: "list.number", value: oaiNumber("top_k_openai"), range: 0...500, step: 1, integer: true, help: .topK)
+                    PresetNumberRow(title: "Min P", symbol: "chart.bar.xaxis", value: oaiNumber("min_p_openai"), range: 0...1, step: 0.01, help: .minP)
+                    PresetNumberRow(title: "Top A", symbol: "chart.line.downtrend.xyaxis", value: oaiNumber("top_a_openai"), range: 0...1, step: 0.01, help: .topA)
+                    PresetNumberRow(title: "Repetición", symbol: "repeat", value: oaiNumber("repetition_penalty_openai"), range: 1...2, step: 0.01, help: .repetitionPenalty)
+                }
                 PresetNumberRow(title: "Frecuencia", symbol: "waveform.path.ecg", value: oaiNumber("freq_pen_openai"), range: -2...2, step: 0.05, help: .frequencyPenalty)
                 PresetNumberRow(title: "Presencia", symbol: "waveform.path", value: oaiNumber("pres_pen_openai"), range: -2...2, step: 0.05, help: .presencePenalty)
                 LabeledContent {

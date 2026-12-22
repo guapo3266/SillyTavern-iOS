@@ -339,6 +339,7 @@ extension ChatModel {
         showThoughts: Bool,
         groupSpeaker: TavernCharacter?
     ) async {
+        cutReply = nil
         var chat = file.messages
         if !isGroup, let first = prepared.firstMessageText, !chat.isEmpty {
             chat[0].text = first
@@ -349,10 +350,13 @@ extension ChatModel {
             STScriptEngine.setLocalVariables(promptLocalVars, in: &updatedMetadata)
         }
         file.metadata = updatedMetadata
+        // A group reply is cut where the model starts writing for another member.
+        let otherMembers = groupSpeaker == nil ? nil : group?.memberCharacters(from: app.characters).map(\.name)
         let cleanup = MessageCleanup(
             settings: output,
             userName: macros.userName,
             characterName: character.name,
+            otherGroupMemberNames: otherMembers,
             substitute: { macros.substitute($0) },
             applyRegex: { text, placement in regex.apply(text, placement: placement) }
         )
@@ -403,6 +407,7 @@ extension ChatModel {
                 let reply = try await app.client.complete(spec, source: source)
                 deltaCount = (reply.text.isEmpty && reply.reasoning.isEmpty) ? 0 : 1
                 receivedReasoning = !reply.reasoning.isEmpty
+                finishReason = reply.finishReason
                 text = reply.text
                 thoughts = showThoughts ? reply.reasoning : ""
                 session.finish(text: reply.text, reasoning: thoughts)
@@ -438,8 +443,16 @@ extension ChatModel {
                 }
             }
             dropEmptyReply()
+            if finishReason == "length", let index = session.messageIndex, file.messages.indices.contains(index) {
+                cutReply = CutReply(index: index, text: file.messages[index].text)
+            }
             save()
         }
+    }
+
+    /// Whether the reply stopped at the token limit instead of finishing.
+    func isCut(_ message: ChatMessage, at index: Int) -> Bool {
+        cutReply == CutReply(index: index, text: message.text)
     }
 
     func publish(_ session: ReplySession, speaker: TavernCharacter?) {

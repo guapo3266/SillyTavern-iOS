@@ -28,6 +28,9 @@ public struct ChatCompletionRequestPlan: Sendable {
     /// `{base}/chat/completions` is appended by the wire; this is the base.
     public var baseURL: URL?
     public var body: JSONObject
+    /// Sent when the server answers HTTP 400 to `body`: the same request without
+    /// the field that turns thinking off, which some models do not take.
+    public var fallbackBody: JSONObject? = nil
     /// Headers besides `Content-Type` and `Authorization`.
     public var headers: [String: String]
     public var stream: Bool
@@ -48,10 +51,16 @@ public enum ChatCompletionRequestBuilder {
         "gpt-5.6-terra", "gpt-5.6-luna", "gpt-6-astra",
     ]
 
+    /// The app reaches NanoGPT as a custom endpoint; SillyTavern has a source of its own for it.
+    static func servesNanoGPT(_ settings: ChatCompletionSettings) -> Bool {
+        settings.source == "custom" && URL(string: jsTrim(settings.customURL)).map(NanoGPT.serves) == true
+    }
+
     /// The client-side request (`generate_data`) and whether it streams.
     public static func generateData(_ context: ChatCompletionRequestContext) -> (data: JSONObject, stream: Bool, canMultiSwipe: Bool) {
         let settings = context.settings
         let source = settings.source
+        let isNanoGPT = servesNanoGPT(settings)
         var messages = context.messages
 
         // DeepSeek's vision model only accepts images in user messages.
@@ -74,6 +83,7 @@ public enum ChatCompletionRequestBuilder {
         let canMultiSwipe = settings.n > 1
             && !["quiet", "impersonate", "continue"].contains(context.type)
             && multiSwipeSources.contains(source)
+            && !isNanoGPT
 
         var data = JSONObject()
         data["type"] = .string(context.type)
@@ -118,6 +128,12 @@ public enum ChatCompletionRequestBuilder {
             if !(data["top_p"]?.isTruthy ?? false) {
                 data["top_p"] = .number(Double.ulpOfOne)
             }
+        }
+        if isNanoGPT {
+            data["top_k"] = .number(settings.topK)
+            data["min_p"] = .number(settings.minP)
+            data["repetition_penalty"] = .number(settings.repetitionPenalty)
+            data["top_a"] = .number(settings.topA)
         }
         let seed = settings.seed
         if source == "custom", seed >= 0 {
@@ -200,6 +216,9 @@ public enum ChatCompletionRequestBuilder {
             mergeYAML(into: &bodyParams, data["custom_include_body"]?.stringValue)
             mergeYAML(into: &headers, data["custom_include_headers"]?.stringValue)
             let model = data["model"]?.stringValue ?? ""
+            if model.lowercased().contains("gemma") {
+                messages = PromptConverters.joiningAssistantRuns(messages)
+            }
             if let effort = data["reasoning_effort"]?.stringValue, !effort.isEmpty {
                 if reasoningEffortModels.contains(model) {
                     bodyParams["reasoning_effort"] = .string(model == "gpt-5.3-chat-latest" ? "medium" : (effort == "min" ? "minimal" : effort))
@@ -224,6 +243,10 @@ public enum ChatCompletionRequestBuilder {
             body["presence_penalty"] = data["presence_penalty"]
             body["frequency_penalty"] = data["frequency_penalty"]
             body["top_p"] = data["top_p"]
+            body["top_k"] = data["top_k"]
+            body["min_p"] = data["min_p"]
+            body["top_a"] = data["top_a"]
+            body["repetition_penalty"] = data["repetition_penalty"]
             body["stop"] = data["stop"]
             body["seed"] = data["seed"]
             body["n"] = data["n"]
@@ -236,16 +259,31 @@ public enum ChatCompletionRequestBuilder {
                     body[key] = value
                 }
             }
+            let turnsThinkingOff = servesNanoGPT(context.settings) && !data["include_reasoning"].isTruthy
+            if turnsThinkingOff {
+                for (key, value) in NanoGPT.thinkingOff.entries {
+                    body[key] = value
+                }
+            }
             for (key, value) in bodyParams.entries {
                 body[key] = value
             }
             excludeYAML(from: &body, data["custom_exclude_body"]?.stringValue)
+            var fallbackBody: JSONObject?
+            if turnsThinkingOff {
+                // Only the app's own field: one the user wrote must fail in the open.
+                var reduced = body
+                for (key, value) in NanoGPT.thinkingOff.entries where body[key] == value && bodyParams[key] == nil {
+                    reduced[key] = nil
+                    fallbackBody = reduced
+                }
+            }
 
             var headerStrings: [String: String] = [:]
             for (key, value) in headers.entries {
                 headerStrings[key] = value.isNull ? "" : value.jsString
             }
-            return ChatCompletionRequestPlan(baseURL: base, body: body, headers: headerStrings, stream: stream, canMultiSwipe: canMultiSwipe)
+            return ChatCompletionRequestPlan(baseURL: base, body: body, fallbackBody: fallbackBody, headers: headerStrings, stream: stream, canMultiSwipe: canMultiSwipe)
         }
     }
 

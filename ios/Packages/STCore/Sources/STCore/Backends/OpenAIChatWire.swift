@@ -83,7 +83,8 @@ public struct OpenAIChatWire: Equatable, Sendable {
             url: base.appendingPathComponent("chat").appendingPathComponent("completions"),
             method: "POST",
             headers: headers,
-            body: JSON.stringifyData(.object(plan.body))
+            body: JSON.stringifyData(.object(plan.body)),
+            fallbackBody: plan.fallbackBody.map { JSON.stringifyData(.object($0)) }
         )
     }
 

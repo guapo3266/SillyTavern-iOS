@@ -95,11 +95,19 @@ public final class ChatModel {
     /// The message receiving the stream, if any.
     public internal(set) var streamingIndex: Int?
     public internal(set) var reasoningPhase: ReasoningPhase = .none
+    /// The last reply that ended at the token limit. Its text tells it apart
+    /// from other swipes and from the same message once edited or continued.
+    var cutReply: CutReply?
     public var errorMessage: String?
     public var personaChoices: [String] = []
 
     public var isGroup: Bool { group != nil }
     public var displayTitle: String { group?.name ?? character.name }
+
+    struct CutReply: Equatable {
+        var index: Int
+        var text: String
+    }
 
     @ObservationIgnored var generation: Task<Void, Never>?
     /// Background time for the running reply and what runs after it.

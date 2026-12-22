@@ -881,6 +881,7 @@ struct MessageRow: View, Equatable {
 
     private var lastReplyFooter: some View {
         let muted = ObsidianTheme.resolvedMutedText(for: colorScheme)
+        let isCut = model.isCut(message, at: index)
         return HStack(spacing: 4) {
             SwipeBar(model: model, message: message, index: index)
 
@@ -899,14 +900,19 @@ struct MessageRow: View, Equatable {
             Button {
                 model.continueLast()
             } label: {
-                Image(systemName: "text.append")
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(muted)
-                    .frame(minWidth: 38, minHeight: 38)
-                    .contentShape(Rectangle())
+                HStack(spacing: 5) {
+                    Image(systemName: "text.append")
+                    if isCut {
+                        Text("Cortada")
+                    }
+                }
+                .font(.caption.weight(.medium))
+                .foregroundStyle(isCut ? Color.orange : muted)
+                .frame(minWidth: 38, minHeight: 38)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
-            .accessibilityLabel(Text("Continuar"))
+            .accessibilityLabel(Text(isCut ? "Respuesta cortada. Continuar" : "Continuar"))
         }
     }
 

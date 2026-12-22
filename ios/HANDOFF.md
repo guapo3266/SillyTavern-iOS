@@ -509,6 +509,17 @@ Rediseño 100 % nativo definido punto por punto con el usuario:
   - **Chat largo.** En todos los formatos, a partir del turno 7 vuelve el molde de cuatro bloques. Lo arrastra el historial más que los ejemplos. El ♪ también se refuerza solo: en el chat largo apareció en 9 de las 10 respuestas finales con Merge y en 11 de 18 con turnos, pero en 1 de 36 con el híbrido. En el total queda en un 20 % en los cuatro formatos, así que hay que bajarlo desde la tarjeta.
   - **Recomendación para NanoGPT y Gemma:** «Ejemplos como turnos» encendido y post-procesado en Ninguno. Merge conviene solo si el bot habla dos veces seguidas a menudo.
 
+## Correcciones del envío: NanoGPT, grupos y respuestas cortadas (2026-12-21)
+
+- **Grupos con Gemma.** La plantilla de Gemma cierra el turno del primer `assistant` y no abre otro para el siguiente. En un grupo, el segundo personaje que habla seguido quedaba fuera de turno. `PromptConverters.joiningAssistantRuns` une esos mensajes cuando el nombre del modelo contiene «gemma», después del post-procesado. No existe en ST. En un chat 1:1 no cambia nada.
+- **Nombres de los miembros.** `GenerationPlanner` no pasaba `groupNames` a `PromptNames` (en ST, `getGroupNames()`). Con post-procesado, y siempre con DeepSeek, un ejemplo de otro miembro salía como «Esdeath: Albedo: …».
+- **Limpieza de respuestas en grupo.** `ChatModel.run` creaba `MessageCleanup` sin `otherGroupMemberNames`, así que nunca se aplicaba `cleanGroupMessage`: si el modelo seguía escribiendo por otro miembro, ese texto se quedaba en el mensaje.
+- **Muestreo en NanoGPT.** ST tiene una fuente propia para NanoGPT y la app la trata como `custom`. Ahora la app también envía `top_k`, `min_p`, `top_a` y `repetition_penalty`, y no envía `n`. Top K, Min P, Top A y Repetición solo se ven con NanoGPT, como en ST. Antes, Top K se veía siempre y no se enviaba nunca.
+- **Razonamiento apagado en NanoGPT.** Se envía `reasoning: {effort: none}` (`NanoGPT.thinkingOff`). Probado el 2026-12-21: DeepSeek V4 Flash pasó de 104 tokens de razonamiento a 0, e `include_reasoning: false` solo lo oculta. Los modelos que siempre piensan responden HTTP 400 (Mistral 5 Nano), así que la petición lleva `fallbackBody` y `ChatHTTPClient` la repite sin ese campo. Si el usuario escribió su propio `reasoning` en el cuerpo, no hay reintento.
+- **Respuesta cortada.** Si `finish_reason` es `length`, el botón Continuar del pie se pone naranja y dice «Cortada». Se guarda solo en memoria (`ChatModel.cutReply`).
+- **Kitani.** La cuenta del usuario fija MeroMero v2 a ese proveedor. Responde HTTP 400 a `frequency_penalty`, `presence_penalty`, `repetition_penalty`, `top_k`, `min_p` o `seed` con un valor activo, y acepta los neutros. Por eso «Rol Rápido Hy4» (0.25 / 0.4) falla con MeroMero y «Rol Rápido MeroMero» no. A ratos deja peticiones colgadas o responde 502, también con el cuerpo de antes.
+- **Tests.** El target `STCoreTests` no compilaba desde después de #15 y `ios-core-tests.yml` fallaba en cada push. El arreglo va en un commit aparte (pendiente).
+
 ## Siguiente paso
 
 Instalar `C:\Users\guapo\Downloads\SillyTavern-unsigned-ppp.ipa` (commit `39447242d`, run `50772438801`). Incluye todo lo anterior, NanoGPT y el preset MeroMero. Para el rol con MeroMero, importar `C:\Users\guapo\Downloads\SillyTavern-personajes-v10-meromero.zip` y elegir «Rol Rápido MeroMero» con NanoGPT (`Gemma-4-31B-MeroMero-v2`). Después, en la tarjeta de conexión de la pestaña Perfil, encender «Ejemplos como turnos». Ver las secciones del 2026-12-21. Hay que probar en iPhone el selector «Post-procesado», el interruptor y el JSON del inspector.
@@ -528,6 +539,8 @@ Para comprobar la reaplicación del preset, verificar en el Inspector de prompt 
 - La última IPA instalada en iPhone es `#36` (`f2b660b87`). Queda compilar `#37` con los arreglos de botones del pie y decodificación/diagnóstico SSE, probar `BackgroundTime` (`5aea88523`) y ejecutar la suite completa de `STCoreTests` actual.
 - Tokenizadores SentencePiece (Llama 2, Mistral, Gemma…) no se incluyen; esos modelos cuentan con Llama 3.
 - «Ejemplos como turnos» (`examples_as_turns`) no existe en ST. Está apagado por defecto, así que sin tocarlo los ejemplos salen igual que en ST.
+- Con modelos Gemma se unen los mensajes `assistant` seguidos (ST no lo hace). Ver «Correcciones del envío».
+- Con «Razonamiento» apagado, NanoGPT recibe `reasoning: {effort: none}`. ST solo manda el esfuerzo elegido. Si el modelo lo rechaza, la app repite la petición sin ese campo, y el inspector muestra la primera.
 - En modo de prueba, el JSON del inspector refleja «Combinar sistema». ST no combina en el modo de prueba, pero las secciones del inspector siguen separadas como en ST.
 - `custom_url` con barra final se normaliza (ST la dejaría y pediría `//chat/completions`).
 - Los comandos STscript de módulos fuera de alcance (TTS, generación de imágenes, expresiones, extensiones de terceros) se ignoran limpiamente sin error.

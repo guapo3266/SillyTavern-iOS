@@ -26,7 +26,11 @@ public struct ChatHTTPClient: Sendable {
         return AsyncThrowingStream { continuation in
             let task = Task {
                 do {
-                    let (bytes, response) = try await session.bytes(for: request)
+                    var (bytes, response) = try await session.bytes(for: request)
+                    if let retry = Self.fallback(for: request, spec: spec, response: response) {
+                        bytes.task.cancel()
+                        (bytes, response) = try await session.bytes(for: retry)
+                    }
                     let http = response as? HTTPURLResponse
                     if let http, !(200..<300).contains(http.statusCode) {
                         var body: [UInt8] = []
@@ -110,10 +114,13 @@ public struct ChatHTTPClient: Sendable {
         }
     }
 
-    /// A whole (non-streamed) Chat Completion: the reply text and its reasoning.
-    public func complete(_ spec: HTTPRequestSpec, source: String) async throws -> (text: String, reasoning: String) {
+    /// A whole (non-streamed) Chat Completion: the reply text, its reasoning and why it ended.
+    public func complete(_ spec: HTTPRequestSpec, source: String) async throws -> (text: String, reasoning: String, finishReason: String?) {
         let request = urlRequest(for: spec, timeout: 600)
-        let (data, response) = try await session.data(for: request)
+        var (data, response) = try await session.data(for: request)
+        if let retry = Self.fallback(for: request, spec: spec, response: response) {
+            (data, response) = try await session.data(for: retry)
+        }
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
             throw ChatBackendError.http(status: http.statusCode, body: String(decoding: data, as: UTF8.self))
         }
@@ -131,7 +138,7 @@ public struct ChatHTTPClient: Sendable {
                 ?? OpenAIChatWire.extractText(from: choice?["message"]?["thinking"])
                 ?? "")
             : extractedReasoning
-        return (text, reasoning)
+        return (text, reasoning, choice?["finish_reason"]?.stringValue)
     }
 
     /// Fetches the ids of the models the backend offers.
@@ -142,6 +149,14 @@ public struct ChatHTTPClient: Sendable {
             throw ChatBackendError.http(status: http.statusCode, body: String(decoding: data, as: UTF8.self))
         }
         return try wire.decodeModelList(data)
+    }
+
+    /// The request again with its fallback body, when it has one and got HTTP 400.
+    private static func fallback(for request: URLRequest, spec: HTTPRequestSpec, response: URLResponse) -> URLRequest? {
+        guard let body = spec.fallbackBody, (response as? HTTPURLResponse)?.statusCode == 400 else { return nil }
+        var retry = request
+        retry.httpBody = body
+        return retry
     }
 
     private func urlRequest(for spec: HTTPRequestSpec, timeout: TimeInterval) -> URLRequest {

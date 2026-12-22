@@ -86,6 +86,9 @@ public struct ChatCompletionSettings: Sendable {
     public var presencePenalty: Double { number("pres_pen_openai") }
     public var topP: Double { number("top_p_openai") }
     public var topK: Double { number("top_k_openai") }
+    public var minP: Double { number("min_p_openai") }
+    public var topA: Double { number("top_a_openai") }
+    public var repetitionPenalty: Double { number("repetition_penalty_openai") }
     public var seed: Double { number("seed") }
     public var n: Double { number("n") }
     public var showThoughts: Bool { flag("show_thoughts") }

@@ -93,6 +93,37 @@ public enum PromptConverters {
         }
     }
 
+    /// Not in SillyTavern. Joins each run of assistant messages into one. Gemma's
+    /// chat template closes the first one's turn and opens none for the next,
+    /// which leaves it outside any turn. Group chats have such runs whenever two
+    /// characters speak in a row.
+    public static func joiningAssistantRuns(_ messages: [JSONObject]) -> [JSONObject] {
+        func parts(_ content: JSONValue) -> [JSONValue] {
+            content.arrayValue ?? (content.isTruthy ? [["type": "text", "text": content]] : [])
+        }
+        var result: [JSONObject] = []
+        for message in messages {
+            guard message["role"]?.stringValue == "assistant",
+                  var last = result.last, last["role"]?.stringValue == "assistant" else {
+                result.append(message)
+                continue
+            }
+            let first = last["content"] ?? ""
+            let second = message["content"] ?? ""
+            if first.arrayValue == nil, second.arrayValue == nil {
+                let texts = [first, second].map { $0.isNull ? "" : $0.jsString }.filter { !$0.isEmpty }
+                last["content"] = .string(texts.joined(separator: "\n\n"))
+            } else {
+                last["content"] = .array(parts(first) + parts(second))
+            }
+            if last["name"] != message["name"] {
+                last["name"] = nil
+            }
+            result[result.count - 1] = last
+        }
+        return result
+    }
+
     /// `addAssistantPrefix`: marks a trailing assistant message as a prefill.
     public static func addAssistantPrefix(_ messages: [JSONObject], hasTools: Bool = false, property: String) -> [JSONObject] {
         guard let last = messages.last else { return messages }

@@ -53,12 +53,15 @@ public struct HTTPRequestSpec: Equatable, Sendable {
     public var method: String
     public var headers: [String: String]
     public var body: Data?
+    /// The body to send again with if the server answers HTTP 400 to `body`.
+    public var fallbackBody: Data?
 
-    public init(url: URL, method: String = "GET", headers: [String: String] = [:], body: Data? = nil) {
+    public init(url: URL, method: String = "GET", headers: [String: String] = [:], body: Data? = nil, fallbackBody: Data? = nil) {
         self.url = url
         self.method = method
         self.headers = headers
         self.body = body
+        self.fallbackBody = fallbackBody
     }
 }
 

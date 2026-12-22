@@ -405,7 +405,11 @@ public enum GenerationPlanner {
             model: model,
             type: type,
             messages: prompt.messages,
-            names: PromptNames(charName: characterName, userName: userName)
+            names: PromptNames(
+                charName: characterName,
+                userName: userName,
+                groupNames: input.isGroup ? input.groupMemberNames : []
+            )
         )
         requestContext.stopStrings = Array(stoppingStrings.prefix(4))
         requestContext.substitute = substitute

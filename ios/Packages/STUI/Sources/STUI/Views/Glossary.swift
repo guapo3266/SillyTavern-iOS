@@ -98,7 +98,7 @@ enum GlossaryKey: String, CaseIterable, Identifiable, Sendable {
     case connectionProfile, profileCapture, profilePinChat
     // Presets
     case preset, promptList, promptPosition, promptDepth, forbidOverrides
-    case topP, topK, frequencyPenalty, presencePenalty
+    case topP, topK, minP, topA, repetitionPenalty, frequencyPenalty, presencePenalty
     case namesBehavior, wrapInQuotes, squashSystem, continuePrefill, continuePostfix, seed
     // World Info
     case lorebook, activeBooks, wiEntry, wiStatus, wiKeys, wiSelective, wiOrder, wiPosition
@@ -275,7 +275,7 @@ enum GlossaryKey: String, CaseIterable, Identifiable, Sendable {
                           "La respuesta aparece mientras se escribe, en vez de llegar entera al final.")
         case .showThoughts:
             GlossaryEntry(.connection, "brain", "Razonamiento",
-                          "Pide y guarda el razonamiento del modelo cuando lo tiene. Aparece plegado encima de cada respuesta.")
+                          "Pide y guarda el razonamiento del modelo cuando lo tiene. Aparece plegado encima de cada respuesta. Apagado, en NanoGPT y OpenCode Go el modelo tampoco piensa, salvo los que siempre lo hacen.")
         case .reasoningEffort:
             GlossaryEntry(.connection, "gauge.with.dots.needle.67percent", "Esfuerzo de razonamiento",
                           "Cuánto piensa el modelo antes de responder. Más esfuerzo suele dar mejores respuestas, pero tarda más y gasta más tokens.")
@@ -321,7 +321,16 @@ enum GlossaryKey: String, CaseIterable, Identifiable, Sendable {
                           "El modelo solo elige entre las palabras más probables que suman ese porcentaje. 1 = sin límite; valores bajos dan un texto más conservador.")
         case .topK:
             GlossaryEntry(.presets, "list.number", "Top K",
-                          "El modelo solo elige entre las K palabras más probables. 0 = sin límite. Algunos proveedores lo ignoran.")
+                          "El modelo solo elige entre las K palabras más probables. 0 = sin límite. Algunos proveedores responden con un error si no es 0.")
+        case .minP:
+            GlossaryEntry(.presets, "chart.bar.xaxis", "Min P",
+                          "Descarta las palabras muy poco probables comparadas con la más probable. 0 = apagado. Algunos proveedores responden con un error si no es 0.")
+        case .topA:
+            GlossaryEntry(.presets, "chart.line.downtrend.xyaxis", "Top A",
+                          "Como Min P, pero recorta más cuanto más seguro está el modelo de la siguiente palabra. 0 = apagado. Algunos proveedores responden con un error si no es 0.")
+        case .repetitionPenalty:
+            GlossaryEntry(.presets, "repeat", "Repetición",
+                          "Castiga las palabras que ya aparecieron, también las del prompt. 1 = apagado. Algunos proveedores responden con un error si no es 1.")
         case .frequencyPenalty:
             GlossaryEntry(.presets, "waveform.path.ecg", "Frecuencia",
                           "Penalización de frecuencia: valores positivos castigan las palabras que ya se repitieron mucho, para evitar bucles; negativos fomentan la repetición.")
