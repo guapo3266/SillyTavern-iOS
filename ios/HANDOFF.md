@@ -529,6 +529,11 @@ Rediseño 100 % nativo definido punto por punto con el usuario:
 
 ## Siguiente paso
 
+**Para la próxima IPA** (el usuario pidió dejarlos para entonces, 2026-12-21):
+
+1. El resumen no apaga el razonamiento en NanoGPT ni en OpenCode Go. `SummarizeSheet.summarizeNow` y el resumen de `ChatModel+Memory.swift` usan `OpenAIChatWire.makeRequest(ChatGenerationRequest)`, que no pasa por `ChatCompletionRequestBuilder`. Tampoco avisan si el resumen llega vacío (`guard !cleaned.isEmpty`).
+2. `PresetsScreen.swift:625` y `:627` usan `Int(_:)` con `injection_depth` e `injection_order`: un preset importado con `1e30` cierra la app al abrir ese prompt. Usar `boundedInt`.
+
 Instalar `C:\Users\guapo\Downloads\SillyTavern-unsigned-grupos.ipa` (commit `703981137`, run `50948912620`). Incluye todo lo anterior. Probar en iPhone un grupo con MeroMero (dos personajes seguidos), el aviso «Cortada» con Respuesta en 16 y los controles Top K, Min P, Top A y Repetición, que solo salen con NanoGPT. Para el rol con MeroMero, importar `C:\Users\guapo\Downloads\SillyTavern-personajes-v10-meromero.zip` y elegir «Rol Rápido MeroMero» con NanoGPT (`Gemma-4-31B-MeroMero-v2`). Después, en la tarjeta de conexión de la pestaña Perfil, encender «Ejemplos como turnos». Ver las secciones del 2026-12-21. Hay que probar en iPhone el selector «Post-procesado», el interruptor y el JSON del inspector.
 
 Instalar `C:\Users\guapo\Downloads\SillyTavern-unsigned-nanogpt.ipa` (commit `5e5cb11ab`, run `50738529923`) en iPhone con Sideloadly para probar: (1) conexión, recarga/búsqueda de modelos y generación en **NanoGPT** (`https://api.nano-gpt.com/api/v1`), (2) respuesta inmediata de los botones `<`, `>`, `↻`, `≡+` y gesto de swipe, y (3) generación en `hy4`. También revisar si conviene recuperar o descartar el `git stash` (`wip-2026-12-14-before-nanogpt`) con el refactor local del 14/12. Siguen pendientes de validar en dispositivo el contraste claro/oscuro, Ficha del personaje, Modo retrato, pestaña Chats, cambio de chat en mitad de respuesta/grupo, `BackgroundTime`, aviso de grupos de inclusión, sembrado limpio de presets ASCII y casos borde de `#25`.
