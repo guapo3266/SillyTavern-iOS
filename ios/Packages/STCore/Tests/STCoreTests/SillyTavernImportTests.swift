@@ -105,7 +105,11 @@ struct SillyTavernImportTests {
             "power_user": .object(["sort_field": "name", "sort_order": "asc", "font_scale": 1.2]),
         ]
         let current: JSONObject = [
-            "oai_settings": .object(["chat_completion_source": "deepseek", "deepseek_model": "deepseek-chat"]),
+            "oai_settings": .object([
+                "chat_completion_source": "deepseek",
+                "deepseek_model": "deepseek-chat",
+                "nanogpt_providers": ["m": "arliai"],
+            ]),
             "power_user": .object([
                 "sort_field": "date_last_chat",
                 "sort_order": "desc",
@@ -120,6 +124,7 @@ struct SillyTavernImportTests {
         #expect(oai?["chat_completion_source"] == "deepseek")
         #expect(oai?["deepseek_model"] == "deepseek-chat")
         #expect(oai?["temp_openai"] == 0.7)
+        #expect(oai?["nanogpt_providers"] == ["m": "arliai"])
         // Keys the app did not have come from SillyTavern.
         #expect(oai?["custom_model"] == "x")
         // The library order and iOS appearance keys are the app's; the rest of power_user is imported.

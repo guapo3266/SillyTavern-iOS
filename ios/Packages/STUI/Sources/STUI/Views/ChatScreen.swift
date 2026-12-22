@@ -1587,6 +1587,12 @@ struct ChatTitle: View {
 struct ModelMenu: View {
     let app: AppModel
     @State private var showsModelPicker = false
+    @State private var showsProviderPicker = false
+
+    /// "NanoGPT · ArliAI" when a provider was chosen for the model.
+    private var service: String {
+        [app.provider.title, app.modelProviderName].compactMap(\.self).joined(separator: " · ")
+    }
 
     var body: some View {
         let current = app.currentModel
@@ -1609,6 +1615,11 @@ struct ModelMenu: View {
             }
             Button("Recargar modelos", systemImage: "arrow.clockwise") {
                 Task { await app.loadModels() }
+            }
+            if app.provider == .nanoGPT, !current.isEmpty {
+                Button("Proveedor", systemImage: "server.rack") {
+                    showsProviderPicker = true
+                }
             }
             if !profiles.isEmpty {
                 Section("Perfiles de conexión") {
@@ -1644,7 +1655,7 @@ struct ModelMenu: View {
                         .foregroundStyle(.primary)
                         .lineLimit(1)
                     if !current.isEmpty {
-                        Text(verbatim: app.provider.title)
+                        Text(verbatim: service)
                             .font(.caption)
                             .foregroundStyle(ObsidianTheme.mutedText)
                             .lineLimit(1)
@@ -1663,8 +1674,15 @@ struct ModelMenu: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Modelo"))
         .accessibilityValue(Text(verbatim: current))
+        .task(id: app.modelProvider) {
+            // For its name; automatic has none to show.
+            if app.modelProvider != nil { await app.loadModelProviders() }
+        }
         .sheet(isPresented: $showsModelPicker) {
             ModelPickerSheet(app: app)
+        }
+        .sheet(isPresented: $showsProviderPicker) {
+            ModelProviderSheet(app: app)
         }
     }
 }

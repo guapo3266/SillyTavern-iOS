@@ -151,6 +151,17 @@ public struct ChatHTTPClient: Sendable {
         return try wire.decodeModelList(data)
     }
 
+    /// Who can run a NanoGPT model right now, and how it is doing.
+    public func nanoGPTProviders(model: String) async throws -> [NanoGPTProvider] {
+        guard let url = NanoGPT.providersURL(model: model) else { return [] }
+        let request = urlRequest(for: HTTPRequestSpec(url: url), timeout: 30)
+        let (data, response) = try await session.data(for: request)
+        if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+            throw ChatBackendError.http(status: http.statusCode, body: String(decoding: data, as: UTF8.self))
+        }
+        return try NanoGPT.decodeProviders(data)
+    }
+
     /// The request again with its fallback body, when it has one and got HTTP 400.
     private static func fallback(for request: URLRequest, spec: HTTPRequestSpec, response: URLResponse) -> URLRequest? {
         guard let body = spec.fallbackBody, (response as? HTTPURLResponse)?.statusCode == 400 else { return nil }

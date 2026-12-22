@@ -76,10 +76,10 @@ public enum ChatProvider: String, CaseIterable, Identifiable, Sendable {
         case .nanoGPT:
             var text = jsTrim(settings.customURL)
             while text.hasSuffix("/") { text.removeLast() }
-            if let url = URL(string: text), NanoGPT.serves(url) {
-                return OpenAIChatWire(baseURL: url)
-            }
-            return OpenAIChatWire(baseURL: NanoGPT.chatBaseURL)
+            let url = URL(string: text).flatMap { NanoGPT.serves($0) ? $0 : nil } ?? NanoGPT.chatBaseURL
+            var wire = OpenAIChatWire(baseURL: url)
+            wire.preferredProvider = settings.nanoGPTProvider(for: model(in: settings))
+            return wire
         case .custom:
             var text = jsTrim(settings.customURL)
             while text.hasSuffix("/") { text.removeLast() }

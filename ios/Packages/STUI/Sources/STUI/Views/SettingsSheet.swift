@@ -211,6 +211,9 @@ struct ProfileScreen: View {
                 }
             } icon: { RowIcon("key", help: .apiKey) }
             Label { modelField } icon: { RowIcon("cpu", help: .model) }
+            if app.provider == .nanoGPT, !app.currentModel.isEmpty {
+                ModelProviderRow(app: app)
+            }
             Label {
                 HStack(spacing: 14) {
                     DeferredSlider(value: oaiNumber("temp_openai"), range: 0...2, step: 0.05) { liveTemperature = $0 }
@@ -426,6 +429,163 @@ struct ModelPickerSheet: View {
                 }
             }
         }
+    }
+}
+
+/// Who runs the NanoGPT model, in the connection card.
+private struct ModelProviderRow: View {
+    let app: AppModel
+    @State private var showsPicker = false
+
+    var body: some View {
+        Label {
+            Button { showsPicker = true } label: {
+                HStack(spacing: 6) {
+                    Text(verbatim: app.modelProviderName ?? "Automático")
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                    if app.isModelProviderMissing {
+                        ProviderMissingMark()
+                    }
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("connection.modelProvider")
+        } icon: { RowIcon("server.rack", help: .modelProvider) }
+        .task(id: app.currentModel) { await app.loadModelProviders() }
+        .sheet(isPresented: $showsPicker) { ModelProviderSheet(app: app) }
+    }
+}
+
+/// The chosen provider no longer serves the model; NanoGPT uses another.
+private struct ProviderMissingMark: View {
+    var body: some View {
+        Image(systemName: "exclamationmark.triangle.fill")
+            .font(.footnote)
+            .foregroundStyle(.orange)
+            .accessibilityLabel(Text("No disponible"))
+    }
+}
+
+/// Picks who runs the current NanoGPT model, with how each one is doing.
+struct ModelProviderSheet: View {
+    let app: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var isLoading = false
+    @State private var failed = false
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    choice(nil) { Text("Automático") }
+                    if app.isModelProviderMissing, let id = app.modelProvider {
+                        choice(id) {
+                            HStack(spacing: 8) {
+                                Text(verbatim: id)
+                                ProviderMissingMark()
+                            }
+                        }
+                    }
+                    ForEach(app.modelProviders ?? []) { provider in
+                        choice(provider.id) { ProviderSummary(provider: provider) }
+                    }
+                }
+                .listRowBackground(ObsidianTheme.surface)
+                if failed {
+                    Section {
+                        Label("Sin conexión con NanoGPT", systemImage: "wifi.slash")
+                            .foregroundStyle(.secondary)
+                    }
+                    .listRowBackground(ObsidianTheme.surface)
+                }
+            }
+            .obsidianFormStyle()
+            .navigationTitle("Proveedor")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button { dismiss() } label: { Image(systemName: "xmark") }
+                        .accessibilityLabel(Text("Cerrar"))
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { Task { await load(force: true) } } label: {
+                        if isLoading { ProgressView() } else { Image(systemName: "arrow.clockwise") }
+                    }
+                    .disabled(isLoading)
+                    .accessibilityLabel(Text("Actualizar"))
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .task { await load(force: false) }
+    }
+
+    private func load(force: Bool) async {
+        isLoading = true
+        failed = !(await app.loadModelProviders(force: force))
+        isLoading = false
+    }
+
+    private func choice(_ id: String?, @ViewBuilder label: () -> some View) -> some View {
+        let isChosen = app.modelProvider == id
+        return Button {
+            app.setModelProvider(id)
+            dismiss()
+        } label: {
+            HStack {
+                label().foregroundStyle(.primary)
+                Spacer(minLength: 8)
+                if isChosen {
+                    Image(systemName: "checkmark").foregroundStyle(.tint)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
+    }
+}
+
+/// A provider's name over its averages: first word, speed and answered requests.
+private struct ProviderSummary: View {
+    let provider: NanoGPTProvider
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: provider.name)
+            HStack(spacing: 14) {
+                if let seconds = provider.firstWordSeconds {
+                    let value = seconds.formatted(.number.precision(.fractionLength(1)))
+                    figure("timer", "\(value) s", spoken: "Empieza en \(value) segundos")
+                }
+                if let speed = provider.tokensPerSecond {
+                    let value = speed.formatted(.number.precision(.fractionLength(0)))
+                    figure("hare", "\(value)/s", spoken: "\(value) tokens por segundo")
+                }
+                if let uptime = provider.uptimePercent {
+                    let value = uptime.formatted(.number.precision(.fractionLength(0)))
+                    figure("checkmark.circle", "\(value) %", spoken: "Responde el \(value) por ciento")
+                }
+            }
+            .font(.caption)
+            .monospacedDigit()
+            .foregroundStyle(.secondary)
+        }
+    }
+
+    private func figure(_ symbol: String, _ text: String, spoken: String) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: symbol)
+            Text(verbatim: text)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: spoken))
     }
 }
 

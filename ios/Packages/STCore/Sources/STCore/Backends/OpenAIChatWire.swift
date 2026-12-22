@@ -23,6 +23,9 @@ public struct OpenAIChatWire: Equatable, Sendable {
     public var extraHeaders: [String: String]
     /// Where the model list lives, for backends that do not serve it at `{baseURL}/models`.
     public var modelListURL: URL?
+    /// The NanoGPT provider to try first in the simple requests (summaries).
+    /// The ones `ChatCompletionRequestBuilder` builds already carry it.
+    public var preferredProvider: String?
 
     public init(
         baseURL: URL,
@@ -60,6 +63,10 @@ public struct OpenAIChatWire: Equatable, Sendable {
         }
 
         var data = try encoder.encode(body)
+        if let preferredProvider, case .object(var object) = try JSON.parse(data) {
+            for (key, value) in NanoGPT.preferring(preferredProvider).entries { object[key] = value }
+            data = JSON.stringifyData(.object(object))
+        }
         var fallback: Data?
         // These two think unless told not to, and the tokens are spent either
         // way: a summary with a short limit came back empty.

@@ -259,7 +259,13 @@ public enum ChatCompletionRequestBuilder {
                     body[key] = value
                 }
             }
-            let turnsThinkingOff = servesNanoGPT(context.settings) && !data["include_reasoning"].isTruthy
+            let isNanoGPT = servesNanoGPT(context.settings)
+            if isNanoGPT, let provider = context.settings.nanoGPTProvider(for: model) {
+                for (key, value) in NanoGPT.preferring(provider).entries {
+                    body[key] = value
+                }
+            }
+            let turnsThinkingOff = isNanoGPT && !data["include_reasoning"].isTruthy
             if turnsThinkingOff {
                 for (key, value) in NanoGPT.thinkingOff.entries {
                     body[key] = value

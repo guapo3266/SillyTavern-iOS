@@ -102,7 +102,7 @@ public enum SillyTavernImport {
     /// `oai_settings` keys that hold the app's working connection. Imported
     /// settings keep the app's values for them, so the app still reaches the
     /// same API (SillyTavern may point at a source the app does not support).
-    static let connectionKeys = ["chat_completion_source", "custom_url", "deepseek_model", "custom_model"]
+    static let connectionKeys = ["chat_completion_source", "custom_url", "deepseek_model", "custom_model", NanoGPT.providersKey]
 
     /// `power_user` keys that are the app's own preferences: the library order,
     /// background shade, color scheme, and reading font family.

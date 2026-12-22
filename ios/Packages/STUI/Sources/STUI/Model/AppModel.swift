@@ -52,6 +52,13 @@ public final class AppModel {
     public private(set) var models: [String] = []
     public private(set) var isLoadingModels = false
     public private(set) var connectionCheck = ConnectionCheck.unknown
+    /// Who can run a NanoGPT model, as last asked, and for which model.
+    private struct ProviderList {
+        let model: String
+        let providers: [NanoGPTProvider]
+        let date: Date
+    }
+    private var providerList: ProviderList?
     /// Chats saved since the last load, so "recent first" follows the session
     /// without touching `characters` (which would refresh every open chat).
     public private(set) var chatSavedDates: [String: Date] = [:]
@@ -326,6 +333,48 @@ public final class AppModel {
     public func setModel(_ name: String) {
         let key = provider.modelKey
         updateChatCompletion { $0[key] = .string(name) }
+    }
+
+    // MARK: Who runs a NanoGPT model
+
+    /// The providers of the current model, nil until they are known.
+    public var modelProviders: [NanoGPTProvider]? {
+        guard provider == .nanoGPT, let list = providerList, list.model == currentModel else { return nil }
+        return list.providers
+    }
+
+    /// The provider chosen for the current model, nil for automatic.
+    public var modelProvider: String? {
+        provider == .nanoGPT ? chatSettings.nanoGPTProvider(for: currentModel) : nil
+    }
+
+    public var modelProviderName: String? {
+        guard let id = modelProvider else { return nil }
+        return modelProviders?.first { $0.id == id }?.name ?? id
+    }
+
+    /// Whether the chosen provider stopped serving the current model.
+    public var isModelProviderMissing: Bool {
+        guard let id = modelProvider, let providers = modelProviders else { return false }
+        return !providers.contains { $0.id == id }
+    }
+
+    public func setModelProvider(_ id: String?) {
+        let model = currentModel
+        guard provider == .nanoGPT, !model.isEmpty else { return }
+        updateChatCompletion { NanoGPT.setProvider(id, for: model, in: &$0) }
+    }
+
+    /// Asks NanoGPT who can run the current model. A recent answer is kept
+    /// unless `force` asks again. False when it could not be reached.
+    @discardableResult
+    public func loadModelProviders(force: Bool = false) async -> Bool {
+        let model = currentModel
+        guard provider == .nanoGPT, !model.isEmpty else { return true }
+        if !force, let list = providerList, list.model == model, list.date.timeIntervalSinceNow > -300 { return true }
+        guard let loaded = try? await client.nanoGPTProviders(model: model) else { return Task.isCancelled }
+        if model == currentModel { providerList = ProviderList(model: model, providers: loaded, date: Date()) }
+        return true
     }
 
     // MARK: Library order
