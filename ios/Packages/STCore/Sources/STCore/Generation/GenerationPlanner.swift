@@ -400,11 +400,14 @@ public enum GenerationPlanner {
 
         let model = settings.source == "deepseek" ? settings.deepSeekModel : settings.customModel
         let stoppingStrings = output.stoppingStrings(substitute: substitute)
+        // A dry run keeps the prompt's sections apart, as ST does, but its
+        // request is still the one a real generation would send.
+        let showsSquash = input.dryRun && settings.squashSystemMessages
         var requestContext = ChatCompletionRequestContext(
             settings: settings,
             model: model,
             type: type,
-            messages: prompt.messages,
+            messages: showsSquash ? prompt.completion.squashedChat() : prompt.messages,
             names: PromptNames(
                 charName: characterName,
                 userName: userName,

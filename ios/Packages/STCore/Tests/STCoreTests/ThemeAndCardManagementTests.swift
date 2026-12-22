@@ -208,17 +208,18 @@ struct ThemeAndCardManagementTests {
         #expect(cardObject.value(atPath: "data.extensions.fav") == false)
         #expect(cardObject["chat"] == nil)
         // The card keeps the V1 fields at the top level, so the validator stops
-        // at 1, as SillyTavern's does; the V2 part alone has to validate too.
+        // at 1, as SillyTavern's does. The rest alone is V3: the PNG's `ccv3`
+        // chunk is the one read back.
         var validator = TavernCardValidator(card: cardObject)
         let version = validator.validate()
         #expect(version == 1)
-        var v2Card = JSONObject()
+        var specCard = JSONObject()
         for key in ["spec", "spec_version", "data"] {
-            v2Card[key] = cardObject[key]
+            specCard[key] = cardObject[key]
         }
-        var v2Validator = TavernCardValidator(card: v2Card)
-        let v2Version = v2Validator.validate()
-        #expect(v2Version == 2)
+        var specValidator = TavernCardValidator(card: specCard)
+        let specVersion = specValidator.validate()
+        #expect(specVersion == 3)
     }
 
     @Test func characterDuplicateAndDeleteWithAndWithoutChats() throws {
