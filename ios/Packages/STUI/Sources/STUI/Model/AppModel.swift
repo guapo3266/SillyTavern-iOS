@@ -365,6 +365,17 @@ public final class AppModel {
         updateChatCompletion { NanoGPT.setProvider(id, for: model, in: &$0) }
     }
 
+    /// The providers the current model never goes to.
+    public var avoidedModelProviders: [String] {
+        provider == .nanoGPT ? chatSettings.nanoGPTAvoidedProviders(for: currentModel) : []
+    }
+
+    public func setModelProviderAvoided(_ avoided: Bool, _ id: String) {
+        let model = currentModel
+        guard provider == .nanoGPT, !model.isEmpty else { return }
+        updateChatCompletion { NanoGPT.setAvoided(avoided, id, for: model, in: &$0) }
+    }
+
     /// Asks NanoGPT who can run the current model. A recent answer is kept
     /// unless `force` asks again. False when it could not be reached.
     @discardableResult

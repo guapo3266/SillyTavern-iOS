@@ -70,6 +70,7 @@ public struct PresetLibrary: Sendable {
         "nanogpt_provider",
         "nanogpt_payg_override",
         "nanogpt_providers",
+        "nanogpt_avoided_providers",
         "aimlapi_model",
         "xai_model",
         "pollinations_model",

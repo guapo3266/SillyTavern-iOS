@@ -23,9 +23,9 @@ public struct OpenAIChatWire: Equatable, Sendable {
     public var extraHeaders: [String: String]
     /// Where the model list lives, for backends that do not serve it at `{baseURL}/models`.
     public var modelListURL: URL?
-    /// The NanoGPT provider to try first in the simple requests (summaries).
-    /// The ones `ChatCompletionRequestBuilder` builds already carry it.
-    public var preferredProvider: String?
+    /// Fields for the simple requests (summaries), like NanoGPT's `provider`.
+    /// The ones `ChatCompletionRequestBuilder` builds already carry them.
+    public var extraBody = JSONObject()
 
     public init(
         baseURL: URL,
@@ -63,8 +63,8 @@ public struct OpenAIChatWire: Equatable, Sendable {
         }
 
         var data = try encoder.encode(body)
-        if let preferredProvider, case .object(var object) = try JSON.parse(data) {
-            for (key, value) in NanoGPT.preferring(preferredProvider).entries { object[key] = value }
+        if !extraBody.entries.isEmpty, case .object(var object) = try JSON.parse(data) {
+            for (key, value) in extraBody.entries { object[key] = value }
             data = JSON.stringifyData(.object(object))
         }
         var fallback: Data?

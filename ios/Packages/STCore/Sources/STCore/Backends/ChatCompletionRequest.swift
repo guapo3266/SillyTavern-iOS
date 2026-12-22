@@ -260,8 +260,8 @@ public enum ChatCompletionRequestBuilder {
                 }
             }
             let isNanoGPT = servesNanoGPT(context.settings)
-            if isNanoGPT, let provider = context.settings.nanoGPTProvider(for: model) {
-                for (key, value) in NanoGPT.preferring(provider).entries {
+            if isNanoGPT {
+                for (key, value) in context.settings.nanoGPTRouting(for: model).entries {
                     body[key] = value
                 }
             }

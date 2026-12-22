@@ -493,7 +493,7 @@ struct ModelProviderSheet: View {
                         }
                     }
                     ForEach(app.modelProviders ?? []) { provider in
-                        choice(provider.id) { ProviderSummary(provider: provider) }
+                        providerRow(provider)
                     }
                 }
                 .listRowBackground(ObsidianTheme.surface)
@@ -524,6 +524,39 @@ struct ModelProviderSheet: View {
         }
         .presentationDetents([.medium, .large])
         .task { await load(force: false) }
+    }
+
+    /// Tap to choose it, swipe or hold to never use it.
+    private func providerRow(_ provider: NanoGPTProvider) -> some View {
+        let avoided = app.avoidedModelProviders
+        let isAvoided = avoided.contains(provider.id)
+        // With every provider avoided nobody could answer.
+        let isLastAllowed = !isAvoided && (app.modelProviders ?? []).allSatisfy { $0.id == provider.id || avoided.contains($0.id) }
+        return choice(provider.id) {
+            HStack(spacing: 8) {
+                ProviderSummary(provider: provider)
+                    .opacity(isAvoided ? 0.45 : 1)
+                if isAvoided {
+                    Spacer(minLength: 0)
+                    Image(systemName: "nosign")
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel(Text("Evitado"))
+                }
+            }
+        }
+        .swipeActions(edge: .trailing) {
+            if !isLastAllowed { avoidButton(provider.id, isAvoided: isAvoided) }
+        }
+        .contextMenu {
+            if !isLastAllowed { avoidButton(provider.id, isAvoided: isAvoided) }
+        }
+    }
+
+    private func avoidButton(_ id: String, isAvoided: Bool) -> some View {
+        Button(isAvoided ? "Permitir" : "Evitar", systemImage: isAvoided ? "checkmark" : "nosign") {
+            app.setModelProviderAvoided(!isAvoided, id)
+        }
+        .tint(isAvoided ? .green : .red)
     }
 
     private func load(force: Bool) async {

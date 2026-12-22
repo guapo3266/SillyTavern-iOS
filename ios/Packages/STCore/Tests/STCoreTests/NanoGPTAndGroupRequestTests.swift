@@ -128,6 +128,28 @@ struct NanoGPTAndGroupRequestTests {
         #expect(plan(chosen).body["provider"] == nil)
     }
 
+    @Test func anAvoidedProviderIsNeverUsed() {
+        let meroMero = Self.meroMero
+        var chosen = JSONObject()
+        NanoGPT.setAvoided(true, "kitani", for: meroMero, in: &chosen)
+        #expect(plan(chosen).body["provider"] == ["ignore": ["kitani"]])
+        #expect(plan(chosen, model: "tencent/hy4").body["provider"] == nil)
+
+        NanoGPT.setProvider("arliai", for: meroMero, in: &chosen)
+        #expect(plan(chosen).body["provider"] == ["order": ["arliai"], "ignore": ["kitani"]])
+        #expect(plan(chosen).fallbackBody?["provider"] == ["order": ["arliai"], "ignore": ["kitani"]])
+
+        // Avoiding the chosen one goes back to automatic; choosing an avoided one allows it.
+        NanoGPT.setAvoided(true, "arliai", for: meroMero, in: &chosen)
+        #expect(plan(chosen).body["provider"] == ["ignore": ["kitani", "arliai"]])
+        NanoGPT.setProvider("kitani", for: meroMero, in: &chosen)
+        #expect(plan(chosen).body["provider"] == ["order": ["kitani"], "ignore": ["arliai"]])
+
+        NanoGPT.setAvoided(false, "arliai", for: meroMero, in: &chosen)
+        NanoGPT.setProvider(nil, for: meroMero, in: &chosen)
+        #expect(plan(chosen).body["provider"] == nil)
+    }
+
     @Test func aProviderWrittenInTheCustomBodyWins() {
         var chosen: JSONObject = ["custom_include_body": "provider:\n  only:\n    - aoru"]
         NanoGPT.setProvider("arliai", for: Self.meroMero, in: &chosen)
@@ -148,13 +170,15 @@ struct NanoGPTAndGroupRequestTests {
         var raw: JSONObject = ["custom_model": .string(Self.meroMero)]
         ChatProvider.nanoGPT.apply(to: &raw)
         NanoGPT.setProvider("arliai", for: Self.meroMero, in: &raw)
+        NanoGPT.setAvoided(true, "kitani", for: Self.meroMero, in: &raw)
         let wire = try #require(ChatProvider.nanoGPT.wire(settings: ChatCompletionSettings(raw), sessionID: "chat"))
         let request = ChatGenerationRequest(messages: [ChatTurn(role: .user, content: "Hola")], model: Self.meroMero, stream: false)
         let sent = try wire.makeRequest(request, apiKey: "fixture")
         for data in [try #require(sent.body), try #require(sent.fallbackBody)] {
-            #expect(try JSON.parse(data)["provider"] == ["order": ["arliai"]])
+            #expect(try JSON.parse(data)["provider"] == ["order": ["arliai"], "ignore": ["kitani"]])
         }
         NanoGPT.setProvider(nil, for: Self.meroMero, in: &raw)
+        NanoGPT.setAvoided(false, "kitani", for: Self.meroMero, in: &raw)
         let automatic = try #require(ChatProvider.nanoGPT.wire(settings: ChatCompletionSettings(raw), sessionID: "chat"))
         let plain = try automatic.makeRequest(request, apiKey: "fixture")
         #expect(try JSON.parse(try #require(plain.body))["provider"] == nil)

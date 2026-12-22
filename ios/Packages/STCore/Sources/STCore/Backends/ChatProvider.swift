@@ -78,7 +78,7 @@ public enum ChatProvider: String, CaseIterable, Identifiable, Sendable {
             while text.hasSuffix("/") { text.removeLast() }
             let url = URL(string: text).flatMap { NanoGPT.serves($0) ? $0 : nil } ?? NanoGPT.chatBaseURL
             var wire = OpenAIChatWire(baseURL: url)
-            wire.preferredProvider = settings.nanoGPTProvider(for: model(in: settings))
+            wire.extraBody = settings.nanoGPTRouting(for: model(in: settings))
             return wire
         case .custom:
             var text = jsTrim(settings.customURL)

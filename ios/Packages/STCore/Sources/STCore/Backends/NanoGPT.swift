@@ -26,18 +26,45 @@ public enum NanoGPT {
     /// selected for the next model even when that one is served by others.
     public static let providersKey = "nanogpt_providers"
 
+    /// `oai_settings` key with the providers never to use, by model. Not in SillyTavern.
+    public static let avoidedKey = "nanogpt_avoided_providers"
+
+    /// Chooses the provider to try first, nil for automatic. One that was
+    /// avoided no longer is.
     public static func setProvider(_ provider: String?, for model: String, in oaiSettings: inout JSONObject) {
         var chosen = oaiSettings[providersKey]?.objectValue ?? JSONObject()
         chosen[model] = .string(provider ?? "")
         oaiSettings[providersKey] = .object(chosen)
+        if let provider { setAvoided(false, provider, for: model, in: &oaiSettings) }
     }
 
-    /// Body fields that try `provider` first and let NanoGPT move to another
-    /// when it is busy or down. SillyTavern's `X-Provider` header allows no
+    /// Keeps a model away from a provider, or allows it again. Avoiding the
+    /// chosen one goes back to automatic.
+    public static func setAvoided(_ avoided: Bool, _ provider: String, for model: String, in oaiSettings: inout JSONObject) {
+        let settings = ChatCompletionSettings(oaiSettings)
+        var list = settings.nanoGPTAvoidedProviders(for: model).filter { $0 != provider }
+        if avoided { list.append(provider) }
+        var all = oaiSettings[avoidedKey]?.objectValue ?? JSONObject()
+        if list.isEmpty {
+            all.removeValue(forKey: model)
+        } else {
+            all[model] = .array(list.map(JSONValue.string))
+        }
+        oaiSettings[avoidedKey] = .object(all)
+        if avoided, settings.nanoGPTProvider(for: model) == provider {
+            setProvider(nil, for: model, in: &oaiSettings)
+        }
+    }
+
+    /// Body fields that try `provider` first, let NanoGPT move to another when
+    /// it is busy or down, and never use the ones in `avoiding`. SillyTavern's `X-Provider` header allows no
     /// other: on 2026-12-22, while ArliAI was busy, it got HTTP 429 to some
     /// requests, and `order` always got a reply.
-    public static func preferring(_ provider: String) -> JSONObject {
-        ["provider": .object(["order": .array([.string(provider)])])]
+    public static func routing(preferring provider: String?, avoiding: [String] = []) -> JSONObject {
+        var rules = JSONObject()
+        if let provider { rules["order"] = .array([.string(provider)]) }
+        if !avoiding.isEmpty { rules["ignore"] = .array(avoiding.map(JSONValue.string)) }
+        return rules.entries.isEmpty ? JSONObject() : ["provider": .object(rules)]
     }
 
     /// Who serves a model (`/api/models/{model}/providers`). It needs no key.
@@ -99,5 +126,14 @@ extension ChatCompletionSettings {
         }
         let id = jsTrim(chosen ?? "")
         return id.isEmpty ? nil : id
+    }
+
+    public func nanoGPTAvoidedProviders(for model: String) -> [String] {
+        (raw[NanoGPT.avoidedKey]?[model]?.arrayValue ?? []).compactMap(\.stringValue).filter { !$0.isEmpty }
+    }
+
+    /// What the request says about who may run the model; empty for automatic.
+    func nanoGPTRouting(for model: String) -> JSONObject {
+        NanoGPT.routing(preferring: nanoGPTProvider(for: model), avoiding: nanoGPTAvoidedProviders(for: model))
     }
 }

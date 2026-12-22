@@ -109,6 +109,7 @@ struct SillyTavernImportTests {
                 "chat_completion_source": "deepseek",
                 "deepseek_model": "deepseek-chat",
                 "nanogpt_providers": ["m": "arliai"],
+                "nanogpt_avoided_providers": ["m": ["kitani"]],
             ]),
             "power_user": .object([
                 "sort_field": "date_last_chat",
@@ -125,6 +126,7 @@ struct SillyTavernImportTests {
         #expect(oai?["deepseek_model"] == "deepseek-chat")
         #expect(oai?["temp_openai"] == 0.7)
         #expect(oai?["nanogpt_providers"] == ["m": "arliai"])
+        #expect(oai?["nanogpt_avoided_providers"] == ["m": ["kitani"]])
         // Keys the app did not have come from SillyTavern.
         #expect(oai?["custom_model"] == "x")
         // The library order and iOS appearance keys are the app's; the rest of power_user is imported.
