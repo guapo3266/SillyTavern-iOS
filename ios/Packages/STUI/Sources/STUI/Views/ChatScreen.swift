@@ -688,12 +688,13 @@ struct MessageRow: View, Equatable {
     @ViewBuilder
     private func bubble(_ content: some View) -> some View {
         let shape = Self.bubbleShape(isUser: false)
+        let halo: Color = colorScheme == .dark ? .black : .white
         switch look.bubble {
         case .bare:
             content
                 .padding(.vertical, 4)
                 // Legible straight over a picture.
-                .shadow(color: hasBackground ? (colorScheme == .dark ? .black : .white).opacity(0.7) : .clear, radius: hasBackground ? 5 : 0)
+                .shadow(color: halo.opacity(hasBackground ? 0.7 : 0), radius: hasBackground ? 5 : 0)
         case .glass where hasBackground:
             content
                 .padding(.horizontal, 15)
