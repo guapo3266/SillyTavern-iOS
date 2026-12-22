@@ -67,7 +67,16 @@ struct CoverTests {
         #expect(cover.trust == .unsure)
         #expect(cover.mask == mask)
         #expect(abs(cover.field.red - page.red) < 0.01 && abs(cover.field.blue - page.blue) < 0.01)
-        #expect(cover.ink.contrast(with: cover.field) >= 6)
+        #expect(cover.ink.contrast(with: cover.field) >= 4.8)
+    }
+
+    /// A mauve background left pale letters at 2.8, hard to read.
+    @Test func lettersReadOverMiddlingBackgrounds() {
+        for page in ["#a779a4", "#808080", "#4a4f57", "#8f8f6a"].compactMap(CoverColor.init(hex:)) {
+            let (pixels, _) = drawing(page: page)
+            let cover = CoverAnalysis(pixels: pixels, mask: nil, width: width, height: height)
+            #expect(cover.ink.contrast(with: cover.field) >= 4.4, "\(page.hex) \(cover.ink.hex)")
+        }
     }
 
     @Test func failedAndMissingCutoutsKeepTheWholePicture() {

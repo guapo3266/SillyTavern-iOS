@@ -236,6 +236,33 @@ public extension View {
     }
 }
 
+extension View {
+    /// Keeps what scrolls from running into the clock and the bar's buttons:
+    /// the canvas goes over it, up to the screen's edge, with a soft end.
+    func topBarCover(isShown: Bool = true) -> some View {
+        scrollEdgeEffectHidden(true, for: .top)
+            .overlay(alignment: .top) {
+                VStack(spacing: 0) {
+                    Color.clear
+                        .frame(height: 0)
+                        .frame(maxWidth: .infinity)
+                        .background(ObsidianTheme.canvas, ignoresSafeAreaEdges: .top)
+                    LinearGradient(colors: [ObsidianTheme.canvas, ObsidianTheme.canvas.opacity(0)], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 12)
+                }
+                .opacity(isShown ? 1 : 0)
+                .animation(.easeOut(duration: 0.18), value: isShown)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+    }
+
+    /// For screens opened from a tab: the tab bar would sit on their last rows.
+    func coversTabBar() -> some View {
+        toolbar(.hidden, for: .tabBar)
+    }
+}
+
 private struct ObsidianSwitchToggleStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         Toggle(configuration)

@@ -836,7 +836,7 @@ struct GlossaryList: View {
             }
         }
         .obsidianFormStyle()
-        .searchable(text: $search)
+        .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .automatic))
         .navigationTitle("Glosario")
         .navigationBarTitleDisplayMode(.inline)
     }

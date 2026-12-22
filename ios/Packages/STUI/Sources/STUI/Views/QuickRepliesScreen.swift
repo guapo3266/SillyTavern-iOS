@@ -180,6 +180,7 @@ public struct QuickRepliesScreen: View {
                         QuickReplySetDetailView(initialSet: set) { updated in
                             saveSet(updated)
                         }
+                        .coversTabBar()
                     } label: {
                         LabeledContent {
                             Text("\(set.qrList.count)")

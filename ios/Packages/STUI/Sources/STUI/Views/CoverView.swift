@@ -31,12 +31,36 @@ final class CoverCache {
         cache.object(forKey: request.key)?.art
     }
 
-    func load(_ request: CoverRequest) async -> CoverArt? {
+    /// Covers being made: the library shows a character twice, and cutting one
+    /// out takes the longest of all this.
+    private var loading: [NSString: Task<CoverArt?, Never>] = [:]
+
+    /// The cover as it was left on disk, if it is there.
+    func saved(_ request: CoverRequest) async -> CoverArt? {
         if let art = cached(request) { return art }
-        guard let picture = request.picture,
-              let art = await CharacterCutout.shared.art(for: picture, cache: AppModel.coverCache, usesCutout: request.usesCutout) else { return nil }
-        cache.setObject(Box(art), forKey: request.key, cost: art.image.bytesPerRow * art.image.height)
+        guard let job = request.job else { return nil }
+        let folder = AppModel.coverCache
+        let art = await Task.detached(priority: .userInitiated) { CharacterCutout.saved(for: job, cache: folder) }.value
+        if let art { keep(art, for: request) }
         return art
+    }
+
+    func load(_ request: CoverRequest) async -> CoverArt? {
+        if let art = await saved(request) { return art }
+        guard let job = request.job else { return nil }
+        if let same = loading[request.key] { return await same.value }
+        let task = Task(priority: .userInitiated) {
+            await CharacterCutout.shared.art(for: job, cache: AppModel.coverCache)
+        }
+        loading[request.key] = task
+        let art = await task.value
+        loading[request.key] = nil
+        if let art { keep(art, for: request) }
+        return art
+    }
+
+    private func keep(_ art: CoverArt, for request: CoverRequest) {
+        cache.setObject(Box(art), forKey: request.key, cost: art.image.bytesPerRow * art.image.height)
     }
 }
 
@@ -45,7 +69,23 @@ struct CoverRequest: Hashable {
     let revision: Int
     let usesCutout: Bool
 
+    init(picture: URL?, revision: Int, usesCutout: Bool) {
+        self.picture = picture
+        self.revision = revision
+        self.usesCutout = usesCutout
+    }
+
+    @MainActor
+    init(app: AppModel, character: TavernCharacter) {
+        self.init(
+            picture: app.coverPicture(for: character),
+            revision: app.avatarRevisions[character.avatar, default: 0],
+            usesCutout: app.coverEdit(for: character.avatar).usesCutout ?? true
+        )
+    }
+
     var key: NSString { "\(picture?.path ?? "")#\(revision)#\(usesCutout)" as NSString }
+    var job: CharacterCutout.Job? { picture.map { CharacterCutout.Job(picture: $0, usesCutout: usesCutout) } }
 }
 
 /// The name in big condensed letters, sized to fill a width.
@@ -73,7 +113,7 @@ struct CoverLettering {
 }
 
 /// A character's cover: a flat color, the name, and the character in front.
-/// Until the cutout is ready it shows the picture as it is.
+/// Until the cutout is ready, a simpler one with the whole picture.
 struct CoverView: View {
     enum Style: Equatable {
         /// A tile in the library.
@@ -92,7 +132,15 @@ struct CoverView: View {
     var edit = CoverEdit()
     var style = Style.poster
 
-    @State private var art: CoverArt?
+    private struct Shown {
+        let id: Int
+        let art: CoverArt
+    }
+
+    @State private var shown: Shown?
+    /// Stays whole underneath while the next one fades in over it, so nothing
+    /// is ever seen through the two of them.
+    @State private var previous: Shown?
 
     init(app: AppModel, character: TavernCharacter, name: String? = nil, style: Style = .poster) {
         self.init(
@@ -110,7 +158,8 @@ struct CoverView: View {
         self.name = name
         self.edit = edit
         self.style = style
-        _art = State(initialValue: CoverCache.shared.cached(CoverRequest(picture: picture, revision: revision, usesCutout: edit.usesCutout ?? true)))
+        let ready = CoverCache.shared.cached(CoverRequest(picture: picture, revision: revision, usesCutout: edit.usesCutout ?? true))
+        _shown = State(initialValue: ready.map { Shown(id: 0, art: $0) })
     }
 
     private var request: CoverRequest {
@@ -120,27 +169,47 @@ struct CoverView: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .topLeading) {
-                if let art {
-                    CoverCanvas(art: art, name: name, edit: edit, style: style, size: proxy.size)
+                ObsidianTheme.surfaceRaised
+                if let previous {
+                    CoverCanvas(art: previous.art, name: name, edit: edit, style: style, size: proxy.size)
+                }
+                if let shown {
+                    CoverCanvas(art: shown.art, name: name, edit: edit, style: style, size: proxy.size)
+                        .id(shown.id)
                         .transition(.opacity)
-                } else {
-                    PortraitImage(url: picture, revision: revision)
                 }
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
         }
         .clipped()
         .task(id: request) {
-            if let ready = CoverCache.shared.cached(request) {
-                art = ready
+            let cache = CoverCache.shared
+            if let ready = cache.cached(request) {
+                // Already on screen since the first frame, unless the picture changed.
+                if ready.image !== shown?.art.image { show(ready) }
                 return
             }
-            let loaded = await CoverCache.shared.load(request)
-            guard !Task.isCancelled else { return }
-            withAnimation(.easeOut(duration: 0.3)) { art = loaded }
+            if let saved = await cache.saved(request) {
+                if !Task.isCancelled { show(saved) }
+                return
+            }
+            if shown == nil, let picture {
+                let draft = await Task.detached(priority: .userInitiated) { CharacterCutout.draft(for: picture) }.value
+                guard !Task.isCancelled else { return }
+                if let draft { show(draft) }
+            }
+            if let finished = await cache.load(request), !Task.isCancelled { show(finished) }
         }
         .accessibilityElement()
         .accessibilityLabel(Text(verbatim: name))
+    }
+
+    private func show(_ art: CoverArt) {
+        previous = shown
+        let next = Shown(id: (shown?.id ?? 0) + 1, art: art)
+        withAnimation(.easeOut(duration: 0.35)) { shown = next } completion: {
+            if shown?.id == next.id { previous = nil }
+        }
     }
 }
 

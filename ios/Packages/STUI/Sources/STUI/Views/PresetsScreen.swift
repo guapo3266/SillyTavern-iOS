@@ -358,6 +358,7 @@ public struct PresetsScreen: View {
         let preview = oaiText(key).wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines)
         return NavigationLink {
             LongTextEditor(title: title, text: oaiText(key), isCode: code)
+                .coversTabBar()
         } label: {
             LabeledContent(title) {
                 if !preview.isEmpty {
@@ -716,7 +717,7 @@ public struct PromptEditorSheet: View {
                     }
                     Toggle(isOn: $forbidOverrides) { HelpLabel("Bloquear sobrescrituras", help: .forbidOverrides) }
                     NavigationLink {
-                        triggerPicker
+                        triggerPicker.coversTabBar()
                     } label: {
                         LabeledContent("Disparadores", value: triggersSummary)
                     }

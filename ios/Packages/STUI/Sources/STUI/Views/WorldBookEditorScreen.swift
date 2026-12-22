@@ -122,7 +122,7 @@ public struct WorldBookEditorScreen: View {
         .obsidianFormStyle()
         .navigationTitle(currentWorldName)
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $search)
+        .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .automatic))
         .toolbar { toolbarContent }
     }
 

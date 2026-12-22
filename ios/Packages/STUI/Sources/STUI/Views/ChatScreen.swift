@@ -357,21 +357,20 @@ struct ChatScreen: View {
                     Button("Chats", systemImage: "bubble.left.and.bubble.right") { showsChats = true }
                     Button("Buscar", systemImage: "magnifyingglass") { showsSearch = true }
                 }
+                // Short enough to open whole; the rest is one tap further.
                 Section {
+                    Button("Fondo", systemImage: "photo.on.rectangle") { showsBackground = true }
                     Button("Nota del autor", systemImage: "note.text") { showsNote = true }
                     Button("World Info", systemImage: "book.closed") { showsWorldInfo = true }
-                    Button("Data Bank y vectores", systemImage: "books.vertical") { showsDataBank = true }
                     Button("Resumen", systemImage: "text.quote") { showsSummarize = true }
-                }
-                Section {
-                    Button("Regex", systemImage: "text.magnifyingglass") { showsRegex = true }
                     Button("Respuestas rápidas", systemImage: "bolt") { showsQuickReplies = true }
                     Button("Inspector de prompt", systemImage: "doc.text.magnifyingglass") { showsPromptInspector = true }
                 }
-                Section {
-                    Button("Fondo", systemImage: "photo.on.rectangle") { showsBackground = true }
+                Menu("Más", systemImage: "ellipsis") {
+                    Button("Data Bank", systemImage: "books.vertical") { showsDataBank = true }
+                    Button("Regex", systemImage: "asterisk") { showsRegex = true }
                     Button("Apariencia", systemImage: "paintbrush") { showsAppearance = true }
-                    Button("Perfiles de conexión", systemImage: "point.3.connected.trianglepath.dotted") { showsProfiles = true }
+                    Button("Conexiones", systemImage: "point.3.connected.trianglepath.dotted") { showsProfiles = true }
                     Button("Glosario", systemImage: "character.book.closed") { showsGlossary = true }
                 }
             } label: {
@@ -685,27 +684,31 @@ struct MessageRow: View, Equatable {
         }
     }
 
-    @ViewBuilder
+    /// One view whatever the style: only its numbers change, so switching never
+    /// takes a message off the screen and puts it back.
     private func bubble(_ content: some View) -> some View {
-        let shape = Self.bubbleShape(isUser: false)
+        let isBare = look.bubble == .bare
+        let isGlass = look.bubble == .glass && hasBackground
         let halo: Color = colorScheme == .dark ? .black : .white
-        switch look.bubble {
-        case .bare:
-            content
-                .padding(.vertical, 4)
-                // Legible straight over a picture.
-                .shadow(color: halo.opacity(hasBackground ? 0.7 : 0), radius: hasBackground ? 5 : 0)
-        case .glass where hasBackground:
-            content
-                .padding(.horizontal, 15)
-                .padding(.vertical, 11)
-                .background(.ultraThinMaterial, in: shape)
-        case .glass, .solid:
-            content
-                .padding(.horizontal, 15)
-                .padding(.vertical, 11)
-                .background(ObsidianTheme.resolvedSurfaceRaised(for: colorScheme), in: shape)
-        }
+        let shape = Self.bubbleShape(isUser: false)
+        return content
+            .shadow(color: halo.opacity(isBare && hasBackground ? 0.85 : 0), radius: 3)
+            .padding(.horizontal, isBare ? 4 : 15)
+            .padding(.vertical, isBare ? 4 : 11)
+            .background {
+                if isBare, hasBackground {
+                    // A shade with no edges: the text stays readable over light
+                    // clothes or hair without looking like a bubble.
+                    RoundedRectangle(cornerRadius: 26, style: .continuous)
+                        .fill(halo.opacity(0.5))
+                        .padding(-5)
+                        .blur(radius: 13)
+                } else if !isBare {
+                    if isGlass { shape.fill(.ultraThinMaterial) }
+                    // Under glass too, thinner: the material can take a moment.
+                    shape.fill(ObsidianTheme.resolvedSurfaceRaised(for: colorScheme).opacity(isGlass ? 0.42 : 1))
+                }
+            }
     }
 
     private func characterHeader(avatarSize: CGFloat) -> some View {

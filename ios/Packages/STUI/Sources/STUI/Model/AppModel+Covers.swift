@@ -46,6 +46,29 @@ extension AppModel {
         bumpAvatarRevision(avatar)
     }
 
+    /// Cuts out, one after another, the covers nobody has looked at yet, so the
+    /// library never shows them half made, and drops the ones no longer used.
+    func prepareCovers() async {
+        guard isReady, !characters.isEmpty, let cache = Self.coverCache else { return }
+        var jobs = personas.compactMap { persona in
+            personaAvatarURL(persona.avatar).map { CharacterCutout.Job(picture: $0, usesCutout: true) }
+        }
+        jobs += characters.compactMap { character in
+            coverPicture(for: character).map {
+                CharacterCutout.Job(picture: $0, usesCutout: coverEdit(for: character.avatar).usesCutout ?? true)
+            }
+        }
+        // The ones on screen go first.
+        try? await Task.sleep(for: .seconds(2))
+        guard !Task.isCancelled else { return }
+        let wanted = jobs
+        await Task.detached(priority: .utility) { CharacterCutout.prune(cache, keeping: wanted) }.value
+        for job in wanted {
+            guard !Task.isCancelled else { return }
+            await CharacterCutout.shared.prepare(job, cache: cache)
+        }
+    }
+
     // MARK: Chat look
 
     func chatLook(for chat: ChatModel) -> ChatLook {

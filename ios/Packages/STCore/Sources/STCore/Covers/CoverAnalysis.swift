@@ -213,9 +213,13 @@ public struct CoverAnalysis: Sendable {
             vote.add(hue, weight: weight)
         }
         let hue = vote.winner.hue
-        guard field.luminance < 0.4 else { return CoverColor(hue: hue, saturation: 0.8, value: 0.15) }
+        // The most colorful light shade that reads well. Over a middling field
+        // none does, and dark letters win.
         let shades = [0.75, 0.6, 0.45, 0.3, 0.15].map { CoverColor(hue: hue, saturation: $0, value: 1) }
-        return shades.first { $0.contrast(with: field) >= 6 } ?? shades[shades.count - 1]
+        if let light = shades.first(where: { $0.contrast(with: field) >= 4.8 }) { return light }
+        let dark = CoverColor(hue: hue, saturation: 0.8, value: 0.15)
+        let lightest = shades[shades.count - 1]
+        return dark.contrast(with: field) > lightest.contrast(with: field) ? dark : lightest
     }
 }
 

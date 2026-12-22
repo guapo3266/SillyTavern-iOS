@@ -14,11 +14,13 @@ public struct CoverArt: @unchecked Sendable {
     public let field: CoverColor
     public let ink: CoverColor
     public let headroom: Double
+    /// How long it took to make, when it was just made.
+    public var seconds: Double?
 }
 
 /// Cuts characters out of their pictures on the device. One at a time: the
 /// model needs several hundred megabytes while it runs, and it is let go
-/// once the queue is empty.
+/// a few seconds after the last one.
 public actor CharacterCutout {
     public static let shared = CharacterCutout()
 
@@ -27,46 +29,106 @@ public actor CharacterCutout {
     private var model: MLModel?
     private var modelIsUnavailable = false
     private var waiting = 0
+    private var release: Task<Void, Never>?
 
-    /// - Parameters:
-    ///   - cache: folder for finished covers; emptied by the system when it needs room.
-    ///   - usesCutout: false keeps the whole picture.
-    public func art(for picture: URL, cache: URL?, usesCutout: Bool = true) async -> CoverArt? {
-        let entry = cache.flatMap { Entry(picture: picture, folder: $0, usesCutout: usesCutout) }
+    /// A cover to have ready.
+    public struct Job: Sendable {
+        let picture: URL
+        let usesCutout: Bool
+
+        public init(picture: URL, usesCutout: Bool) {
+            self.picture = picture
+            self.usesCutout = usesCutout
+        }
+    }
+
+    // MARK: Without the model
+
+    /// The finished cover, if it was made before. Not on the actor, so it never
+    /// waits behind a cutout.
+    public static func saved(for job: Job, cache: URL?) -> CoverArt? {
+        cache.flatMap { Entry(job, folder: $0) }?.load()
+    }
+
+    /// The whole picture with its colors, in an instant: what a cover shows
+    /// while the character is being cut out.
+    public static func draft(for picture: URL) -> CoverArt? {
+        autoreleasepool { load(picture, side: 640).flatMap { compose($0, mask: nil) } }
+    }
+
+    /// Deletes the covers of pictures that changed or are gone.
+    public static func prune(_ cache: URL, keeping jobs: [Job]) {
+        let names = Set(jobs.compactMap { Entry($0, folder: cache) }.flatMap { [$0.image.lastPathComponent, $0.record.lastPathComponent] })
+        let files = (try? FileManager.default.contentsOfDirectory(at: cache, includingPropertiesForKeys: nil)) ?? []
+        for file in files where !names.contains(file.lastPathComponent) {
+            try? FileManager.default.removeItem(at: file)
+        }
+    }
+
+    // MARK: With it
+
+    /// Makes the cover if it is not on disk yet.
+    public func prepare(_ job: Job, cache: URL) async {
+        guard Entry(job, folder: cache)?.isFinished == false else { return }
+        _ = await art(for: job, cache: cache)
+    }
+
+    /// - Parameter cache: folder for finished covers; emptied by the system when it needs room.
+    public func art(for job: Job, cache: URL?) async -> CoverArt? {
+        let entry = cache.flatMap { Entry(job, folder: $0) }
         if let saved = entry?.load() { return saved }
         waiting += 1
+        release?.cancel()
         defer {
             waiting -= 1
-            if waiting == 0 { model = nil }
+            if waiting == 0 { releaseSoon() }
         }
         // Lets a burst of requests line up, so they share one loaded model.
         await Task.yield()
         guard !Task.isCancelled else { return nil }
-        return autoreleasepool { () -> CoverArt? in
-            guard let image = Self.load(picture) else { return nil }
-            let found = usesCutout ? self.mask(of: image) : nil
-            guard let art = Self.compose(image, mask: found) else { return nil }
-            entry?.save(art)
+        // Someone else may have asked for the same one and finished it meanwhile.
+        if let saved = entry?.load() { return saved }
+        let started = ContinuousClock.now
+        var made = autoreleasepool { () -> CoverArt? in
+            guard let image = Self.load(job.picture, side: Self.side) else { return nil }
+            let found = job.usesCutout ? self.mask(of: image) : nil
+            guard let art = Self.compose(image, mask: found?.pixels) else { return nil }
+            // A cutout can fail for the moment (the app left the screen, memory
+            // ran short): that one is tried again next time.
+            if !job.usesCutout || found?.isFinal == true { entry?.save(art) }
             return art
+        }
+        made?.seconds = started.duration(to: .now) / .seconds(1)
+        return made
+    }
+
+    /// Loading takes seconds, so the model outlives the gap between two covers.
+    private func releaseSoon() {
+        release = Task {
+            try? await Task.sleep(for: .seconds(6))
+            if !Task.isCancelled, waiting == 0 { model = nil }
         }
     }
 
     // MARK: Mask
 
-    private func mask(of image: CGImage) -> [UInt8]? {
+    private func mask(of image: CGImage) -> (pixels: [UInt8], isFinal: Bool)? {
         guard let (input, rect) = Self.square(image) else { return nil }
-        if let model = loadedModel(),
+        let model = loadedModel()
+        if let model,
            let provider = try? MLDictionaryFeatureProvider(dictionary: ["image": MLFeatureValue(pixelBuffer: input)]),
-           let output = try? model.prediction(from: provider).featureValue(for: "mask")?.imageBufferValue {
-            return Self.crop(output, to: rect, width: image.width, height: image.height)
+           let output = try? model.prediction(from: provider).featureValue(for: "mask")?.imageBufferValue,
+           let pixels = Self.crop(output, to: rect, width: image.width, height: image.height) {
+            return (pixels, true)
         }
         // iOS's own subject lifting: made for photos, but better than nothing.
         let request = VNGenerateForegroundInstanceMaskRequest()
         let handler = VNImageRequestHandler(cvPixelBuffer: input)
         guard (try? handler.perform([request])) != nil,
               let found = request.results?.first,
-              let output = try? found.generateScaledMaskForImage(forInstances: found.allInstances, from: handler) else { return nil }
-        return Self.crop(output, to: rect, width: image.width, height: image.height)
+              let output = try? found.generateScaledMaskForImage(forInstances: found.allInstances, from: handler),
+              let pixels = Self.crop(output, to: rect, width: image.width, height: image.height) else { return nil }
+        return (pixels, model == nil)
     }
 
     private func loadedModel() -> MLModel? {
@@ -84,7 +146,7 @@ public actor CharacterCutout {
     // MARK: Pixels
 
     /// The picture at up to `side` pixels, upright.
-    private static func load(_ url: URL) -> CGImage? {
+    private static func load(_ url: URL, side: Int) -> CGImage? {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -217,24 +279,37 @@ public actor CharacterCutout {
             var field: String
             var ink: String
             var headroom: Double
+            var version: Int?
         }
+
+        /// Raise it when the letters' color changes for doubtful cutouts.
+        private static let version = 2
 
         let image: URL
         let record: URL
 
-        init?(picture: URL, folder: URL, usesCutout: Bool) {
+        init?(_ job: Job, folder: URL) {
+            let picture = job.picture
             guard let values = try? picture.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey]),
                   let size = values.fileSize else { return nil }
             let date = Int(values.contentModificationDate?.timeIntervalSince1970 ?? 0)
             // Raise the version when the analysis changes, to redo saved covers.
-            let name = "v1-\(STFormat.sanitizeFileName(picture.lastPathComponent))-\(size)-\(date)\(usesCutout ? "" : "-whole")"
+            let name = "v1-\(STFormat.sanitizeFileName(picture.lastPathComponent))-\(size)-\(date)\(job.usesCutout ? "" : "-whole")"
             image = folder.appendingPathComponent(name + ".png")
             record = folder.appendingPathComponent(name + ".json")
         }
 
-        func load() -> CoverArt? {
+        private var finished: Record? {
             guard let data = try? Data(contentsOf: record),
                   let saved = try? JSONDecoder().decode(Record.self, from: data),
+                  saved.trust == .sure || saved.version == Self.version else { return nil }
+            return saved
+        }
+
+        var isFinished: Bool { finished != nil && FileManager.default.fileExists(atPath: image.path) }
+
+        func load() -> CoverArt? {
+            guard let saved = finished,
                   let field = CoverColor(hex: saved.field), let ink = CoverColor(hex: saved.ink),
                   let source = CGImageSourceCreateWithURL(image as CFURL, nil),
                   let picture = CGImageSourceCreateImageAtIndex(source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary) else { return nil }
@@ -247,7 +322,7 @@ public actor CharacterCutout {
             guard let destination = CGImageDestinationCreateWithURL(image as CFURL, "public.png" as CFString, 1, nil) else { return }
             CGImageDestinationAddImage(destination, art.image, nil)
             guard CGImageDestinationFinalize(destination) else { return }
-            let saved = Record(trust: art.trust, field: art.field.hex, ink: art.ink.hex, headroom: art.headroom)
+            let saved = Record(trust: art.trust, field: art.field.hex, ink: art.ink.hex, headroom: art.headroom, version: Self.version)
             try? JSONEncoder().encode(saved).write(to: record, options: .atomic)
         }
     }

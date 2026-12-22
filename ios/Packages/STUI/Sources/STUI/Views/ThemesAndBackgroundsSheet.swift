@@ -78,6 +78,7 @@ public struct ThemesAndBackgroundsSheet: View {
         Form {
             appAppearanceSection
             themeSection
+            sampleSection
             colorsSection
             slidersAndLayoutSection
             backgroundsSection
@@ -273,6 +274,26 @@ public struct ThemesAndBackgroundsSheet: View {
         .listRowBackground(ObsidianTheme.surface)
     }
 
+    /// The theme with the size being dragged.
+    private var sampleTheme: ThemeSettings {
+        var theme = themeSettings
+        if let liveFontScale { theme.fontScale = liveFontScale }
+        return theme
+    }
+
+    /// What the colors, the font and the size below look like in a message.
+    private var sampleSection: some View {
+        Section {
+            RichMessageView(
+                "*Se asoma a la ventana y sonríe.*\n\"¿Vienes conmigo?\"\nTe espera en la puerta.",
+                theme: sampleTheme,
+                fontDesign: app.appFontFamily.fontDesign
+            )
+            .padding(.vertical, 6)
+        }
+        .listRowBackground(ObsidianTheme.surface)
+    }
+
     private var colorsSection: some View {
         Section {
             ColorPicker(
@@ -464,6 +485,9 @@ public struct ThemesAndBackgroundsSheet: View {
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
                             .strokeBorder(Color.white, lineWidth: 2.5)
                             .shadow(color: .black.opacity(0.65), radius: 2)
+                    } else {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .strokeBorder(ObsidianTheme.hairlineStrong, lineWidth: 1)
                     }
                 }
 
@@ -523,7 +547,7 @@ public struct ThemesAndBackgroundsSheet: View {
             return (store.names(in: .themes), store.backgroundNames())
         }.value
         themeNames = loaded.0
-        backgrounds = loaded.1
+        backgrounds = BackgroundOrder.sorted(loaded.1)
     }
 
     private func selectTheme(named name: String) {

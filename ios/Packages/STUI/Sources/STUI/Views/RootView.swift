@@ -109,6 +109,7 @@ public struct RootView: View {
             }
         }
         .preferredColorScheme(app.appColorScheme.preferredColorScheme)
+        .background { CoverPreparer(app: app) }
         .background {
             WindowAppearanceBridge(style: app.appColorScheme.uiInterfaceStyle)
                 .frame(width: 0, height: 0)
@@ -791,6 +792,10 @@ private struct HomeFeedView: View {
     }
 
     @State private var screen = Screen()
+    /// The cover went up out of sight: the bar needs its own ground from here on.
+    @State private var isPastCover = false
+
+    private var coverHeight: CGFloat { min(screen.width, 430) * 0.88 + screen.top * 0.75 + 16 }
 
     private var tagLibrary: TagLibrary { app.tagLibrary }
     private var filterTags: [TavernTag] { tagLibrary.filterTags(for: app.characters) }
@@ -845,6 +850,8 @@ private struct HomeFeedView: View {
         let characters = filteredCharacters
         let groups = filteredGroups
         let covers = coverItems(recentItems)
+        // Scrolled this far, the cover's lower edge goes under the bar.
+        let coverEnd = coverHeight - screen.top
         let showsCovers = !covers.isEmpty
             && search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && activeFilter == .all
@@ -854,7 +861,7 @@ private struct HomeFeedView: View {
             LazyVStack(alignment: .leading, spacing: 16) {
                 if showsCovers {
                     CoverCarousel(app: app, items: covers, barHeight: screen.top) { open($0) }
-                        .frame(height: min(screen.width, 430) * 0.88 + screen.top * 0.75 + 16)
+                        .frame(height: coverHeight)
                         // The cover goes on under the bar, to the top edge.
                         .padding(.top, -screen.top)
                 }
@@ -901,7 +908,12 @@ private struct HomeFeedView: View {
             .padding(.top, showsCovers ? 0 : 4)
             .padding(.bottom, 28)
         }
-        .scrollEdgeEffectHidden(showsCovers, for: .top)
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > coverEnd
+        } action: { _, isPast in
+            isPastCover = isPast
+        }
+        .topBarCover(isShown: isPastCover || !showsCovers)
         .onGeometryChange(for: Screen.self) { Screen(width: $0.size.width, top: $0.safeAreaInsets.top) } action: { new in
             // Pulling the search field out makes the bar taller for a while:
             // the cover keeps the size it has under the bar alone.
@@ -1148,6 +1160,33 @@ private struct HomeFeedView: View {
     }
 }
 
+/// Runs `prepareCovers` whenever the library changes. Its own view, so
+/// reading the library here redraws nothing else.
+private struct CoverPreparer: View {
+    let app: AppModel
+    @Environment(\.scenePhase) private var scenePhase
+
+    private struct Library: Hashable {
+        let isActive: Bool
+        let avatars: [String]
+        let revisions: [String: Int]
+    }
+
+    var body: some View {
+        let library = Library(
+            isActive: app.isReady && scenePhase == .active,
+            avatars: app.characters.map(\.avatar) + app.personas.map(\.avatar),
+            revisions: app.avatarRevisions
+        )
+        Color.clear
+            .frame(width: 0, height: 0)
+            .accessibilityHidden(true)
+            .task(id: library, priority: .utility) {
+                if library.isActive { await app.prepareCovers() }
+            }
+    }
+}
+
 // MARK: - Tab 2: Chats Feed (Clean Full-Bleed Native Rows)
 
 private struct ChatsFeedView: View {
@@ -1218,6 +1257,7 @@ private struct ChatsFeedView: View {
         }
         .listStyle(.plain)
         .obsidianFormStyle()
+        .topBarCover()
         .overlay {
             if app.isReady, rows.isEmpty {
                 if !search.isEmpty {

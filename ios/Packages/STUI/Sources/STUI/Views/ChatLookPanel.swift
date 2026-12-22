@@ -19,12 +19,7 @@ final class CoverPalette {
     func prepare(_ character: TavernCharacter, in app: AppModel) async {
         let key = self.key(character, app)
         guard fields[key] == nil else { return }
-        let request = CoverRequest(
-            picture: app.coverPicture(for: character),
-            revision: app.avatarRevisions[character.avatar, default: 0],
-            usesCutout: app.coverEdit(for: character.avatar).usesCutout ?? true
-        )
-        guard let art = await CoverCache.shared.load(request) else { return }
+        guard let art = await CoverCache.shared.load(CoverRequest(app: app, character: character)) else { return }
         fields[key] = art.field
     }
 
@@ -172,7 +167,7 @@ struct ChatLookPanel: View {
         .presentationBackgroundInteraction(.enabled)
         .presentationDragIndicator(.visible)
         .task {
-            files = app.store?.backgroundNames() ?? []
+            files = BackgroundOrder.sorted(app.store?.backgroundNames() ?? [])
             if let character { await CoverPalette.shared.prepare(character, in: app) }
         }
         .photosPicker(isPresented: $showsPhotos, selection: $photo, matching: .images)
@@ -188,7 +183,8 @@ struct ChatLookPanel: View {
     }
 
     private func change(_ change: ChatLook.Change) {
-        withAnimation(.easeOut(duration: 0.2)) { app.change(change, at: scope, for: model) }
+        // At once: animating it drew every message twice, before and after.
+        app.change(change, at: scope, for: model)
     }
 
     // MARK: Pieces
@@ -201,7 +197,8 @@ struct ChatLookPanel: View {
         }
         .frame(width: 60, height: 88)
         .clipShape(shape)
-        .overlay { shape.strokeBorder(Color.primary, lineWidth: 2.5).opacity(isOn ? 1 : 0) }
+        // A black or white background still shows where it ends.
+        .overlay { shape.strokeBorder(isOn ? Color.primary : ObsidianTheme.hairlineStrong, lineWidth: isOn ? 2.5 : 1) }
         .contentShape(shape)
     }
 
@@ -277,12 +274,20 @@ struct ChatLookPanel: View {
                     let png = try AvatarImage.png(from: raw)
                     return try store.saveBackground(png, named: "bg_\(Int(Date().timeIntervalSince1970))_\(UUID().uuidString.prefix(4)).png")
                 }.value
-                files = store.backgroundNames()
+                files = BackgroundOrder.sorted(store.backgroundNames())
                 change(.backdrop(.file(name)))
             } catch {
                 errorMessage = error.localizedDescription
             }
         }
+    }
+}
+
+/// SillyTavern's plain ones (`_black`, `_white`, `__transparent`) go last, not
+/// in front of the scenes.
+enum BackgroundOrder {
+    static func sorted(_ names: [String]) -> [String] {
+        names.filter { !$0.hasPrefix("_") } + names.filter { $0.hasPrefix("_") }
     }
 }
 

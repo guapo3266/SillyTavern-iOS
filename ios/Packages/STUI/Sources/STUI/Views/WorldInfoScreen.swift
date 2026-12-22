@@ -200,6 +200,7 @@ public struct WorldInfoScreen: View {
                             characterFileName: GenerationPlanner.fileName(of: chat.character.avatar),
                             worldNames: worldNames
                         )
+                        .coversTabBar()
                     } label: {
                         LabeledContent {
                             if !characterExtraBooks.isEmpty {
@@ -232,7 +233,8 @@ public struct WorldInfoScreen: View {
         .obsidianFormStyle()
         .navigationTitle("World Info")
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $search)
+        // At the top: the floating field at the bottom sat on a row.
+        .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .automatic))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
@@ -343,6 +345,7 @@ public struct WorldInfoScreen: View {
                 WorldBookEditorScreen(app: app, worldName: name, chat: chat) {
                     await reloadWorlds()
                 }
+                .coversTabBar()
             } label: {
                 HStack {
                     Text(name)

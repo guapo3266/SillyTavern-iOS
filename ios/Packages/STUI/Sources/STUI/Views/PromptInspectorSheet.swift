@@ -99,6 +99,7 @@ public struct PromptInspectorSheet: View {
             }
             .listSectionSpacing(14)
             .contentMargins(.top, 8, for: .scrollContent)
+            .topBarCover()
             .obsidianFormStyle()
             .navigationTitle("Inspector de prompt")
             .navigationBarTitleDisplayMode(.inline)

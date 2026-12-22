@@ -25,41 +25,44 @@ struct ProfileScreen: View {
 
             Section {
                 NavigationLink {
-                    PresetsScreen(app: app)
+                    PresetsScreen(app: app).coversTabBar()
                 } label: { row("Prompts", "slider.horizontal.3", value: app.activePresetName) }
                 NavigationLink {
-                    ConnectionProfilesScreen(app: app, chat: chat)
+                    ConnectionProfilesScreen(app: app, chat: chat).coversTabBar()
                 } label: { row("Conexiones", "point.3.connected.trianglepath.dotted", value: app.connectionProfileLibrary.selectedProfile?.name) }
                 NavigationLink {
-                    WorldInfoScreen(app: app, chat: chat)
+                    WorldInfoScreen(app: app, chat: chat).coversTabBar()
                 } label: { row("World Info", "book.closed", value: activeWorlds) }
                 NavigationLink {
-                    SummarizeSheet(app: app, chat: chat)
+                    SummarizeSheet(app: app, chat: chat).coversTabBar()
                 } label: { row("Resumen", "text.quote") }
                 NavigationLink {
-                    DataBankScreen(app: app, chat: chat)
+                    DataBankScreen(app: app, chat: chat).coversTabBar()
                 } label: { row("Data Bank", "books.vertical") }
                 NavigationLink {
-                    RegexScriptsScreen(app: app, chat: chat)
+                    RegexScriptsScreen(app: app, chat: chat).coversTabBar()
                 } label: { row("Regex", "asterisk") }
                 NavigationLink {
-                    QuickRepliesScreen(app: app, chat: chat)
+                    QuickRepliesScreen(app: app, chat: chat).coversTabBar()
                 } label: { row("Respuestas rápidas", "bolt") }
             }
             .listRowBackground(ObsidianTheme.surface)
 
             Section {
                 NavigationLink {
-                    ThemesAndBackgroundsSheet(app: app, chat: chat)
+                    ThemesAndBackgroundsSheet(app: app, chat: chat).coversTabBar()
                 } label: { row("Apariencia", "paintbrush") }
                 NavigationLink {
-                    BackupSheet(app: app, chat: chat)
+                    CoverLabScreen(app: app).coversTabBar()
+                } label: { row("Probar portada", "person.and.background.dotted") }
+                NavigationLink {
+                    BackupSheet(app: app, chat: chat).coversTabBar()
                 } label: { row("Copias de seguridad", "archivebox") }
                 Button {
                     showsSillyTavernImport = true
                 } label: { row("Importar de SillyTavern", "square.and.arrow.down") }
                 NavigationLink {
-                    GlossaryList()
+                    GlossaryList().coversTabBar()
                 } label: { row("Glosario", "character.book.closed") }
             }
             .listRowBackground(ObsidianTheme.surface)
@@ -68,11 +71,12 @@ struct ProfileScreen: View {
         .contentMargins(.top, 8, for: .scrollContent)
         .obsidianFormStyle()
         .navigationDestination(isPresented: $showsPersonas) {
-            PersonasScreen(app: app, chat: chat)
+            PersonasScreen(app: app, chat: chat).coversTabBar()
         }
+        .topBarCover()
         .navigationTitle("Perfil")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(removing: .title)
+        // Nothing to put in it, and the cover starts higher.
+        .toolbar(.hidden, for: .navigationBar)
         .toolbar {
             // The number pad has no return key.
             ToolbarItemGroup(placement: .keyboard) {
@@ -92,6 +96,12 @@ struct ProfileScreen: View {
             ModelPickerSheet(app: app)
         }
         .onAppear { loadKey(for: app.keySlot) }
+        .task(id: "\(app.provider.rawValue)#\(app.connectionCheck == .unknown)") {
+            // As the chat does: the dot says something without being asked.
+            if app.connectionCheck == .unknown, !app.isLoadingModels {
+                await app.loadModels(quiet: true)
+            }
+        }
         .onChange(of: app.keySlot) { _, newSlot in
             saveKey()
             loadKey(for: newSlot)
@@ -168,7 +178,11 @@ struct ProfileScreen: View {
                     .accessibilityLabel(Text("Proveedor"))
                     .accessibilityIdentifier("connection.provider")
                     Spacer(minLength: 0)
-                    ConnectionDot(check: app.connectionCheck)
+                    if app.connectionCheck == .unknown, app.isLoadingModels {
+                        ProgressView().controlSize(.mini)
+                    } else {
+                        ConnectionDot(check: app.connectionCheck)
+                    }
                 }
             } icon: { RowIcon("network", help: .provider) }
 
@@ -183,10 +197,18 @@ struct ProfileScreen: View {
                 } icon: { RowIcon("link", help: .customURL) }
             }
             Label {
-                SecureField("API key", text: $key)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .onSubmit { saveKey() }
+                HStack {
+                    SecureField("API key", text: $key)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .onSubmit { saveKey() }
+                    if !key.isEmpty {
+                        Image(systemName: "checkmark")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .accessibilityLabel(Text("Clave guardada"))
+                    }
+                }
             } icon: { RowIcon("key", help: .apiKey) }
             Label { modelField } icon: { RowIcon("cpu", help: .model) }
             Label {
@@ -403,25 +425,6 @@ struct ModelPickerSheet: View {
                     .accessibilityLabel(Text("Recargar modelos"))
                 }
             }
-        }
-    }
-}
-
-/// Modal wrapper kept for contexts that open settings as a sheet.
-struct SettingsSheet: View {
-    @Bindable var app: AppModel
-    var chat: ChatModel? = nil
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            ProfileScreen(app: app, chat: chat)
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button { dismiss() } label: { Image(systemName: "checkmark") }
-                    }
-                }
         }
     }
 }

@@ -24,6 +24,15 @@ struct CoverCarousel: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var current: String?
     @State private var isVisible = false
+    @State private var isGoingBack = false
+
+    private var turn: AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        return .asymmetric(
+            insertion: .move(edge: isGoingBack ? .leading : .trailing),
+            removal: .move(edge: isGoingBack ? .trailing : .leading)
+        )
+    }
 
     private var index: Int { items.firstIndex { $0.id == current } ?? 0 }
 
@@ -31,13 +40,29 @@ struct CoverCarousel: View {
         let index = self.index
         VStack(spacing: 10) {
             ZStack {
-                ForEach(items) { item in
-                    let isShown = item.id == items[index].id
-                    CoverView(app: app, character: item.character, name: item.name, style: .hero(barHeight: barHeight))
-                        .opacity(isShown ? 1 : 0)
-                        .accessibilityHidden(!isShown)
-                }
+                // One pushes the other out, like pages: fading through each
+                // other mixed the letters of both names.
+                let item = items[index]
+                CoverView(app: app, character: item.character, name: item.name, style: .hero(barHeight: barHeight))
+                    .id(item.id)
+                    .transition(turn)
             }
+            .overlay(alignment: .top) {
+                // Ground for the clock, the search field and the buttons,
+                // whatever color the cover is.
+                LinearGradient(
+                    stops: [
+                        .init(color: ObsidianTheme.canvas.opacity(0.72), location: 0),
+                        .init(color: ObsidianTheme.canvas.opacity(0.45), location: 0.6),
+                        .init(color: ObsidianTheme.canvas.opacity(0), location: 1),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: barHeight * 1.25)
+                .allowsHitTesting(false)
+            }
+            .clipped()
             .contentShape(Rectangle())
             .onTapGesture { onOpen(items[index].id) }
             // Alongside the list's own scrolling, never instead of it.
@@ -45,7 +70,7 @@ struct CoverCarousel: View {
                 DragGesture(minimumDistance: 24)
                     .onEnded { value in
                         guard abs(value.translation.width) > max(50, abs(value.translation.height) * 1.5) else { return }
-                        show(index + (value.translation.width < 0 ? 1 : -1))
+                        show(index + (value.translation.width < 0 ? 1 : -1), goingBack: value.translation.width > 0)
                     },
                 including: items.count > 1 ? .all : .subviews
             )
@@ -73,9 +98,16 @@ struct CoverCarousel: View {
             guard !Task.isCancelled else { return }
             show(index + 1)
         }
+        // The next one is ready before its turn.
+        .task(id: items) {
+            for item in items {
+                guard !Task.isCancelled else { return }
+                _ = await CoverCache.shared.load(CoverRequest(app: app, character: item.character))
+            }
+        }
         .onChange(of: items.first?.id) { _, first in
             // A new message puts its chat back in front.
-            withAnimation(.easeInOut(duration: 0.6)) { current = first }
+            current = first
         }
     }
 
@@ -85,10 +117,14 @@ struct CoverCarousel: View {
         let runs: Bool
     }
 
-    private func show(_ position: Int) {
+    private func show(_ position: Int, goingBack: Bool = false) {
         guard !items.isEmpty else { return }
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.6)) {
-            current = items[(position + items.count) % items.count].id
+        let next = items[(position + items.count) % items.count].id
+        isGoingBack = goingBack
+        // One pass later: the cover that leaves takes the direction it was
+        // last drawn with.
+        Task {
+            withAnimation(.smooth(duration: 0.55)) { current = next }
         }
     }
 }
