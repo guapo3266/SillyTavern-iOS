@@ -541,7 +541,7 @@ Rediseño aprobado por el usuario: cada personaje es una portada con el nombre e
 
 ## Siguiente paso
 
-**Instalar `C:\Users\guapo\Downloads\SillyTavern-unsigned-portadas-2.ipa`** (commit `84d5abd22`, run `50967889036`, 58773221 bytes) y comprobar los arreglos de la sección «Portadas»:
+**Ya instalada en el iPhone (2026-12-21): `C:\Users\guapo\Downloads\SillyTavern-unsigned-portadas-2.ipa`** (commit `84d5abd22`, run `50967889036`, 58773221 bytes) y comprobar los arreglos de la sección «Portadas»:
 
 1. Inicio en frío: primero la imagen entera con el nombre y luego el recorte. El carrusel empuja sin mezclar nombres. Al bajar, los filtros no chocan con los botones.
 2. Perfil → «Probar portada»: elegir fotos, tocar la portada para compararla con el original y mirar el tiempo.
