@@ -42,6 +42,9 @@ targets:
       - path: App/Resources/Tokenizers
         type: folder
         buildPhase: resources
+      # Cuts the characters out for their covers; built by .github/workflows/cover-model.yml.
+      - path: App/Resources/AnimeCutout.mlpackage
+        buildPhase: sources
       # App icon (light, dark, tinted), accent colour and launch logo.
       - path: App/Resources/Assets.xcassets
     dependencies:
@@ -78,6 +81,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: app.stnative.SillyTavern
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "2"
+        # The model is loaded by name; no generated class.
+        COREML_CODEGEN_LANGUAGE: None
         SWIFT_VERSION: "6.0"
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

@@ -2,7 +2,7 @@
 
 Port de SillyTavern a iOS 26+ escrito en Swift y SwiftUI. Sin WebView, sin Node embebido y sin JavaScript: el servidor de la versión web desaparece y su trabajo (disco, secretos, llamadas a las APIs, tokenizadores) pasa a ser código Swift dentro de la app.
 
-Es un proyecto de uso personal. SillyTavern es AGPL-3.0 y este port es obra derivada.
+Es un proyecto de uso personal. SillyTavern es AGPL-3.0 y este port es obra derivada. El recorte de las portadas usa [anime-seg](https://github.com/SkyTNT/anime-segmentation) de SkyTNT (Apache-2.0), convertido a Core ML con pesos de 8 bits.
 
 ## Estado
 
