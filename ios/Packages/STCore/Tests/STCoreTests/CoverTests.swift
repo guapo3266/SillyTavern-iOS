@@ -139,6 +139,12 @@ struct CoverTests {
         apply(.dim(3), .character)
         #expect(look().dim == 0.9)
         #expect(look("Mai.png").dim == nil)
+        // The shared shade and blur are the ones Appearance shows.
+        apply(.dim(0.3), .everywhere)
+        apply(.blur(12), .everywhere)
+        #expect(look().dim == nil)
+        #expect(settings["power_user"]?["ios_background_dim"] == 0.3)
+        #expect(settings["power_user"]?["blur_strength"] == 12)
         #expect(settings["power_user"]?["keep"] == 1)
     }
 
@@ -160,6 +166,12 @@ struct CoverTests {
         apply(.color, .everywhere)
         #expect(BackgroundSettings(settings: settings).globalBackground == nil)
         #expect(shown() == .color)
+        apply(.art, .everywhere)
+        #expect(settings["power_user"]?["waifuMode"] == true)
+        #expect(shown() == .art)
+        apply(.none, .everywhere)
+        #expect(settings["power_user"]?["waifuMode"] == false)
+        #expect(shown() == nil)
     }
 
     @Test func portraitModeStillShowsTheArt() {

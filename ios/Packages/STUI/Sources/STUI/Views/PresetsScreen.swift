@@ -622,9 +622,9 @@ public struct PromptEditorSheet: View {
             ? PromptInjectionPosition.absolute.rawValue
             : PromptInjectionPosition.relative.rawValue
         let rawDepth = prompt["injection_depth"]?.doubleValue ?? 4
-        let depthValue = rawDepth.isFinite ? max(0, Int(rawDepth)) : 4
+        let depthValue = max(0, rawDepth.boundedInt ?? 4)
         let rawOrder = prompt["injection_order"]?.doubleValue ?? 100
-        let orderValue = rawOrder.isFinite ? max(0, Int(rawOrder)) : 100
+        let orderValue = max(0, rawOrder.boundedInt ?? 100)
         let forbidValue = prompt["forbid_overrides"] == .bool(true)
         let triggerSet = Set(prompt["injection_trigger"]?.arrayValue?.map(\.jsString) ?? [])
 

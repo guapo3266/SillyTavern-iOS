@@ -89,8 +89,7 @@ struct AuthorsNoteSheet: View {
 
         var body: some View {
             HStack {
-                Image(systemName: symbol)
-                HelpMark(help)
+                HelpIcon(symbol, help: help)
                 Spacer()
                 Text("\(value)").monospacedDigit().foregroundStyle(.secondary)
             }

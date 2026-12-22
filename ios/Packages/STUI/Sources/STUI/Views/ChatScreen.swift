@@ -48,8 +48,7 @@ struct ChatScreen: View {
         // them, so the rest of the screen, its menus included, stays put.
         ChatMessageList(
             model: model,
-            scrollTarget: $scrollTarget,
-            onOpenProfile: { showsProfile = true }
+            scrollTarget: $scrollTarget
         ) { index in
             guard model.messages.indices.contains(index) else { return }
             editText = model.messages[index].text
@@ -242,16 +241,7 @@ struct ChatScreen: View {
             }
         }
         .sheet(isPresented: $showsBackground) {
-            NavigationStack {
-                ThemesAndBackgroundsSheet(app: model.app, chat: model, onlyBackground: true)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button { showsBackground = false } label: { Image(systemName: "xmark") }
-                                .accessibilityLabel(Text("Cerrar"))
-                        }
-                    }
-            }
-            .presentationDetents([.medium, .large])
+            ChatLookPanel(model: model)
         }
         .sheet(isPresented: $showsProfiles) {
             NavigationStack {
@@ -379,6 +369,7 @@ struct ChatScreen: View {
                     Button("Inspector de prompt", systemImage: "doc.text.magnifyingglass") { showsPromptInspector = true }
                 }
                 Section {
+                    Button("Fondo", systemImage: "photo.on.rectangle") { showsBackground = true }
                     Button("Apariencia", systemImage: "paintbrush") { showsAppearance = true }
                     Button("Perfiles de conexión", systemImage: "point.3.connected.trianglepath.dotted") { showsProfiles = true }
                     Button("Glosario", systemImage: "character.book.closed") { showsGlossary = true }
@@ -398,7 +389,6 @@ struct ChatScreen: View {
 private struct ChatMessageList: View {
     let model: ChatModel
     @Binding var scrollTarget: Int?
-    let onOpenProfile: () -> Void
     let onEdit: (Int) -> Void
     /// Reading older messages: the way back to the last one shows.
     @State private var isAwayFromEnd = false
@@ -409,22 +399,11 @@ private struct ChatMessageList: View {
         let theme = model.app.themeSettings
         let fontFamily = model.app.appFontFamily
         let hasBackground = effectiveBackdrop(for: model) != nil
+        let look = MessageLook(model: model)
 
         ScrollViewReader { scrollProxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 18) {
-                    ChatIntroHeader(
-                        app: model.app,
-                        isGroup: model.isGroup,
-                        title: model.displayTitle,
-                        subtitle: Self.introSubtitle(for: model),
-                        characterAvatarURL: model.isGroup ? nil : model.app.avatarURL(for: model.character),
-                        characterRevision: model.isGroup ? 0 : model.app.avatarRevisions[model.character.avatar, default: 0],
-                        groupMembers: model.isGroup ? model.groupMembers : [],
-                        onTap: onOpenProfile
-                    )
-                    .equatable()
-
+                LazyVStack(alignment: .leading, spacing: theme.chatDisplay == 2 ? 18 : 10) {
                     ForEach(messages.indices, id: \.self) { index in
                         // Retiring rows may render after a failed stream removes
                         // its placeholder. Read the row's snapshot, not a live index.
@@ -438,7 +417,8 @@ private struct ChatMessageList: View {
                             isGenerating: model.isGenerating,
                             theme: theme,
                             fontFamily: fontFamily,
-                            hasBackground: hasBackground
+                            hasBackground: hasBackground,
+                            look: look
                         ) {
                             onEdit(index)
                         }
@@ -446,8 +426,13 @@ private struct ChatMessageList: View {
                         .id(index)
                     }
                 }
-                .padding(.horizontal)
+                .padding(.horizontal, theme.chatDisplay == 2 ? 16 : 14)
                 .padding(.vertical, 16)
+            }
+            .task(id: model.lookOwner) {
+                if let character = model.isGroup ? model.groupMembers.first : model.character {
+                    await CoverPalette.shared.prepare(character, in: model.app)
+                }
             }
             .defaultScrollAnchor(.bottom)
             .scrollDismissesKeyboard(.interactively)
@@ -487,193 +472,75 @@ private struct ChatMessageList: View {
             }
         }
     }
-
-    private static func introSubtitle(for model: ChatModel) -> String? {
-        if model.isGroup {
-            let names = model.groupMembers.map(\.name).filter { !$0.isEmpty }
-            guard !names.isEmpty else { return nil }
-            return names.prefix(4).joined(separator: " · ")
-        }
-        let avatar = model.character.avatar
-        let tagIDs = model.app.tagLibrary.tagIDs(for: avatar)
-        let libraryTags: [String] = tagIDs.isEmpty
-            ? []
-            : model.app.tagLibrary.tagNames(for: avatar)
-                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                .filter { !$0.isEmpty }
-        let cardTags = model.character.tags
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
-        let tags = Self.uniqueTrimmed(libraryTags.isEmpty ? cardTags : libraryTags)
-        if !tags.isEmpty {
-            return tags.prefix(3).joined(separator: " · ")
-        }
-        let creator = model.character.creator.trimmingCharacters(in: .whitespacesAndNewlines)
-        return creator.isEmpty ? nil : creator
-    }
-
-    private static func uniqueTrimmed(_ raw: [String]) -> [String] {
-        var seen = Set<String>()
-        return raw.compactMap { entry in
-            let trimmed = entry.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !trimmed.isEmpty, seen.insert(trimmed.lowercased()).inserted else { return nil }
-            return trimmed
-        }
-    }
 }
 
-/// Centered Character.AI-style intro header at the top of the message stream.
-private struct ChatIntroHeader: View, Equatable {
-    let app: AppModel
-    let isGroup: Bool
-    let title: String
-    let subtitle: String?
-    let characterAvatarURL: URL?
-    let characterRevision: Int
-    let groupMembers: [TavernCharacter]
-    let onTap: () -> Void
-
-    @Environment(\.colorScheme) private var colorScheme
-
-    nonisolated static func == (lhs: ChatIntroHeader, rhs: ChatIntroHeader) -> Bool {
-        lhs.app === rhs.app && lhs.isGroup == rhs.isGroup && lhs.title == rhs.title
-            && lhs.subtitle == rhs.subtitle && lhs.characterAvatarURL == rhs.characterAvatarURL
-            && lhs.characterRevision == rhs.characterRevision && lhs.groupMembers == rhs.groupMembers
-    }
-
-    var body: some View {
-        Button(action: onTap) {
-            VStack(spacing: 10) {
-                if isGroup {
-                    GroupAvatarCollage(app: app, members: groupMembers, size: 72)
-                } else {
-                    Avatar(url: characterAvatarURL, size: 72, revision: characterRevision)
-                }
-
-                VStack(spacing: 4) {
-                    Text(verbatim: title)
-                        .font(.title3.weight(.bold))
-                        .foregroundStyle(.primary)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(2)
-
-                    if let subtitle, !subtitle.isEmpty {
-                        Text(verbatim: subtitle)
-                            .font(.caption)
-                            .foregroundStyle(ObsidianTheme.resolvedMutedText(for: colorScheme))
-                            .multilineTextAlignment(.center)
-                            .lineLimit(1)
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.top, 12)
-            .padding(.bottom, 10)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(title))
-        .accessibilityHint(Text(isGroup ? "Abrir detalles del grupo" : "Abrir perfil del personaje"))
-    }
+/// What is behind a chat, ready to draw.
+private enum ChatBackdrop: Equatable {
+    case color(CoverColor)
+    case picture(URL, isPortrait: Bool)
 }
 
-/// Manual chat/global background first; otherwise the character's portrait when `waifuMode` is on.
+/// Nil leaves the app's plain canvas.
 @MainActor
-private func effectiveBackdrop(for model: ChatModel) -> (url: URL, isPortraitMode: Bool)? {
-    if let manual = model.app.effectiveBackgroundURL(chatMetadata: model.chatMetadata) {
-        return (manual, false)
+private func effectiveBackdrop(for model: ChatModel) -> ChatBackdrop? {
+    let app = model.app
+    switch app.chatLook(for: model).backdrop {
+    case nil, ChatLook.Backdrop.none?:
+        return nil
+    case .color?:
+        let character = model.isGroup ? model.groupMembers.first : model.character
+        return character.flatMap { CoverPalette.shared.field(of: $0, in: app) }.map(ChatBackdrop.color)
+    case .art?:
+        guard !model.isGroup, let url = app.avatarURL(for: model.character) else { return nil }
+        return .picture(url, isPortrait: true)
+    case .file(let name)?:
+        return app.backgroundURL(named: name).map { .picture($0, isPortrait: false) }
     }
-    if model.app.themeSettings.waifuMode, !model.isGroup,
-       let portrait = model.app.avatarURL(for: model.character) {
-        return (portrait, true)
-    }
-    return nil
 }
 
-/// The chat's background picture or ambient obsidian canvas, apart from the
-/// screen like the list so streaming messages never redraw it.
+/// The chat's background, apart from the screen like the list so streaming
+/// messages never redraw it.
 private struct ChatBackgroundLayer: View {
     let model: ChatModel
 
-    private var ambientPortrait: (url: URL?, revision: Int) {
-        let app = model.app
-        if model.isGroup {
-            guard let first = model.groupMembers.first else {
-                return (nil, 0)
-            }
-            return (app.avatarURL(for: first), app.avatarRevisions[first.avatar, default: 0])
-        }
-        return (app.avatarURL(for: model.character), app.avatarRevisions[model.character.avatar, default: 0])
-    }
-
     var body: some View {
         let app = model.app
-        if let backdrop = effectiveBackdrop(for: model) {
+        // Light theme text gets a dark shade, dark text a light one.
+        let prefersDark = ReadingScheme.prefersDarkScrim(for: app.themeSettings)
+        switch effectiveBackdrop(for: model) {
+        case .picture(let url, let isPortrait)?:
             let theme = app.themeSettings
-            let revision = backdrop.isPortraitMode ? app.avatarRevisions[model.character.avatar, default: 0] : 0
             GeometryReader { proxy in
                 ChatBackgroundView(
-                    url: backdrop.url,
+                    url: url,
                     fitting: app.backgroundSettings.fitting,
-                    isPortraitMode: backdrop.isPortraitMode,
-                    revision: revision,
-                    blurRadius: CGFloat(min(max(theme.blurStrength, 0), 30)),
+                    isPortraitMode: isPortrait,
+                    revision: isPortrait ? app.avatarRevisions[model.character.avatar, default: 0] : 0,
                     tint: theme.chatTintColor ?? theme.blurTintColor,
-                    // Light theme text gets a dark shade, dark text a light one.
-                    prefersDarkScrim: ReadingScheme.prefersDarkScrim(for: theme),
-                    app: app,
+                    prefersDarkScrim: prefersDark,
+                    model: model,
                     size: proxy.size
                 )
             }
             .ignoresSafeArea()
-        } else {
-            let source = ambientPortrait
-            AmbientCanvasBackdrop(portraitURL: source.url, revision: source.revision)
+        case .color(let color)?:
+            Color(color)
+                .overlay { ChatShade(model: model, color: prefersDark ? .black : .white) }
+                .ignoresSafeArea()
+        case nil:
+            ObsidianTheme.canvas.ignoresSafeArea()
         }
     }
 }
 
-/// Deep obsidian/paper canvas with a restrained ambient halo sampled from the portrait.
-private struct AmbientCanvasBackdrop: View {
-    let portraitURL: URL?
-    let revision: Int
-
-    @Environment(\.colorScheme) private var colorScheme
-    @State private var haloUIColor: UIColor = PortraitAmbientColorCache.fallbackColor
+/// The shade over a background. Its own view: moving the slider redraws only
+/// this, not the chat.
+private struct ChatShade: View {
+    let model: ChatModel
+    let color: Color
 
     var body: some View {
-        let haloColor = Color(uiColor: haloUIColor)
-        let topOpacity = colorScheme == .dark ? 0.20 : 0.10
-        let midOpacity = colorScheme == .dark ? 0.07 : 0.035
-
-        ZStack {
-            ObsidianTheme.canvas
-            LinearGradient(
-                stops: [
-                    .init(color: haloColor.opacity(topOpacity), location: 0.0),
-                    .init(color: haloColor.opacity(midOpacity), location: 0.22),
-                    .init(color: .clear, location: 0.42),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        }
-        .ignoresSafeArea()
-        .task(id: "\(portraitURL?.path ?? "")#\(revision)") {
-            guard let portraitURL else {
-                haloUIColor = PortraitAmbientColorCache.fallbackColor
-                return
-            }
-            if let cached = PortraitAmbientColorCache.shared.cached(url: portraitURL, revision: revision) {
-                haloUIColor = cached
-                return
-            }
-            let loaded = await PortraitAmbientColorCache.shared.load(url: portraitURL, revision: revision)
-            guard !Task.isCancelled else { return }
-            withAnimation(.easeOut(duration: 0.35)) {
-                haloUIColor = loaded
-            }
-        }
+        color.opacity(model.shownDim)
     }
 }
 
@@ -694,6 +561,7 @@ struct MessageRow: View, Equatable {
     let theme: ThemeSettings
     let fontFamily: AppFontFamily
     let hasBackground: Bool
+    let look: MessageLook
     let onEdit: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
@@ -702,7 +570,7 @@ struct MessageRow: View, Equatable {
     nonisolated static func == (lhs: MessageRow, rhs: MessageRow) -> Bool {
         lhs.model === rhs.model && lhs.index == rhs.index && lhs.isLast == rhs.isLast
             && lhs.isStreaming == rhs.isStreaming && lhs.isGenerating == rhs.isGenerating
-            && lhs.hasBackground == rhs.hasBackground && lhs.fontFamily == rhs.fontFamily
+            && lhs.hasBackground == rhs.hasBackground && lhs.look == rhs.look && lhs.fontFamily == rhs.fontFamily
             && lhs.displayText == rhs.displayText && lhs.message == rhs.message && lhs.theme == rhs.theme
     }
 
@@ -725,13 +593,13 @@ struct MessageRow: View, Equatable {
     @ViewBuilder
     private var userMessageView: some View {
         let isDocument = theme.chatDisplay == 2
-        let cornerRadius: CGFloat = isDocument ? 18 : 20
-        let bubbleFill = isDocument
+        let color = isDocument ? nil : look.userColor
+        let bubbleFill: Color = color.map { Color($0) } ?? (isDocument
             ? ObsidianTheme.cardSurface(overBackdrop: hasBackground, colorScheme: colorScheme)
-            : ObsidianTheme.userBubbleSurface(overBackdrop: hasBackground, colorScheme: colorScheme)
+            : ObsidianTheme.userBubbleSurface(overBackdrop: hasBackground, colorScheme: colorScheme))
 
         HStack(alignment: .bottom, spacing: 0) {
-            Spacer(minLength: isDocument ? 56 : 52)
+            Spacer(minLength: 56)
             VStack(alignment: .trailing, spacing: 6) {
                 MessageAttachmentsView(message: message, store: model.app.store)
                 if !message.text.isEmpty {
@@ -739,56 +607,33 @@ struct MessageRow: View, Equatable {
                         displayText,
                         theme: theme,
                         hasBackground: hasBackground,
+                        isOnColor: color != nil,
                         fontDesign: fontFamily.fontDesign
                     )
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, isDocument ? 9 : 10)
-                    .background(bubbleFill, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+                    .padding(.horizontal, 15)
+                    .padding(.vertical, 10)
+                    .background(bubbleFill, in: Self.bubbleShape(isUser: true))
                 }
             }
             .contextMenu { menu }
         }
     }
 
+    /// Rounder everywhere but the corner next to whoever is speaking.
+    private static func bubbleShape(isUser: Bool) -> UnevenRoundedRectangle {
+        UnevenRoundedRectangle(
+            topLeadingRadius: 21,
+            bottomLeadingRadius: isUser ? 21 : 7,
+            bottomTrailingRadius: isUser ? 7 : 21,
+            topTrailingRadius: 21,
+            style: .continuous
+        )
+    }
+
     @ViewBuilder
     private var characterMessageView: some View {
         let muted = ObsidianTheme.resolvedMutedText(for: colorScheme)
         switch theme.chatDisplay {
-        case 1:
-            // Burbujas: compact left-aligned bubble with side avatar.
-            HStack(alignment: .top, spacing: 10) {
-                Avatar(
-                    url: model.messageCharacterAvatarURL(message),
-                    size: 30,
-                    revision: model.messageCharacterRevision(message)
-                )
-
-                VStack(alignment: .leading, spacing: 6) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        if model.isGroup, !speakerName.isEmpty {
-                            Text(verbatim: speakerName)
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(muted)
-                                .lineLimit(1)
-                        }
-                        replyBodyContent(expandWidth: false)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 10)
-                            .background(
-                                ObsidianTheme.cardSurface(overBackdrop: hasBackground, colorScheme: colorScheme),
-                                in: RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            )
-                    }
-                    .contextMenu { menu }
-                    .simultaneousGesture(swipeDragGesture, including: canHorizontalSwipe ? .all : .subviews)
-
-                    if isLast, !isGenerating {
-                        lastReplyFooter
-                    }
-                }
-                Spacer(minLength: 36)
-            }
-
         case 2:
             // Documento: full-width unboxed reading on canvas.
             VStack(alignment: .leading, spacing: 8) {
@@ -806,32 +651,59 @@ struct MessageRow: View, Equatable {
             }
 
         default:
-            // Estándar estilo Character.AI (0): abierto sobre el lienzo sin caja,
-            // y con superficie translúcida sin borde cuando hay foto de fondo.
-            VStack(alignment: .leading, spacing: 6) {
-                VStack(alignment: .leading, spacing: 6) {
-                    characterHeader(avatarSize: 24)
-                    if hasBackground {
-                        replyBodyContent(expandWidth: true)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 11)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(
-                                ObsidianTheme.cardSurface(overBackdrop: true, colorScheme: colorScheme),
-                                in: RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            )
-                    } else {
-                        replyBodyContent(expandWidth: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+            // Standard (0): bubbles; the face only where someone else may be
+            // speaking. Bubbles (1) always show it.
+            HStack(alignment: .top, spacing: 9) {
+                if model.isGroup || theme.chatDisplay == 1 {
+                    Avatar(
+                        url: model.messageCharacterAvatarURL(message),
+                        size: 32,
+                        cornerRadius: 10,
+                        revision: model.messageCharacterRevision(message)
+                    )
+                }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        if model.isGroup, !speakerName.isEmpty {
+                            Text(verbatim: speakerName)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(muted)
+                                .lineLimit(1)
+                        }
+                        bubble(replyBodyContent(expandWidth: false))
+                    }
+                    .contextMenu { menu }
+                    .simultaneousGesture(swipeDragGesture, including: canHorizontalSwipe ? .all : .subviews)
+
+                    if isLast, !isGenerating {
+                        lastReplyFooter
                     }
                 }
-                .contextMenu { menu }
-                .simultaneousGesture(swipeDragGesture, including: canHorizontalSwipe ? .all : .subviews)
-
-                if isLast, !isGenerating {
-                    lastReplyFooter
-                }
+                Spacer(minLength: look.bubble == .bare ? 12 : 40)
             }
+        }
+    }
+
+    @ViewBuilder
+    private func bubble(_ content: some View) -> some View {
+        let shape = Self.bubbleShape(isUser: false)
+        switch look.bubble {
+        case .bare:
+            content
+                .padding(.vertical, 4)
+                // Legible straight over a picture.
+                .shadow(color: hasBackground ? (colorScheme == .dark ? .black : .white).opacity(0.7) : .clear, radius: hasBackground ? 5 : 0)
+        case .glass where hasBackground:
+            content
+                .padding(.horizontal, 15)
+                .padding(.vertical, 11)
+                .background(.ultraThinMaterial, in: shape)
+        case .glass, .solid:
+            content
+                .padding(.horizontal, 15)
+                .padding(.vertical, 11)
+                .background(ObsidianTheme.resolvedSurfaceRaised(for: colorScheme), in: shape)
         }
     }
 
@@ -1092,10 +964,11 @@ struct Composer: View {
 
     var body: some View {
         let muted = ObsidianTheme.resolvedMutedText(for: colorScheme)
-        let sendBackground: Color = colorScheme == .dark
+        let color = MessageLook(model: model).userColor
+        let sendBackground: Color = color.map { Color($0) } ?? (colorScheme == .dark
             ? Color(red: 0.949, green: 0.949, blue: 0.961)
-            : Color(red: 0.094, green: 0.094, blue: 0.114)
-        let sendForeground: Color = colorScheme == .dark
+            : Color(red: 0.094, green: 0.094, blue: 0.114))
+        let sendForeground: Color = color != nil ? .white : colorScheme == .dark
             ? Color(red: 0.063, green: 0.063, blue: 0.078)
             : Color(red: 0.973, green: 0.973, blue: 0.980)
 
@@ -1115,7 +988,8 @@ struct Composer: View {
             .disabled(model.isGenerating || model.isExecutingScript)
             .accessibilityLabel(Text("Más"))
 
-            TextField("Mensaje", text: $model.draft, axis: .vertical)
+            TextField("", text: $model.draft, axis: .vertical)
+                .accessibilityLabel(Text("Mensaje"))
                 .accessibilityIdentifier("chat.composer")
                 .lineLimit(1...6)
                 .focused($focused)
@@ -1366,12 +1240,11 @@ private struct ChatBackgroundView: View {
     let fitting: BackgroundFitting
     let isPortraitMode: Bool
     let revision: Int
-    let blurRadius: CGFloat
     let tint: ThemeColor?
     let prefersDarkScrim: Bool
-    /// Read here, not passed in: moving the shade slider then redraws only the
+    /// Read here, not passed in: moving a slider then redraws only the
     /// background, not the chat.
-    let app: AppModel
+    let model: ChatModel
     let size: CGSize
 
     @Environment(\.displayScale) private var scale
@@ -1389,7 +1262,7 @@ private struct ChatBackgroundView: View {
     /// Heavier at the bottom, where the newest messages and the composer sit,
     /// and at the top under the title.
     private var scrim: some View {
-        let dim = app.backgroundDim
+        let dim = model.shownDim
         return LinearGradient(
             stops: [
                 .init(color: shade.opacity(dim * 0.9), location: 0),
@@ -1406,7 +1279,7 @@ private struct ChatBackgroundView: View {
         ZStack {
             if let image {
                 fittedImage(image)
-                    .blur(radius: blurRadius)
+                    .blur(radius: model.shownBlur, opaque: true)
             }
             scrim
         }
@@ -1680,20 +1553,26 @@ struct ChatTitle: View {
 
     var body: some View {
         Button(action: onTap) {
-            HStack(spacing: 5) {
+            HStack(spacing: 9) {
+                if model.isGroup {
+                    GroupAvatarCollage(app: model.app, members: model.groupMembers, size: 32)
+                } else {
+                    CoverView(app: model.app, character: model.character, style: .thumbnail)
+                        .frame(width: 32, height: 32)
+                        .clipShape(Circle())
+                }
                 Text(verbatim: model.displayTitle)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.callout.weight(.semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(.tertiary)
             }
-            .padding(.horizontal, 6)
+            .padding(.leading, 6)
+            .padding(.trailing, 15)
             .padding(.vertical, 6)
-            .contentShape(Rectangle())
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: .capsule)
         .accessibilityLabel(Text(model.displayTitle))
         .accessibilityHint(Text(model.isGroup ? "Abrir detalles del grupo" : "Abrir perfil del personaje"))
     }

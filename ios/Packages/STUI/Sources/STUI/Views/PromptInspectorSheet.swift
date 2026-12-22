@@ -3,7 +3,7 @@ import STPlatform
 import SwiftUI
 import UIKit
 
-/// Live dry-run prompt breakdown: token budget, sections, World Info, extensions, and wire JSON.
+/// What would be sent right now, part by part, with its tokens and the exact JSON.
 public struct PromptInspectorSheet: View {
     public let model: ChatModel
 
@@ -39,24 +39,73 @@ public struct PromptInspectorSheet: View {
                 }
 
                 if let report {
-                    budgetSection(report)
-                    promptSectionsSection(report)
-
+                    if let error = report.errorDescription {
+                        Label(error, systemImage: "exclamationmark.triangle")
+                            .font(.footnote)
+                            .foregroundStyle(.red)
+                            .listRowBackground(ObsidianTheme.surface)
+                    }
+                    ForEach(PartGroup.split(report.sections)) { group in
+                        Section {
+                            ForEach(group.parts) { part in
+                                row(
+                                    "section-\(part.id)",
+                                    title: part.isChatHistory ? Self.speaker(part.title) : part.title,
+                                    icon: part.isImageContent ? "photo" : nil,
+                                    tokens: part.tokens,
+                                    content: part.content
+                                )
+                            }
+                        }
+                    }
                     if !report.activatedWorldInfo.isEmpty {
-                        worldInfoSection(report)
+                        Section("World Info") {
+                            ForEach(report.activatedWorldInfo) { entry in
+                                row(
+                                    "wi-\(entry.id)",
+                                    title: entry.comment.isEmpty ? "\(entry.world) #\(entry.uid)" : entry.comment,
+                                    icon: entry.isConstant ? "pin.fill" : nil,
+                                    tokens: entry.tokens,
+                                    detail: ([entry.world] + entry.keys).filter { !$0.isEmpty }.joined(separator: " · "),
+                                    content: entry.content
+                                )
+                            }
+                        }
                     }
-
                     if !report.extensionPrompts.isEmpty {
-                        extensionsSection(report)
+                        Section("Extensiones") {
+                            ForEach(report.extensionPrompts) { item in
+                                row(
+                                    "ext-\(item.id)",
+                                    title: item.position == .inChat ? "\(item.title) @\(item.depth)" : item.title,
+                                    tokens: item.tokens,
+                                    detail: item.key,
+                                    content: item.content
+                                )
+                            }
+                        }
                     }
-
-                    wireJSONSection(report)
+                    Section {
+                        DisclosureGroup("JSON") {
+                            Text(Self.previewText(report.prettyRequestJSON, limit: 16_000))
+                                .font(.footnote.monospaced())
+                                .textSelection(.enabled)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        .listRowBackground(ObsidianTheme.surface)
+                    }
                 }
             }
+            .listSectionSpacing(14)
+            .contentMargins(.top, 8, for: .scrollContent)
             .obsidianFormStyle()
             .navigationTitle("Inspector de prompt")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    if let report { budget(report) }
+                }
                 ToolbarItem(placement: .cancellationAction) {
                     Button { dismiss() } label: {
                         Image(systemName: "xmark")
@@ -97,161 +146,76 @@ public struct PromptInspectorSheet: View {
 
     // MARK: - Sections
 
-    private func budgetSection(_ report: PromptInspectionReport) -> some View {
-        let available = max(1, report.availableContextTokens)
-        let ratio = Double(report.totalPromptTokens) / Double(available)
-        let barColor: Color = (report.remainingBudgetTokens < 0 || report.errorDescription != nil)
-            ? .red
-            : (ratio > 0.85 ? .orange : .accentColor)
+    /// Tokens used over tokens available: red once it does not fit.
+    private func budget(_ report: PromptInspectionReport) -> some View {
+        let isOver = report.remainingBudgetTokens < 0 || report.errorDescription != nil
+        let used = Text(verbatim: report.totalPromptTokens.formatted()).fontWeight(.bold)
+            .foregroundStyle(isOver ? Color.red : Color.primary)
+        let room = Text(verbatim: " / " + report.availableContextTokens.formatted())
+            .foregroundStyle(Color.secondary)
+        return Text("\(used)\(room)")
+            .monospacedDigit()
+            .explains(.inspectorMetrics)
+    }
 
-        return Section {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    if !report.model.isEmpty {
-                        Text(report.model)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                    Spacer()
-                    Text("\(report.totalPromptTokens) / \(report.availableContextTokens) tok")
-                        .font(.subheadline.weight(.semibold))
-                        .monospacedDigit()
+    /// What a part says; tapping shows all of it.
+    private func row(
+        _ id: String,
+        title: String,
+        icon: String? = nil,
+        tokens: Int,
+        detail: String? = nil,
+        content: String
+    ) -> some View {
+        InspectorRow(
+            title: title,
+            icon: icon,
+            tokens: tokens,
+            detail: detail,
+            content: content,
+            isCopied: copiedID == id,
+            onCopy: { copyText(content, id: id) }
+        )
+        .listRowBackground(ObsidianTheme.surface)
+    }
+
+    /// Parts that belong together share a card: what the preset says, who the
+    /// character is, and the conversation.
+    private struct PartGroup: Identifiable {
+        let id: Int
+        var parts: [PromptSectionReport]
+
+        private static let card: Set<String> = [
+            "charDescription", "charPersonality", "scenario", "personaDescription", "worldInfoBefore", "worldInfoAfter",
+        ]
+
+        private static func kind(_ part: PromptSectionReport) -> Int {
+            if part.isChatHistory { return 2 }
+            if card.contains(part.identifier) { return 1 }
+            if part.identifier.hasPrefix("dialogueExamples") || part.collectionIdentifier == "dialogueExamples" { return 3 }
+            return 0
+        }
+
+        static func split(_ parts: [PromptSectionReport]) -> [PartGroup] {
+            var groups: [PartGroup] = []
+            var last: Int?
+            for part in parts {
+                let kind = Self.kind(part)
+                if kind == last {
+                    groups[groups.count - 1].parts.append(part)
+                } else {
+                    groups.append(PartGroup(id: groups.count, parts: [part]))
+                    last = kind
                 }
-
-                ProgressView(
-                    value: Double(min(max(0, report.totalPromptTokens), available)),
-                    total: Double(available)
-                )
-                .tint(barColor)
-
-                HStack(spacing: 12) {
-                    BudgetMetric(symbol: "arrow.up.circle", value: "\(report.totalPromptTokens)")
-                    Spacer()
-                    BudgetMetric(symbol: "arrow.down.circle", value: "\(report.maxResponseTokens)")
-                    Spacer()
-                    BudgetMetric(symbol: "gauge.with.dots.needle.33percent", value: "\(report.remainingBudgetTokens)")
-                    HelpMark(.inspectorMetrics)
-                }
-                .foregroundStyle(.secondary)
             }
-            .padding(.vertical, 4)
-
-            if let error = report.errorDescription {
-                Label(error, systemImage: "exclamationmark.triangle")
-                    .font(.footnote)
-                    .foregroundStyle(.red)
-            }
+            return groups
         }
     }
 
-    private func promptSectionsSection(_ report: PromptInspectionReport) -> some View {
-        Section {
-            ForEach(report.sections) { section in
-                ExpandableInspectorRow(
-                    id: "section-\(section.id)",
-                    symbol: roleSymbol(section.role),
-                    title: section.title,
-                    badge: section.isImageContent ? "img" : nil,
-                    tokens: section.tokens,
-                    content: section.content,
-                    copiedID: copiedID,
-                    onCopy: { copyText(section.content, id: "section-\(section.id)") }
-                )
-            }
-        } header: {
-            HStack {
-                Text("Prompt")
-                Spacer()
-                Text("\(report.sections.count)")
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    private func worldInfoSection(_ report: PromptInspectionReport) -> some View {
-        Section {
-            ForEach(report.activatedWorldInfo) { entry in
-                let title = entry.comment.isEmpty ? "\(entry.world) #\(entry.uid)" : entry.comment
-                let metaParts = [
-                    entry.world,
-                    entry.uid.isEmpty ? "" : "#\(entry.uid)",
-                    entry.keys.joined(separator: ", "),
-                ].filter { !$0.isEmpty }
-
-                ExpandableInspectorRow(
-                    id: "wi-\(entry.id)",
-                    symbol: entry.isConstant ? "pin.fill" : "book.closed",
-                    title: title,
-                    badge: metaParts.first,
-                    tokens: entry.tokens,
-                    metadataLine: metaParts.joined(separator: " · "),
-                    content: entry.content,
-                    copiedID: copiedID,
-                    onCopy: { copyText(entry.content, id: "wi-\(entry.id)") }
-                )
-            }
-        } header: {
-            HStack {
-                Text("World Info")
-                Spacer()
-                Text("\(report.activatedWorldInfo.count)")
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    private func extensionsSection(_ report: PromptInspectionReport) -> some View {
-        Section {
-            ForEach(report.extensionPrompts) { item in
-                let badge = item.position == .inChat ? "@\(item.depth)" : nil
-                ExpandableInspectorRow(
-                    id: "ext-\(item.id)",
-                    symbol: roleSymbol(item.role),
-                    title: item.title,
-                    badge: badge,
-                    tokens: item.tokens,
-                    metadataLine: item.key,
-                    content: item.content,
-                    copiedID: copiedID,
-                    onCopy: { copyText(item.content, id: "ext-\(item.id)") }
-                )
-            }
-        } header: {
-            HStack {
-                Text("Extensiones")
-                Spacer()
-                Text("\(report.extensionPrompts.count)")
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    private func wireJSONSection(_ report: PromptInspectionReport) -> some View {
-        Section("JSON") {
-            DisclosureGroup {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(Self.previewText(report.prettyRequestJSON, limit: 16_000))
-                        .font(.footnote.monospaced())
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .padding(.vertical, 4)
-            } label: {
-                HStack {
-                    Label("Payload", systemImage: "curlybraces")
-                        .font(.subheadline.weight(.medium))
-                    Spacer()
-                    Text("\(report.prettyRequestJSON.utf8.count) B")
-                        .font(.caption)
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                }
-            }
-        }
+    /// "#3 · User" is how the report tells turns apart; here their order does.
+    private static func speaker(_ title: String) -> String {
+        guard title.hasPrefix("#"), let range = title.range(of: " · ") else { return title }
+        return String(title[range.upperBound...])
     }
 
     // MARK: - Helpers
@@ -268,14 +232,6 @@ public struct PromptInspectorSheet: View {
         guard let group = model.group else { return nil }
         let members = group.memberCharacters(from: model.app.characters)
         return group.enabledMembers(from: members).first ?? members.first
-    }
-
-    private func roleSymbol(_ role: String) -> String {
-        switch role.lowercased() {
-        case "user": "person"
-        case "assistant": "sparkles"
-        default: "gearshape"
-        }
     }
 
     private func copyText(_ text: String, id: String) {
@@ -411,77 +367,69 @@ public struct PromptInspectorSheet: View {
     }
 }
 
-private struct BudgetMetric: View {
-    let symbol: String
-    let value: String
-
-    var body: some View {
-        HStack(spacing: 4) {
-            Image(systemName: symbol)
-                .font(.caption)
-            Text(value)
-                .font(.caption)
-                .monospacedDigit()
-        }
-    }
-}
-
-private struct ExpandableInspectorRow: View {
-    let id: String
-    let symbol: String
+private struct InspectorRow: View {
     let title: String
-    let badge: String?
+    let icon: String?
     let tokens: Int
-    var metadataLine: String? = nil
+    let detail: String?
     let content: String
-    let copiedID: String?
+    let isCopied: Bool
     let onCopy: () -> Void
 
+    @State private var isOpen = false
+
     var body: some View {
-        DisclosureGroup {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    if let metadataLine, !metadataLine.isEmpty {
-                        Text(metadataLine)
-                            .font(.caption)
+        VStack(alignment: .leading, spacing: 5) {
+            Button {
+                withAnimation(.snappy(duration: 0.25)) { isOpen.toggle() }
+            } label: {
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(verbatim: title)
+                            .font(.subheadline.weight(.semibold))
+                            .lineLimit(isOpen ? 3 : 1)
+                        if let icon {
+                            Image(systemName: icon).font(.caption2).foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 8)
+                        Text(verbatim: tokens.formatted())
+                            .font(.subheadline)
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                    }
+                    if !isOpen {
+                        // A few lines are enough to recognize it, and cheap to lay out.
+                        Text(verbatim: String(content.prefix(240)).replacingOccurrences(of: "\n", with: " "))
+                            .font(.system(.subheadline, design: .serif))
                             .foregroundStyle(.secondary)
                             .lineLimit(2)
+                            .multilineTextAlignment(.leading)
                     }
-                    Spacer()
-                    Button(action: onCopy) {
-                        Image(systemName: copiedID == id ? "checkmark" : "doc.on.doc")
-                            .font(.caption)
-                    }
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel(Text("Copiar"))
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text(isOpen ? "Contraer" : "Mostrar completo"))
 
-                Text(content.count > 6_000 ? String(content.prefix(6_000)) + "\n…" : content)
-                    .font(.footnote.monospaced())
+            if isOpen {
+                if let detail, !detail.isEmpty {
+                    Text(verbatim: detail)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Text(verbatim: content.count > 6_000 ? String(content.prefix(6_000)) + "\n…" : content)
+                    .font(.system(.subheadline, design: .serif))
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .padding(.vertical, 4)
-        } label: {
-            HStack(spacing: 8) {
-                Image(systemName: symbol)
-                    .foregroundStyle(.secondary)
-                    .frame(width: 18)
-                Text(title)
-                    .font(.subheadline.weight(.medium))
-                    .lineLimit(1)
-                if let badge, !badge.isEmpty {
-                    Text(badge)
-                        .font(.caption2.monospaced())
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                Button(action: onCopy) {
+                    Image(systemName: isCopied ? "checkmark" : "doc.on.doc").font(.footnote)
                 }
-                Spacer()
-                Text("\(tokens)")
-                    .font(.caption)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                .buttonStyle(.borderless)
+                .accessibilityLabel(Text("Copiar"))
+                .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
+        .padding(.vertical, 3)
     }
 }

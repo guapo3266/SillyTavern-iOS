@@ -706,6 +706,11 @@ public final class AppModel {
         return store?.directories.avatars.appendingPathComponent(avatar)
     }
 
+    /// Pictures are cached by revision: raise it when one changes on disk.
+    func bumpAvatarRevision(_ avatar: String) {
+        avatarRevisions[avatar, default: 0] += 1
+    }
+
     public func personaAvatarRevision(_ avatar: String) -> Int { avatarRevisions["persona/" + avatar, default: 0] }
 
     private func apply(_ library: PersonaLibrary) {

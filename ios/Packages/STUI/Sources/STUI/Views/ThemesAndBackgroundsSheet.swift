@@ -10,8 +10,6 @@ import UniformTypeIdentifiers
 public struct ThemesAndBackgroundsSheet: View {
     @Bindable var app: AppModel
     var chat: ChatModel?
-    /// Only the backgrounds and their shade: the chat menu's "Fondo".
-    var onlyBackground = false
 
     @State private var themeNames: [String] = []
     @State private var backgrounds: [String] = []
@@ -38,10 +36,9 @@ public struct ThemesAndBackgroundsSheet: View {
         case background
     }
 
-    public init(app: AppModel, chat: ChatModel? = nil, onlyBackground: Bool = false) {
+    public init(app: AppModel, chat: ChatModel? = nil) {
         self.app = app
         self.chat = chat
-        self.onlyBackground = onlyBackground
     }
 
     private var themeSettings: ThemeSettings {
@@ -79,23 +76,19 @@ public struct ThemesAndBackgroundsSheet: View {
 
     public var body: some View {
         Form {
-            if !onlyBackground {
-                appAppearanceSection
-                themeSection
-                colorsSection
-                slidersAndLayoutSection
-            }
+            appAppearanceSection
+            themeSection
+            colorsSection
+            slidersAndLayoutSection
             backgroundsSection
             shadeSection
         }
         .obsidianFormStyle()
-        .navigationTitle(onlyBackground ? "Fondo" : "Apariencia")
+        .navigationTitle("Apariencia")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if !onlyBackground {
-                ToolbarItem(placement: .topBarTrailing) {
-                    themeMenu
-                }
+            ToolbarItem(placement: .topBarTrailing) {
+                themeMenu
             }
         }
         .task {
@@ -346,8 +339,8 @@ public struct ThemesAndBackgroundsSheet: View {
                 get: { themeSettings.chatDisplay },
                 set: { value in app.updatePowerUser { $0["chat_display"] = .number(Double(value)) } }
             )) {
-                Text("Estándar").tag(0)
-                Text("Burbujas").tag(1)
+                Text("Burbujas").tag(0)
+                Text("Con foto").tag(1)
                 Text("Documento").tag(2)
             } label: {
                 Label("Mensajes", systemImage: "bubble.left.and.bubble.right")

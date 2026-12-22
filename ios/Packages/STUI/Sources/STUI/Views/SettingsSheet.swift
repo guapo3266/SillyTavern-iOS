@@ -2,8 +2,8 @@ import STCore
 import SwiftUI
 import UIKit
 
-/// The Profile & Studio tab: active persona card, connection, generation,
-/// and monochrome access to SillyTavern's tools.
+/// The Profile tab: the active persona's cover, what answers and how, and the
+/// way into SillyTavern's tools.
 struct ProfileScreen: View {
     @Bindable var app: AppModel
     var chat: ChatModel? = nil
@@ -12,6 +12,8 @@ struct ProfileScreen: View {
     @State private var editedKeySlot: String?
     @State private var showsSillyTavernImport = false
     @State private var showsModelPicker = false
+    @State private var showsPersonas = false
+    @State private var liveTemperature: Double?
 
     private var settings: ChatCompletionSettings { app.chatSettings }
 
@@ -19,58 +21,58 @@ struct ProfileScreen: View {
         Form {
             personaSection
             connectionSection
-            generationSection
+            replySection
 
             Section {
-                NavigationLink {
-                    ConnectionProfilesScreen(app: app, chat: chat)
-                } label: { ObsidianTileLabel("Perfiles de conexión", systemImage: "point.3.connected.trianglepath.dotted") }
                 NavigationLink {
                     PresetsScreen(app: app)
-                } label: { ObsidianTileLabel("Presets y prompts", systemImage: "slider.horizontal.3") }
-            }
-            .listRowBackground(ObsidianTheme.surface)
-
-            Section {
+                } label: { row("Prompts", "slider.horizontal.3", value: app.activePresetName) }
+                NavigationLink {
+                    ConnectionProfilesScreen(app: app, chat: chat)
+                } label: { row("Conexiones", "point.3.connected.trianglepath.dotted", value: app.connectionProfileLibrary.selectedProfile?.name) }
                 NavigationLink {
                     WorldInfoScreen(app: app, chat: chat)
-                } label: { ObsidianTileLabel("World Info", systemImage: "book.closed") }
-                NavigationLink {
-                    DataBankScreen(app: app, chat: chat)
-                } label: { ObsidianTileLabel("Data Bank y vectores", systemImage: "books.vertical") }
+                } label: { row("World Info", "book.closed", value: activeWorlds) }
                 NavigationLink {
                     SummarizeSheet(app: app, chat: chat)
-                } label: { ObsidianTileLabel("Resumen", systemImage: "text.quote") }
+                } label: { row("Resumen", "text.quote") }
+                NavigationLink {
+                    DataBankScreen(app: app, chat: chat)
+                } label: { row("Data Bank", "books.vertical") }
                 NavigationLink {
                     RegexScriptsScreen(app: app, chat: chat)
-                } label: { ObsidianTileLabel("Regex", systemImage: "text.magnifyingglass") }
+                } label: { row("Regex", "asterisk") }
                 NavigationLink {
                     QuickRepliesScreen(app: app, chat: chat)
-                } label: { ObsidianTileLabel("Respuestas rápidas", systemImage: "bolt") }
+                } label: { row("Respuestas rápidas", "bolt") }
             }
             .listRowBackground(ObsidianTheme.surface)
 
             Section {
                 NavigationLink {
                     ThemesAndBackgroundsSheet(app: app, chat: chat)
-                } label: { ObsidianTileLabel("Apariencia", systemImage: "paintbrush") }
+                } label: { row("Apariencia", "paintbrush") }
                 NavigationLink {
                     BackupSheet(app: app, chat: chat)
-                } label: { ObsidianTileLabel("Copias de seguridad", systemImage: "archivebox") }
+                } label: { row("Copias de seguridad", "archivebox") }
                 Button {
                     showsSillyTavernImport = true
-                } label: {
-                    ObsidianTileLabel("Importar desde SillyTavern", systemImage: "square.and.arrow.down.on.square")
-                }
+                } label: { row("Importar de SillyTavern", "square.and.arrow.down") }
                 NavigationLink {
                     GlossaryList()
-                } label: { ObsidianTileLabel("Glosario", systemImage: "character.book.closed") }
+                } label: { row("Glosario", "character.book.closed") }
             }
             .listRowBackground(ObsidianTheme.surface)
         }
+        .listSectionSpacing(14)
+        .contentMargins(.top, 8, for: .scrollContent)
         .obsidianFormStyle()
+        .navigationDestination(isPresented: $showsPersonas) {
+            PersonasScreen(app: app, chat: chat)
+        }
         .navigationTitle("Perfil")
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(removing: .title)
         .toolbar {
             // The number pad has no return key.
             ToolbarItemGroup(placement: .keyboard) {
@@ -111,163 +113,166 @@ struct ProfileScreen: View {
 
     // MARK: Sections
 
-    /// Active persona identity at the top of Profile, tapping opens Personas.
-    private var personaSection: some View {
-        let persona = app.currentPersona
-        let avatar = persona?.avatar ?? app.personaLibrary.selectedAvatar
-        let displayName = persona?.name ?? app.userName
-        let subtitle = persona.flatMap { p -> String? in
-            let title = p.title.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !title.isEmpty { return title }
-            let desc = ObsidianTheme.cleanPreview(p.description)
-            return desc.isEmpty ? nil : desc
-        }
-
-        return Section {
-            NavigationLink {
-                PersonasScreen(app: app, chat: chat)
-            } label: {
-                HStack(spacing: 14) {
-                    Avatar(
-                        url: app.personaAvatarURL(avatar),
-                        size: 56,
-                        revision: app.personaAvatarRevision(avatar)
-                    )
-
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(displayName)
-                            .font(.title3.weight(.semibold))
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
-                        if let subtitle {
-                            Text(subtitle)
-                                .font(.footnote)
-                                .foregroundStyle(ObsidianTheme.mutedText)
-                                .lineLimit(1)
-                        }
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(.vertical, 6)
+    /// A tool, with what it has active at the other end of the row.
+    private func row(_ title: String, _ icon: String, value: String? = nil) -> some View {
+        LabeledContent {
+            if let value, !value.isEmpty {
+                Text(verbatim: value).lineLimit(1).truncationMode(.middle)
             }
+        } label: {
+            Label { Text(title).lineLimit(1) } icon: { RowIcon(icon) }
+                .foregroundStyle(.primary)
+        }
+    }
+
+    private var activeWorlds: String? {
+        let names = app.worldInfoSettings.globalSelect
+        return names.count > 1 ? "\(names.count)" : names.first
+    }
+
+    private var personaSection: some View {
+        let avatar = app.currentPersona?.avatar ?? app.personaLibrary.selectedAvatar
+        return Section {
+            // A button, not a link: no chevron over the drawing.
+            Button { showsPersonas = true } label: {
+                CoverView(
+                    picture: app.personaAvatarURL(avatar),
+                    revision: app.personaAvatarRevision(avatar),
+                    name: app.currentPersona?.name ?? app.userName,
+                    style: .banner
+                )
+                .frame(height: 172)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .listRowInsets(EdgeInsets())
         }
         .listRowBackground(ObsidianTheme.surface)
     }
 
-    /// Provider, key and model on one card, with the connection's state.
+    /// What answers: provider, key, model and its numbers.
     private var connectionSection: some View {
         Section {
-            Picker(selection: Binding(get: { app.provider }, set: { app.setProvider($0) })) {
-                ForEach(Provider.allCases) { Text($0.title).tag($0) }
-            } label: {
-                HelpLabel("Proveedor", systemImage: "network", help: .provider)
-            }
-            .pickerStyle(.menu)
-            .accessibilityIdentifier("connection.provider")
+            Label {
+                HStack {
+                    Picker(selection: Binding(get: { app.provider }, set: { app.setProvider($0) })) {
+                        ForEach(Provider.allCases) { Text($0.title).tag($0) }
+                    } label: {
+                        EmptyView()
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .tint(.primary)
+                    // The menu pads its text; the row already aligns it.
+                    .padding(.leading, -12)
+                    .accessibilityLabel(Text("Proveedor"))
+                    .accessibilityIdentifier("connection.provider")
+                    Spacer(minLength: 0)
+                    ConnectionDot(check: app.connectionCheck)
+                }
+            } icon: { RowIcon("network", help: .provider) }
 
             if app.provider == .custom {
-                LabeledContent {
+                Label {
                     TextField("https://…/v1", text: oaiText("custom_url"))
                         .accessibilityLabel(Text("URL"))
                         .accessibilityIdentifier("connection.url")
                         .keyboardType(.URL)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                } label: {
-                    HelpIcon("link", help: .customURL)
-                }
+                } icon: { RowIcon("link", help: .customURL) }
             }
-            LabeledContent {
+            Label {
                 SecureField("API key", text: $key)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .onSubmit { saveKey() }
-            } label: {
-                HelpIcon("key", help: .apiKey)
-            }
-            LabeledContent {
-                HStack {
-                    if app.models.isEmpty {
-                        TextField("model", text: oaiText(app.provider.modelKey))
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                    } else if app.models.count <= 20 {
-                        Picker(selection: oaiText(app.provider.modelKey)) {
-                            ForEach(app.modelChoices, id: \.self) { Text($0).tag($0) }
-                        } label: {
-                            EmptyView()
-                        }
-                        .labelsHidden()
-                    } else {
-                        Button {
-                            showsModelPicker = true
-                        } label: {
-                            HStack(spacing: 4) {
-                                Text(verbatim: app.currentModel.isEmpty ? "Elegir modelo" : app.currentModel)
-                                    .foregroundStyle(app.currentModel.isEmpty ? .secondary : .primary)
-                                    .lineLimit(1)
-                                    .truncationMode(.middle)
-                                Image(systemName: "chevron.up.chevron.down")
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                        .buttonStyle(.borderless)
-                    }
-                    Spacer(minLength: 0)
-                    ConnectionDot(check: app.connectionCheck)
-                    Button {
-                        saveKey()
-                        Task { await app.loadModels() }
-                    } label: {
-                        if app.isLoadingModels {
-                            ProgressView()
-                        } else {
-                            Image(systemName: "arrow.clockwise")
-                        }
-                    }
-                    .buttonStyle(.borderless)
+            } icon: { RowIcon("key", help: .apiKey) }
+            Label { modelField } icon: { RowIcon("cpu", help: .model) }
+            Label {
+                HStack(spacing: 14) {
+                    DeferredSlider(value: oaiNumber("temp_openai"), range: 0...2, step: 0.05) { liveTemperature = $0 }
+                        .accessibilityLabel(Text("Temperatura"))
+                    Text(verbatim: (liveTemperature ?? oaiNumber("temp_openai").wrappedValue).formatted(.number.precision(.fractionLength(0...2))))
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .frame(minWidth: 36, alignment: .trailing)
                 }
-            } label: {
-                HelpIcon("cpu", help: .model)
+            } icon: { RowIcon("thermometer.medium", help: .temperature) }
+            IntegerRow(title: "Contexto", symbol: "text.word.spacing", value: oaiNumber("openai_max_context"), range: 1024...1_000_000, help: .maxContext)
+            IntegerRow(title: "Respuesta", symbol: "text.append", value: oaiNumber("openai_max_tokens"), range: 16...65_536, help: .maxTokens)
+        }
+        .listRowBackground(ObsidianTheme.surface)
+    }
+
+    @ViewBuilder
+    private var modelField: some View {
+        if app.models.isEmpty {
+            HStack {
+                TextField("model", text: oaiText(app.provider.modelKey))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                Button {
+                    saveKey()
+                    Task { await app.loadModels() }
+                } label: {
+                    if app.isLoadingModels { ProgressView() } else { Image(systemName: "arrow.clockwise") }
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(Text("Cargar modelos"))
             }
+        } else {
+            Button {
+                saveKey()
+                showsModelPicker = true
+            } label: {
+                HStack(spacing: 6) {
+                    Text(verbatim: app.currentModel.isEmpty ? "Elegir modelo" : app.currentModel)
+                        .foregroundStyle(app.currentModel.isEmpty ? .secondary : .primary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    /// How the messages go out and come back.
+    private var replySection: some View {
+        Section {
+            Toggle(isOn: oaiFlag("stream_openai")) { toggleLabel("Streaming", "dot.radiowaves.left.and.right") }
+            Toggle(isOn: oaiFlag("show_thoughts")) { toggleLabel("Razonamiento", "brain", help: .showThoughts) }
+            if app.provider == .deepSeek, settings.showThoughts {
+                Picker(selection: oaiText("reasoning_effort")) {
+                    ForEach(["auto", "low", "medium", "high", "max"], id: \.self) { Text($0).tag($0) }
+                } label: {
+                    toggleLabel("Esfuerzo", "gauge.with.dots.needle.67percent", help: .reasoningEffort)
+                }
+            }
+            Toggle(isOn: oaiFlag("examples_as_turns")) { toggleLabel("Ejemplos como turnos", "text.bubble", help: .examplesAsTurns) }
+                .accessibilityIdentifier("connection.examplesAsTurns")
             Picker(selection: oaiText("custom_prompt_post_processing")) {
                 ForEach(PromptProcessingChoice.values(including: settings.promptPostProcessing), id: \.self) {
                     Text(PromptProcessingChoice.title($0)).tag($0)
                 }
             } label: {
-                HelpLabel("Post-procesado", systemImage: "arrow.triangle.merge", help: .promptPostProcessing)
+                toggleLabel("Post-procesado", "arrow.triangle.merge", help: .promptPostProcessing)
             }
             .pickerStyle(.menu)
             .accessibilityIdentifier("connection.postProcessing")
-            Toggle(isOn: oaiFlag("examples_as_turns")) {
-                HelpLabel("Ejemplos como turnos", systemImage: "text.bubble", help: .examplesAsTurns)
-            }
-            .accessibilityIdentifier("connection.examplesAsTurns")
         }
         .listRowBackground(ObsidianTheme.surface)
     }
 
-    private var generationSection: some View {
-        Section {
-            Toggle(isOn: oaiFlag("stream_openai")) {
-                Label("Streaming", systemImage: "dot.radiowaves.left.and.right")
-            }
-            Toggle(isOn: oaiFlag("show_thoughts")) {
-                HelpLabel("Razonamiento", systemImage: "brain", help: .showThoughts)
-            }
-            if app.provider == .deepSeek, settings.showThoughts {
-                Picker(selection: oaiText("reasoning_effort")) {
-                    ForEach(["auto", "low", "medium", "high", "max"], id: \.self) { Text($0).tag($0) }
-                } label: {
-                    HelpLabel("Esfuerzo", systemImage: "gauge.with.dots.needle.67percent", help: .reasoningEffort)
-                }
-            }
-            SliderRow(title: "Temperatura", symbol: "thermometer.medium", value: oaiNumber("temp_openai"), range: 0...2, step: 0.05, help: .temperature)
-            IntegerRow(title: "Contexto", symbol: "text.word.spacing", value: oaiNumber("openai_max_context"), range: 1024...1_000_000, help: .maxContext)
-            IntegerRow(title: "Respuesta", symbol: "text.append", value: oaiNumber("openai_max_tokens"), range: 16...65_536, help: .maxTokens)
-        }
-        .listRowBackground(ObsidianTheme.surface)
+    @ViewBuilder
+    private func toggleLabel(_ title: String, _ icon: String, help: GlossaryKey? = nil) -> some View {
+        let label = Label { Text(title) } icon: { RowIcon(icon) }
+        if let help { label.explains(help) } else { label }
     }
 
     // MARK: Bindings into settings.json
@@ -421,26 +426,25 @@ struct SettingsSheet: View {
     }
 }
 
-/// A monochrome row badge on a subtle elevated graphite tile.
-struct ObsidianTileLabel: View {
-    let title: String
-    let systemImage: String
+/// A row's icon: plain, in the text's color, all on one axis.
+struct RowIcon: View {
+    let name: String
+    let help: GlossaryKey?
 
-    init(_ title: String, systemImage: String) {
-        self.title = title
-        self.systemImage = systemImage
+    init(_ name: String, help: GlossaryKey? = nil) {
+        self.name = name
+        self.help = help
     }
 
     var body: some View {
-        Label {
-            Text(title)
-                .foregroundStyle(.primary)
-        } icon: {
-            Image(systemName: systemImage)
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(.primary)
-                .frame(width: 30, height: 30)
-                .background(ObsidianTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        let image = Image(systemName: name)
+            .font(.system(size: 17, weight: .regular))
+            .foregroundStyle(Color.primary)
+            .frame(width: 28)
+        if let help {
+            image.accessibilityLabel(Text(verbatim: help.entry.term)).explains(help)
+        } else {
+            image
         }
     }
 }
@@ -473,6 +477,26 @@ struct ConnectionDot: View {
     }
 }
 
+/// The label of a numeric row.
+private struct RowTitle: View {
+    let title: String?
+    let symbol: String
+    let help: GlossaryKey?
+
+    var body: some View {
+        if let help { label.explains(help) } else { label }
+    }
+
+    @ViewBuilder
+    private var label: some View {
+        if let title {
+            Label { Text(title) } icon: { RowIcon(symbol) }
+        } else {
+            Image(systemName: symbol)
+        }
+    }
+}
+
 /// A continuous setting: label, slider, value.
 struct SliderRow: View {
     var title: String? = nil
@@ -486,14 +510,7 @@ struct SliderRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                if let title {
-                    Label(title, systemImage: symbol)
-                } else {
-                    Image(systemName: symbol)
-                }
-                if let help {
-                    HelpMark(help)
-                }
+                RowTitle(title: title, symbol: symbol, help: help)
                 Spacer()
                 Text(verbatim: String(format: "%.2f", live ?? value))
                     .monospacedDigit()
@@ -522,16 +539,7 @@ struct IntegerRow: View {
             .multilineTextAlignment(.trailing)
             .monospacedDigit()
         } label: {
-            HStack(spacing: 6) {
-                if let title {
-                    Label(title, systemImage: symbol)
-                } else {
-                    Image(systemName: symbol)
-                }
-                if let help {
-                    HelpMark(help)
-                }
-            }
+            RowTitle(title: title, symbol: symbol, help: help)
         }
     }
 }

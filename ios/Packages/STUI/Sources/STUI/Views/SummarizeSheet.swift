@@ -182,6 +182,8 @@ public struct SummarizeSheet: View {
         chat.setMetadata(SummarizeLibrary.metadataKey, .string(previous))
     }
 
+    static let emptyMessage = "El modelo devolvió un resumen vacío. Prueba con más tokens de respuesta o con otro modelo."
+
     private func summarizeNow(chat: ChatModel) {
         flushDraftSave()
 
@@ -241,7 +243,10 @@ public struct SummarizeSheet: View {
             do {
                 let result = try await client.complete(spec, source: source)
                 let cleaned = SummarizeLibrary.cleanSummarizedResponse(result.text)
-                guard !cleaned.isEmpty else { return }
+                guard !cleaned.isEmpty else {
+                    errorMessage = Self.emptyMessage
+                    return
+                }
                 summaryDraft = cleaned
                 lastSavedDraft = cleaned
                 chat.setMetadata(SummarizeLibrary.metadataKey, .string(cleaned))

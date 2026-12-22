@@ -103,7 +103,10 @@ extension ChatModel {
         do {
             let result = try await app.client.complete(spec, source: chatSettings.source)
             let cleaned = SummarizeLibrary.cleanSummarizedResponse(result.text)
-            guard !cleaned.isEmpty else { return nil }
+            guard !cleaned.isEmpty else {
+                if !isAutomatic { errorMessage = SummarizeSheet.emptyMessage }
+                return nil
+            }
             if !quiet, chatName == connection.chatID, app.reloadGeneration == openedAtReload {
                 var metadata = file.metadata
                 if customText == nil {

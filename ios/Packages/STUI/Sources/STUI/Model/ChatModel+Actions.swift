@@ -547,6 +547,15 @@ extension ChatModel {
         save()
     }
 
+    /// Whose look the chat follows: the character's or the group's.
+    var lookOwner: String { group.map { "group:" + $0.id } ?? character.avatar }
+
+    func replaceLook(from metadata: JSONObject) {
+        guard metadata != file.metadata else { return }
+        file.metadata = metadata
+        save()
+    }
+
     public func chatList() -> [ChatInfo] {
         if let group {
             return app.store?.listGroupChats(group: group) ?? []

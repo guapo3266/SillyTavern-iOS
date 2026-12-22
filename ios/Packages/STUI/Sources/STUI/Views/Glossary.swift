@@ -605,7 +605,7 @@ enum GlossaryKey: String, CaseIterable, Identifiable, Sendable {
                           "Familia tipográfica para leer los mensajes del chat: Sans, Serif editorial o Redondeada. Solo lo usa esta app.")
         case .chatDisplay:
             GlossaryEntry(.appearance, "bubble.left.and.bubble.right", "Mensajes",
-                          "Presentación de los turnos en el chat: Estándar (abierto sobre el lienzo), Burbujas compactas o Documento.")
+                          "Presentación de los turnos en el chat: Burbujas, Con foto (con la cara de quien habla) o Documento (texto a todo lo ancho).")
         case .theme:
             GlossaryEntry(.appearance, "paintpalette", "Tema",
                           "Colores del texto, desenfoque y tamaño. Compatible con los temas .json de SillyTavern.")
@@ -657,7 +657,7 @@ enum GlossaryKey: String, CaseIterable, Identifiable, Sendable {
                           "Construye el prompt como si fueras a enviar, sin enviarlo: cada mensaje con sus tokens, la World Info activada y el JSON exacto de la petición.")
         case .inspectorMetrics:
             GlossaryEntry(.inspector, "gauge.with.dots.needle.33percent", "Tokens",
-                          "[[arrow.up.circle]] tokens del prompt, [[arrow.down.circle]] tokens reservados para la respuesta y [[gauge.with.dots.needle.33percent]] tokens de contexto que quedan libres.")
+                          "Tokens del prompt y tokens de contexto que tiene disponibles. Al contexto ya se le restó lo reservado para la respuesta.")
         }
     }
 }
@@ -733,7 +733,31 @@ struct HelpMark: View {
     }
 }
 
-/// A row title (and optional icon) followed by its "!".
+/// Holding a label shows what it means; nothing on screen has to say so.
+private struct Explained: ViewModifier {
+    let key: GlossaryKey
+    @State private var isPresented = false
+
+    func body(content: Content) -> some View {
+        content
+            .contentShape(Rectangle())
+            .onLongPressGesture(minimumDuration: 0.35) { isPresented = true }
+            .sensoryFeedback(.impact(weight: .light), trigger: isPresented) { _, shown in shown }
+            .accessibilityAction(named: Text("Explicación")) { isPresented = true }
+            .popover(isPresented: $isPresented) {
+                GlossaryCard(entry: key.entry)
+                    .padding()
+                    .frame(minWidth: 240, idealWidth: 300, maxWidth: 320)
+                    .presentationCompactAdaptation(.popover)
+            }
+    }
+}
+
+extension View {
+    func explains(_ key: GlossaryKey) -> some View { modifier(Explained(key: key)) }
+}
+
+/// A row title (and optional icon); hold it for the explanation.
 struct HelpLabel: View {
     let title: String
     let systemImage: String?
@@ -746,18 +770,18 @@ struct HelpLabel: View {
     }
 
     var body: some View {
-        HStack(spacing: 6) {
+        Group {
             if let systemImage {
                 Label(title, systemImage: systemImage)
             } else {
                 Text(verbatim: title)
             }
-            HelpMark(key)
         }
+        .explains(key)
     }
 }
 
-/// An icon-only row label followed by its "!".
+/// An icon-only row label; hold it for the explanation.
 struct HelpIcon: View {
     let systemImage: String
     let key: GlossaryKey
@@ -768,10 +792,9 @@ struct HelpIcon: View {
     }
 
     var body: some View {
-        HStack(spacing: 6) {
-            Image(systemName: systemImage)
-            HelpMark(key)
-        }
+        Image(systemName: systemImage)
+            .accessibilityLabel(Text(verbatim: key.entry.term))
+            .explains(key)
     }
 }
 

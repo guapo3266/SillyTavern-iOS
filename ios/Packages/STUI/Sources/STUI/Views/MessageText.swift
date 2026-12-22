@@ -74,10 +74,12 @@ public enum MessageStyle {
         quoteColor: Color = Self.quoteColor,
         italicColor: Color = .secondary,
         codeSize: CGFloat? = nil,
+        narrationSize: CGFloat? = nil,
         cache shouldCache: Bool = true
     ) -> AttributedString {
         let sizeTag = codeSize.map { Int($0.rounded()) } ?? 0
-        let key = "\(quoteColor.description)|\(italicColor.description)|\(sizeTag)|\(text)" as NSString
+        let narrationTag = narrationSize.map { Int($0.rounded()) } ?? 0
+        let key = "\(quoteColor.description)|\(italicColor.description)|\(sizeTag)|\(narrationTag)|\(text)" as NSString
         if let entry = cache.object(forKey: key) {
             return entry.value
         }
@@ -92,6 +94,10 @@ public enum MessageStyle {
         for run in result.runs {
             if let intent = run.inlinePresentationIntent, intent.contains(.emphasized), !intent.contains(.stronglyEmphasized) {
                 result[run.range].foregroundColor = italicColor
+                // Actions read like a novel's narration, in its own typeface.
+                if let narrationSize {
+                    result[run.range].font = .system(size: narrationSize, design: .serif).italic()
+                }
             }
             if let intent = run.inlinePresentationIntent, intent.contains(.code) {
                 result[run.range].font = inlineCodeFont
@@ -149,6 +155,8 @@ public struct RichMessageView: View {
     private let usesDefaultItalics: Bool
     private let usesDefaultQuote: Bool
     private let hasBackground: Bool
+    /// Over a colored bubble, where only white reads well.
+    private let isOnColor: Bool
     /// A reply still streaming changes on every frame: its text is rendered
     /// without filling the caches, which would push out finished messages.
     private let isStreaming: Bool
@@ -175,6 +183,7 @@ public struct RichMessageView: View {
         self.usesDefaultItalics = false
         self.usesDefaultQuote = false
         self.hasBackground = false
+        self.isOnColor = false
         self.isStreaming = false
     }
 
@@ -182,6 +191,7 @@ public struct RichMessageView: View {
         _ text: String,
         theme: ThemeSettings,
         hasBackground: Bool = false,
+        isOnColor: Bool = false,
         isStreaming: Bool = false,
         fontDesign: Font.Design = .default
     ) {
@@ -200,6 +210,7 @@ public struct RichMessageView: View {
         self.usesDefaultItalics = isDefaultItalics
         self.usesDefaultQuote = isDefaultQuote
         self.hasBackground = hasBackground
+        self.isOnColor = isOnColor
         self.isStreaming = isStreaming
     }
 
@@ -209,6 +220,7 @@ public struct RichMessageView: View {
     }
 
     private var resolvedMainColor: Color? {
+        if isOnColor { return .white }
         if let mainColor { return mainColor }
         if usesDefaultMain {
             if hasBackground { return Color.primary }
@@ -225,6 +237,7 @@ public struct RichMessageView: View {
     }
 
     private var resolvedItalicColor: Color {
+        if isOnColor { return .white.opacity(0.82) }
         guard usesDefaultItalics else { return italicColor }
         if hasBackground {
             return ObsidianTheme.narrationBackdropText(for: colorScheme)
@@ -235,6 +248,7 @@ public struct RichMessageView: View {
     }
 
     private var resolvedQuoteColor: Color {
+        if isOnColor { return .white }
         guard usesDefaultQuote else { return quoteColor }
         return colorScheme == .dark
             ? Color(red: 0.902, green: 0.780, blue: 0.596)
@@ -388,6 +402,7 @@ public struct RichMessageView: View {
             quoteColor: resolvedQuoteColor,
             italicColor: resolvedItalicColor,
             codeSize: inlineCodeSize,
+            narrationSize: baseBodySize * clampedScale,
             cache: cache
         ))
     }

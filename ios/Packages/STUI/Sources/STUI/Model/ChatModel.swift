@@ -104,6 +104,19 @@ public final class ChatModel {
     public var isGroup: Bool { group != nil }
     public var displayTitle: String { group?.name ?? character.name }
 
+    /// A look slider while it moves: shown at once, saved on release.
+    var lookPreview: ChatLook.Change?
+
+    var shownDim: Double {
+        if case .dim(let value)? = lookPreview { return value }
+        return app.chatLook(for: self).dim ?? app.backgroundDim
+    }
+
+    var shownBlur: Double {
+        if case .blur(let value)? = lookPreview { return value }
+        return app.chatLook(for: self).blur ?? min(max(app.themeSettings.blurStrength, 0), 30)
+    }
+
     struct CutReply: Equatable {
         var index: Int
         var text: String

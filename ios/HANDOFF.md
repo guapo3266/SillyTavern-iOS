@@ -534,6 +534,7 @@ Rediseño aprobado por el usuario: cada personaje es una portada con el nombre e
 - **Modelo de recorte:** `skytnt/anime-seg` (ISNet, Apache-2.0) convertido a Core ML con pesos de 8 bits (unos 44 MB) por `.github/workflows/cover-model.yml` (`ios/Tools/cover-model/`). En la PC recortó bien 10 de 12 personajes; Tirpitz y Albedo quedan para el camuflaje.
 - **Núcleo (`STCore`):** `Covers/` decide cuánto fiarse del recorte (`CoverTrust`), el color de fondo, el de la letra y el aire sobre la cabeza. `ChatLook` guarda el aspecto del chat por chat, personaje o para todos: el fondo va en las claves de ST (`custom_background` y `background`) y el resto en `power_user.ios_chat_look*`. `CoverEdit` va en `power_user.ios_covers`.
 - **Camuflaje:** menos de 25 % de píxeles dudosos, color vivo; de 25 a 60 %, el fondo del propio dibujo; más, la imagen entera con el nombre en una banda.
+- **Interfaz (`STUI`):** `CoverView.swift` (portada y editor), `CoverCarousel.swift` (cabecera de Inicio que rota), `ChatLookPanel.swift` (panel «Fondo»), chat con burbujas sin cabecera, Perfil e Inspector rehechos. Las marcas «!» de las etiquetas pasaron a mantener pulsado (`explains`). El recorte corre en `STPlatform/CharacterCutout.swift`, con caché en `Caches/Covers`.
 - **Fallos corregidos de paso:** los resúmenes ya apagan el razonamiento en NanoGPT y OpenCode Go y avisan si llegan vacíos; `injection_depth` e `injection_order` enormes ya no cierran la app.
 
 ## Siguiente paso

@@ -1,4 +1,3 @@
-import ImageIO
 import SwiftUI
 import UIKit
 
@@ -220,20 +219,6 @@ public enum ObsidianTheme {
         }
         return date.formatted(.dateTime.day().month(.abbreviated))
     }
-
-    /// Collapses newlines and light markdown symbols for single/two-line chat previews.
-    public static func cleanPreview(_ raw: String) -> String {
-        let stripped = raw
-            .replacingOccurrences(of: "\r\n", with: " ")
-            .replacingOccurrences(of: "\n", with: " ")
-            .replacingOccurrences(of: "\r", with: " ")
-            .replacingOccurrences(of: "**", with: "")
-            .replacingOccurrences(of: "__", with: "")
-            .replacingOccurrences(of: "*", with: "")
-            .replacingOccurrences(of: "`", with: "")
-        let parts = stripped.split(whereSeparator: \.isWhitespace)
-        return parts.joined(separator: " ")
-    }
 }
 
 public extension View {
@@ -256,115 +241,6 @@ private struct ObsidianSwitchToggleStyle: ToggleStyle {
         Toggle(configuration)
             .toggleStyle(.switch)
             .tint(ObsidianTheme.switchOnTint)
-    }
-}
-
-/// Extracts and caches a restrained ambient hue from a character's portrait
-/// off the main actor (24px downsample -> 16x16 pixel scan, <1 ms).
-final class PortraitAmbientColorCache: @unchecked Sendable {
-    static let shared = PortraitAmbientColorCache()
-
-    private let cache: NSCache<NSString, UIColor> = {
-        let cache = NSCache<NSString, UIColor>()
-        cache.countLimit = 128
-        return cache
-    }()
-
-    static var fallbackColor: UIColor {
-        UIColor(red: 0.34, green: 0.36, blue: 0.46, alpha: 1)
-    }
-
-    func cached(url: URL, revision: Int) -> UIColor? {
-        cache.object(forKey: key(url, revision))
-    }
-
-    func load(url: URL, revision: Int) async -> UIColor {
-        if let existing = cached(url: url, revision: revision) {
-            return existing
-        }
-        let extracted = await Task.detached(priority: .utility) { () -> Handoff<UIColor?> in
-            Handoff(value: Self.extractAmbientColor(from: url))
-        }.value.value ?? Self.fallbackColor
-        cache.setObject(extracted, forKey: key(url, revision))
-        return extracted
-    }
-
-    private func key(_ url: URL, _ revision: Int) -> NSString {
-        "\(url.path)#\(revision)" as NSString
-    }
-
-    private nonisolated static func extractAmbientColor(from url: URL) -> UIColor? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: 24,
-        ]
-        guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
-            return nil
-        }
-
-        let side = 16
-        var pixels = [UInt8](repeating: 0, count: side * side * 4)
-        let colorSpace = CGColorSpaceCreateDeviceRGB()
-        let didDraw = pixels.withUnsafeMutableBytes { rawBuffer -> Bool in
-            guard let baseAddress = rawBuffer.baseAddress,
-                  let context = CGContext(
-                      data: baseAddress,
-                      width: side,
-                      height: side,
-                      bitsPerComponent: 8,
-                      bytesPerRow: side * 4,
-                      space: colorSpace,
-                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-                  ) else {
-                return false
-            }
-            context.interpolationQuality = .low
-            context.draw(cgImage, in: CGRect(x: 0, y: 0, width: side, height: side))
-            return true
-        }
-        guard didDraw else { return nil }
-
-        var sumR: Double = 0
-        var sumG: Double = 0
-        var sumB: Double = 0
-        var weightTotal: Double = 0
-
-        for idx in stride(from: 0, to: pixels.count, by: 4) {
-            let alpha = Double(pixels[idx + 3]) / 255.0
-            guard alpha > 0.35 else { continue }
-            let r = Double(pixels[idx]) / 255.0
-            let g = Double(pixels[idx + 1]) / 255.0
-            let b = Double(pixels[idx + 2]) / 255.0
-            let maxC = max(r, max(g, b))
-            let minC = min(r, min(g, b))
-            let luma = 0.2126 * r + 0.7152 * g + 0.0722 * b
-            // Skip near-black borders and blown-out white backgrounds.
-            guard luma > 0.08, luma < 0.92 else { continue }
-            let saturation = maxC > 0 ? (maxC - minC) / maxC : 0
-            let weight = (0.15 + saturation * 2.2) * alpha
-            sumR += r * weight
-            sumG += g * weight
-            sumB += b * weight
-            weightTotal += weight
-        }
-
-        guard weightTotal > 0.01 else { return nil }
-        let avgR = CGFloat(sumR / weightTotal)
-        let avgG = CGFloat(sumG / weightTotal)
-        let avgB = CGFloat(sumB / weightTotal)
-
-        var hue: CGFloat = 0
-        var sat: CGFloat = 0
-        var bri: CGFloat = 0
-        var alpha: CGFloat = 1
-        _ = UIColor(red: avgR, green: avgG, blue: avgB, alpha: 1).getHue(&hue, saturation: &sat, brightness: &bri, alpha: &alpha)
-
-        // Keep the ambient halo atmospheric and restrained, never neon.
-        let clampedSat = min(max(sat * 0.85, 0.16), 0.52)
-        let clampedBri = min(max(bri, 0.42), 0.68)
-        return UIColor(hue: hue, saturation: clampedSat, brightness: clampedBri, alpha: 1)
     }
 }
 

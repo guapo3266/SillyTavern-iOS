@@ -57,6 +57,7 @@ public struct ChatLook: Equatable, Sendable {
 
     /// Nil when nothing was chosen anywhere.
     public var backdrop: Backdrop?
+    /// Nil for the app's own `ios_background_dim`, and for the theme's `blur_strength`.
     public var dim: Double?
     public var blur: Double?
     public var bubble: Bubble
@@ -74,8 +75,8 @@ public struct ChatLook: Equatable, Sendable {
         let chat = metadata[Self.key]
         let character = powerUser?[Self.charactersKey]?[owner]
         let global = powerUser?[Self.key]
-        func first<Value>(_ read: (JSONValue) -> Value?) -> Value? {
-            [chat, character, global].compactMap { $0 }.compactMap(read).first
+        func first<Value>(of records: [JSONValue?], _ read: (JSONValue) -> Value?) -> Value? {
+            records.compactMap { $0 }.compactMap(read).first
         }
         func backdrop(_ record: JSONValue?) -> Backdrop? { Backdrop(stored: record?["backdrop"]?.stringValue) }
 
@@ -86,12 +87,14 @@ public struct ChatLook: Equatable, Sendable {
         } else if let shared = BackgroundSettings(settings: settings).globalBackground {
             self.backdrop = .file(shared)
         } else {
-            self.backdrop = backdrop(global) ?? (powerUser?["waifuMode"].isTruthy == true ? .art : nil)
+            self.backdrop = powerUser?["waifuMode"].isTruthy == true ? .art : backdrop(global)
         }
-        dim = first { $0["dim"]?.doubleValue }.map { $0.finiteOr(0) }.map { min(max($0, 0), 0.9) }
-        blur = first { $0["blur"]?.doubleValue }.map { $0.finiteOr(0) }.map { min(max($0, 0), 30) }
-        bubble = first { $0["bubble"]?.stringValue.flatMap(Bubble.init(rawValue:)) } ?? .solid
-        bubbleColor = first { $0["color"]?.stringValue.flatMap(CoverColor.init(hex:)) }
+        // For everything, these two are the ones Appearance already had.
+        dim = first(of: [chat, character]) { $0["dim"]?.doubleValue }.map { min(max($0.finiteOr(0), 0), 0.9) }
+        blur = first(of: [chat, character]) { $0["blur"]?.doubleValue }.map { min(max($0.finiteOr(0), 0), 30) }
+        let all = [chat, character, global]
+        bubble = first(of: all) { $0["bubble"]?.stringValue.flatMap(Bubble.init(rawValue:)) } ?? .solid
+        bubbleColor = first(of: all) { $0["color"]?.stringValue.flatMap(CoverColor.init(hex:)) }
     }
 
     /// Writes `change` at `scope` and drops it from the narrower ones, so what
@@ -117,7 +120,16 @@ public struct ChatLook: Equatable, Sendable {
         var characters = powerUser[charactersKey]?.objectValue ?? JSONObject()
         set(field, to: scope == .chat ? value : nil, under: key, in: &metadata)
         if scope != .chat { set(field, to: scope == .character ? value : nil, under: owner, in: &characters) }
-        if scope == .everywhere { set(field, to: value, under: key, in: &powerUser) }
+        if scope == .everywhere {
+            switch change {
+            case .dim: powerUser["ios_background_dim"] = value
+            case .blur: powerUser["blur_strength"] = value
+            case .backdrop(let backdrop):
+                powerUser["waifuMode"] = .bool(backdrop == .art)
+                set(field, to: backdrop == .color ? value : nil, under: key, in: &powerUser)
+            case .bubble, .bubbleColor: set(field, to: value, under: key, in: &powerUser)
+            }
+        }
         powerUser[charactersKey] = characters.isEmpty ? nil : .object(characters)
 
         if case .backdrop(let backdrop) = change {
@@ -129,7 +141,6 @@ public struct ChatLook: Equatable, Sendable {
             }
             if scope == .chat, file != nil { set(field, to: nil, under: key, in: &metadata) }
             if scope == .everywhere {
-                if file != nil { set(field, to: nil, under: key, in: &powerUser) }
                 var backgrounds = BackgroundSettings(settings: settings)
                 backgrounds.globalBackground = file
                 settings = backgrounds.settings

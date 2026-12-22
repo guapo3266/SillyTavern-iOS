@@ -42,6 +42,7 @@ public struct RootView: View {
     @State private var editor: CharacterEditorTarget?
     @State private var groupEditor: GroupEditorTarget?
     @State private var tagTarget: TagManagerTarget?
+    @State private var coverTarget: TavernCharacter?
     @State private var showsImporter = false
     @State private var showsSillyTavernImport = false
     @State private var showsExporter = false
@@ -124,6 +125,10 @@ public struct RootView: View {
                     }
                 }
                 .preferredColorScheme(app.appColorScheme.preferredColorScheme)
+            }
+            .sheet(item: $coverTarget) { character in
+                CoverEditorSheet(app: app, character: character)
+                    .preferredColorScheme(app.appColorScheme.preferredColorScheme)
             }
             .sheet(item: $groupEditor) { target in
                 GroupEditorSheet(app: app, group: target.group) { saved in
@@ -317,6 +322,7 @@ public struct RootView: View {
             onSelectGroup: { openGroup($0, in: .home) },
             onEditCharacter: { editor = CharacterEditorTarget(character: $0) },
             onTagsCharacter: { tagTarget = TagManagerTarget(character: $0) },
+            onCoverCharacter: { coverTarget = $0 },
             onDuplicateCharacter: { duplicateCharacter($0) },
             onExportPNG: { exportCharacter($0, as: .png) },
             onExportJSON: { exportCharacter($0, as: .json) },
@@ -331,7 +337,8 @@ public struct RootView: View {
             onDeleteGroup: { deletingGroup = $0 }
         )
         .navigationTitle("Inicio")
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(removing: .title)
         .searchable(text: $homeSearch, prompt: "Personajes y grupos")
         .task {
             if app.isReady, app.chatPreviews.isEmpty {
@@ -399,7 +406,8 @@ public struct RootView: View {
             onEditGroup: { groupEditor = GroupEditorTarget(group: $0) }
         )
         .navigationTitle("Chats")
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(removing: .title)
         .searchable(text: $chatsSearch, prompt: "Conversaciones")
         .task {
             if app.isReady, app.chatPreviews.isEmpty {
@@ -686,7 +694,7 @@ private struct RecentChatItem: Identifiable {
 
     var snippetText: String {
         if let preview {
-            let clean = ObsidianTheme.cleanPreview(preview.lastMessage)
+            let clean = SpokenPreview.text(from: preview.lastMessage)
             if !clean.isEmpty {
                 if preview.isUser {
                     return "Tú: \(clean)"
@@ -697,7 +705,7 @@ private struct RecentChatItem: Identifiable {
                 return clean
             }
         }
-        return ObsidianTheme.cleanPreview(fallbackSnippet)
+        return SpokenPreview.text(from: fallbackSnippet)
     }
 
     @MainActor
@@ -760,6 +768,7 @@ private struct HomeFeedView: View {
     let onSelectGroup: (TavernGroup) -> Void
     let onEditCharacter: (TavernCharacter) -> Void
     let onTagsCharacter: (TavernCharacter?) -> Void
+    let onCoverCharacter: (TavernCharacter) -> Void
     let onDuplicateCharacter: (TavernCharacter) -> Void
     let onExportPNG: (TavernCharacter) -> Void
     let onExportJSON: (TavernCharacter) -> Void
@@ -774,6 +783,14 @@ private struct HomeFeedView: View {
     let onDeleteGroup: (TavernGroup) -> Void
 
     @Environment(\.horizontalSizeClass) private var sizeClass
+
+    private struct Screen: Equatable {
+        var width: CGFloat = 0
+        /// The status and navigation bars.
+        var top: CGFloat = 0
+    }
+
+    @State private var screen = Screen()
 
     private var tagLibrary: TagLibrary { app.tagLibrary }
     private var filterTags: [TavernTag] { tagLibrary.filterTags(for: app.characters) }
@@ -827,17 +844,19 @@ private struct HomeFeedView: View {
         let recentItems = RecentChatItem.build(app: app, chats: chats, groupChats: groupChats)
         let characters = filteredCharacters
         let groups = filteredGroups
-        let library = tagLibrary
-        let tagNamesByID = Dictionary(library.tags.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
-        let showContinue = !recentItems.isEmpty
+        let covers = coverItems(recentItems)
+        let showsCovers = !covers.isEmpty
             && search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && activeFilter == .all
             && selectedTagIDs.isEmpty
 
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 18) {
-                if showContinue {
-                    continueSection(recentItems)
+            LazyVStack(alignment: .leading, spacing: 16) {
+                if showsCovers {
+                    CoverCarousel(app: app, items: covers, barHeight: screen.top) { open($0) }
+                        .frame(height: min(screen.width, 430) * 0.88 + screen.top * 0.75 + 16)
+                        // The cover goes on under the bar, to the top edge.
+                        .padding(.top, -screen.top)
                 }
 
                 if !app.characters.isEmpty || !app.groups.isEmpty {
@@ -853,11 +872,8 @@ private struct HomeFeedView: View {
                                 onSelectCharacter(character.avatar)
                             } label: {
                                 CharacterCard(
-                                    url: app.avatarURL(for: character),
-                                    name: character.name,
-                                    subtitle: characterSubtitle(for: character, library: library, tagNamesByID: tagNamesByID),
-                                    revision: app.avatarRevisions[character.avatar, default: 0],
-                                    isFavorite: character.isFavorite,
+                                    app: app,
+                                    character: character,
                                     isGenerating: isCharacterGenerating(character.avatar)
                                 )
                             }
@@ -866,6 +882,7 @@ private struct HomeFeedView: View {
                             .contextMenu {
                                 Button("Editar", systemImage: "pencil") { onEditCharacter(character) }
                                     .disabled(isCharacterGenerating(character.avatar) || app.isWritingCharacter)
+                                Button("Portada", systemImage: "photo.artframe") { onCoverCharacter(character) }
                                 Button("Etiquetas", systemImage: "tag") { onTagsCharacter(character) }
                                 Button("Duplicar", systemImage: "plus.square.on.square") { onDuplicateCharacter(character) }
                                     .disabled(app.isWritingCharacter)
@@ -881,8 +898,15 @@ private struct HomeFeedView: View {
                     .padding(.horizontal, 16)
                 }
             }
-            .padding(.top, 4)
+            .padding(.top, showsCovers ? 0 : 4)
             .padding(.bottom, 28)
+        }
+        .scrollEdgeEffectHidden(showsCovers, for: .top)
+        .onGeometryChange(for: Screen.self) { Screen(width: $0.size.width, top: $0.safeAreaInsets.top) } action: { new in
+            // Pulling the search field out makes the bar taller for a while:
+            // the cover keeps the size it has under the bar alone.
+            let top = new.width == screen.width ? min(new.top, screen.top) : new.top
+            screen = Screen(width: new.width, top: top)
         }
         .obsidianCanvas()
         .overlay {
@@ -915,41 +939,28 @@ private struct HomeFeedView: View {
         }
     }
 
-    private func characterSubtitle(
-        for character: TavernCharacter,
-        library: TagLibrary,
-        tagNamesByID: [String: String]
-    ) -> String? {
-        for id in library.tagIDs(for: character.avatar) {
-            if let name = tagNamesByID[id]?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
-                return name
+    /// The latest chats; with none yet, the first characters of the library.
+    private func coverItems(_ recentItems: [RecentChatItem]) -> [CoverCarousel.Item] {
+        let recent = recentItems.prefix(5).compactMap { item -> CoverCarousel.Item? in
+            switch item.target {
+            case .character(let character):
+                return CoverCarousel.Item(id: item.id, character: character, name: character.name)
+            case .group(let group):
+                guard let first = group.memberCharacters(from: app.characters).first else { return nil }
+                return CoverCarousel.Item(id: item.id, character: first, name: item.title)
             }
         }
-        let cardTag = character.tags
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .first { !$0.isEmpty }
-        if let cardTag { return cardTag }
-        let creator = character.creator.trimmingCharacters(in: .whitespacesAndNewlines)
-        return creator.isEmpty ? nil : creator
+        guard recent.isEmpty else { return recent }
+        return app.sortedCharacters(app.characters).prefix(5).map {
+            CoverCarousel.Item(id: "c:" + $0.avatar, character: $0, name: $0.name)
+        }
     }
 
-    private func continueSection(_ recentItems: [RecentChatItem]) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 12) {
-                ForEach(recentItems.prefix(8)) { item in
-                    Button {
-                        switch item.target {
-                        case .character(let character): onSelectCharacter(character.avatar)
-                        case .group(let group): onSelectGroup(group)
-                        }
-                    } label: {
-                        RecentChatCard(app: app, item: item)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("recent.\(item.id)")
-                }
-            }
-            .padding(.horizontal, 16)
+    private func open(_ id: String) {
+        if id.hasPrefix("g:") {
+            if let group = app.groups.first(where: { "g:" + $0.id == id }) { onSelectGroup(group) }
+        } else {
+            onSelectCharacter(String(id.dropFirst(2)))
         }
     }
 
@@ -1137,69 +1148,6 @@ private struct HomeFeedView: View {
     }
 }
 
-// MARK: - Horizontal Recent Card (Character.AI style)
-
-private struct RecentChatCard: View {
-    let app: AppModel
-    let item: RecentChatItem
-
-    var body: some View {
-        let snippet = item.snippetText
-        HStack(spacing: 12) {
-            avatarView
-
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(item.title)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-                    Spacer(minLength: 4)
-                    if item.isGenerating {
-                        ProgressView().controlSize(.mini)
-                    } else {
-                        Text(ObsidianTheme.shortDate(item.date))
-                            .font(.caption2)
-                            .foregroundStyle(ObsidianTheme.mutedText)
-                            .monospacedDigit()
-                    }
-                }
-                if !snippet.isEmpty {
-                    Text(snippet)
-                        .font(.caption)
-                        .foregroundStyle(ObsidianTheme.mutedText)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(10)
-        .frame(width: 264, height: 80)
-        .background(ObsidianTheme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-    }
-
-    @ViewBuilder
-    private var avatarView: some View {
-        switch item.target {
-        case .character(let character):
-            Avatar(
-                url: app.avatarURL(for: character),
-                size: 56,
-                cornerRadius: 12,
-                revision: app.avatarRevisions[character.avatar, default: 0]
-            )
-        case .group(let group):
-            GroupAvatarCollage(
-                app: app,
-                members: group.memberCharacters(from: app.characters),
-                size: 56
-            )
-        }
-    }
-}
-
 // MARK: - Tab 2: Chats Feed (Clean Full-Bleed Native Rows)
 
 private struct ChatsFeedView: View {
@@ -1236,9 +1184,8 @@ private struct ChatsFeedView: View {
                 }
                 .buttonStyle(.plain)
                 .listRowBackground(ObsidianTheme.canvas)
-                .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
-                .listRowSeparatorTint(ObsidianTheme.hairline)
-                .alignmentGuide(.listRowSeparatorLeading) { _ in 66 }
+                .listRowInsets(EdgeInsets(top: 7, leading: 16, bottom: 7, trailing: 16))
+                .listRowSeparator(.hidden)
                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                     switch item.target {
                     case .character(let character):
@@ -1287,15 +1234,18 @@ private struct ChatListRow: View {
     let app: AppModel
     let item: RecentChatItem
 
+    private static let coverSize = CGSize(width: 64, height: 78)
+
     var body: some View {
         let snippet = item.snippetText
         HStack(spacing: 14) {
-            avatarView
+            cover
+                .frame(width: Self.coverSize.width, height: Self.coverSize.height)
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(item.title)
-                        .font(.body.weight(.semibold))
+                    Text(verbatim: item.title.uppercased())
+                        .font(.system(size: 23, weight: .heavy).width(.compressed))
                         .foregroundStyle(.primary)
                         .lineLimit(1)
                     if item.isGroup {
@@ -1317,7 +1267,7 @@ private struct ChatListRow: View {
                 if !snippet.isEmpty {
                     Text(snippet)
                         .font(.subheadline)
-                        .foregroundStyle(ObsidianTheme.mutedText)
+                        .foregroundStyle(.secondary)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                 }
@@ -1328,81 +1278,35 @@ private struct ChatListRow: View {
     }
 
     @ViewBuilder
-    private var avatarView: some View {
+    private var cover: some View {
         switch item.target {
         case .character(let character):
-            Avatar(
-                url: app.avatarURL(for: character),
-                size: 52,
-                revision: app.avatarRevisions[character.avatar, default: 0]
-            )
+            CoverView(app: app, character: character, style: .thumbnail)
+                .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                .accessibilityHidden(true)
         case .group(let group):
             GroupAvatarCollage(
                 app: app,
                 members: group.memberCharacters(from: app.characters),
-                size: 52
+                size: Self.coverSize.width
             )
         }
     }
 }
 
-// MARK: - Editorial 2-Column Character Poster Card
+// MARK: - Character Cover Tile
 
-/// A character in the library: tall portrait poster with bottom scrim and clean typography.
+/// A character in the library.
 struct CharacterCard: View {
-    let url: URL?
-    let name: String
-    var subtitle: String? = nil
-    let revision: Int
-    let isFavorite: Bool
+    let app: AppModel
+    let character: TavernCharacter
     let isGenerating: Bool
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
-        PortraitImage(url: url, revision: revision)
-            .aspectRatio(0.72, contentMode: .fit)
-            .overlay(alignment: .bottomLeading) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(name)
-                        .font(.headline.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
-                        .shadow(color: .black.opacity(0.55), radius: 3, y: 1)
-                    if let subtitle, !subtitle.isEmpty {
-                        Text(verbatim: subtitle)
-                            .font(.caption)
-                            .foregroundStyle(.white.opacity(0.72))
-                            .lineLimit(1)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 12)
-                .padding(.top, 44)
-                .padding(.bottom, 11)
-                .background(
-                    LinearGradient(
-                        stops: [
-                            .init(color: .clear, location: 0),
-                            .init(color: .black.opacity(0.22), location: 0.42),
-                            .init(color: .black.opacity(0.84), location: 1),
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-            }
-            .overlay(alignment: .topTrailing) {
-                if isFavorite {
-                    Image(systemName: "star.fill")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.white.opacity(0.9))
-                        .padding(6)
-                        .background(.black.opacity(0.36), in: Circle())
-                        .padding(8)
-                }
-            }
-            .overlay(alignment: .topLeading) {
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        CoverView(app: app, character: character)
+            .aspectRatio(0.775, contentMode: .fit)
+            .overlay(alignment: .bottomTrailing) {
                 if isGenerating {
                     ProgressView()
                         .tint(.white)
@@ -1410,12 +1314,19 @@ struct CharacterCard: View {
                         .padding(7)
                         .background(.black.opacity(0.45), in: Circle())
                         .padding(8)
+                } else if character.isFavorite {
+                    Image(systemName: "star.fill")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.white.opacity(0.9))
+                        .padding(6)
+                        .background(.black.opacity(0.36), in: Circle())
+                        .padding(8)
+                        .accessibilityLabel(Text("Favorito"))
                 }
             }
             .clipShape(shape)
-            .overlay {
-                shape.strokeBorder(ObsidianTheme.posterHairline, lineWidth: 0.5)
-            }
+            // Covers as dark as the screen still show their edge.
+            .overlay { shape.strokeBorder(ObsidianTheme.posterHairline, lineWidth: 1) }
             .contentShape(shape)
     }
 }
