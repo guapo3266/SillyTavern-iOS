@@ -23,7 +23,8 @@ jobs:
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 30
     env:
-      HOMEBREW_NO_AUTO_UPDATE: "1"
+      XCODEGEN_VERSION: "2.49.1"
+      XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
     steps:
       - uses: actions/checkout@v4
 
@@ -41,9 +42,13 @@ jobs:
 
       - name: Generar el proyecto de Xcode
         run: |
-          which xcodegen || brew install xcodegen
+          # The release's own binary: Homebrew builds it from source on Intel.
+          curl -fsSL -o xcodegen.zip "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+          echo "$XCODEGEN_SHA256  xcodegen.zip" | shasum -a 256 -c
+          unzip -q xcodegen.zip -d "$RUNNER_TEMP"
+          rm xcodegen.zip
           cd ios
-          xcodegen generate
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
 
       - name: Compilar el archivo sin firmar
         run: |
