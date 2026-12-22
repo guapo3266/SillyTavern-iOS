@@ -552,13 +552,14 @@ El usuario pasó de Sideloadly a SideStore para actualizar la app desde el iPhon
 - **En el iPhone (iPhone 12, iOS 27.2):** SideStore 0.7.0-alpha, instalada con iloader y el mismo Apple ID de Sideloadly. LocalDevVPN ya no está en la App Store, así que usa WireGuard con EMProxy y «Device IP» `10.7.0.1`. Se renovó a sí misma con éxito.
 - **Publicada: 0.2.19** (commit `05c4873ef`, run `51183381970`, en `macos-15-intel`, 58803762 bytes). La lista, la IPA y el icono se descargan sin iniciar sesión, y el tamaño y el hash coinciden. La 0.2.18 se canceló en la cola de Apple Silicon.
 - **Límite de 3 apps:** es por iPhone, no por cuenta. Actualizar una app que ya está instalada no gasta otro lugar.
-- **Sin comprobar:** que SideStore instale SillyTavern encima de la copia de Sideloadly y conserve los datos. Por el código, usa el mismo identificador (`app.stnative.SillyTavern.WT82ZTJC7Z`). Hay una copia de los datos en `C:\Users\guapo\Downloads\SillyTavern-respaldo-iPhone-2026-12-22-antes-de-SideStore` (8 chats, 101 mensajes).
+- **Instalada desde SideStore (2026-12-22):** la 0.2.19 quedó encima de la copia de Sideloadly (`app.stnative.SillyTavern.WT82ZTJC7Z`) y conservó los datos: los 156 archivos de `Documents` son idénticos antes y después, y el usuario confirmó que siguen sus chats. La firma vence el 2026-12-29.
+- **Sin comprobar:** que SideStore ofrezca la siguiente versión como actualización, y que renueve la firma sola en segundo plano. Hay una copia de los datos en `C:\Users\guapo\Downloads\SillyTavern-respaldo-iPhone-2026-12-22-antes-de-SideStore` (8 chats, 101 mensajes).
 
 ## Siguiente paso
 
-**Instalar SillyTavern desde SideStore** con la lista de arriba y comprobar que siguen los chats. Después, publicar una versión más y ver que SideStore la ofrece como actualización.
+**Publicar la siguiente versión cuando haya un cambio en la app** y comprobar que SideStore la ofrece en «My Apps» y la instala conservando los chats.
 
-**Ya instalada en el iPhone (2026-12-22): `C:\Users\guapo\Downloads\SillyTavern-unsigned-proveedores.ipa`** (commit `f9b0fec1a`, run `51170384708`, 58815084 bytes; 261 tests de `STCoreTests` en verde, run `51170382651`). Los ajustes copiados del iPhone ya tienen ArliAI elegido y Kitani evitado. Falta comprobar:
+**Selector de proveedor, incluido en la 0.2.19 instalada.** Salió primero en `C:\Users\guapo\Downloads\SillyTavern-unsigned-proveedores.ipa` (commit `f9b0fec1a`, run `51170384708`, 58815084 bytes; 261 tests de `STCoreTests` en verde, run `51170382651`). Los ajustes copiados del iPhone ya tienen ArliAI elegido y Kitani evitado. Falta comprobar:
 
 1. Perfil → conexión con NanoGPT: la fila «Proveedor» abre la lista con los promedios de cada uno. Elegir ArliAI y deslizar Kitani → «Evitar».
 2. En el chat, el menú del modelo muestra «NanoGPT · ArliAI» y tiene «Proveedor».
