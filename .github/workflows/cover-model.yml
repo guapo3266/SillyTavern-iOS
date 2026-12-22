@@ -1,0 +1,69 @@
+# Builds the cutout model behind the character covers (ios/App/Resources/AnimeCutout.mlmodelc)
+# from skytnt/anime-seg (Apache-2.0). Run by hand; its artifact is committed to the repository.
+name: Cover model
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  convert:
+    name: Convert and check
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      CODE_COMMIT: 55d874013a2811cdf59c365059174c7823acf5b4
+      CODE_SHA256: 7aac0d67ab7fa8cd6ce2412163e98b704b3e1ff5525ffef4475db739c2da1d45
+      MODEL_REVISION: 493cb60893f47441b26ec4fb9a306bce9e342982
+      WEIGHTS_SHA256: 3351563ba8b61a01a66bacb79cf36aabce2da62d88b7606a719f573f23fe5d3e
+      ONNX_SHA256: f15622d853e8260172812b657053460e20806f04b9e05147d49af7bed31a6e99
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Download and check the inputs
+        run: |
+          mkdir -p work/source && cd work
+          curl -fsSL -o source/isnet.py "https://raw.githubusercontent.com/SkyTNT/anime-segmentation/$CODE_COMMIT/model/isnet.py"
+          curl -fsSL -o model.safetensors "https://huggingface.co/skytnt/anime-seg/resolve/$MODEL_REVISION/model.safetensors"
+          curl -fsSL -o reference.onnx "https://huggingface.co/skytnt/anime-seg/resolve/$MODEL_REVISION/isnetis.onnx"
+          printf '%s  %s\n' "$CODE_SHA256" source/isnet.py "$WEIGHTS_SHA256" model.safetensors "$ONNX_SHA256" reference.onnx | shasum -a 256 -c
+      - name: Convert
+        run: |
+          pip install --quiet torch==2.5.1 torchvision==0.20.1 coremltools==8.3.0 "numpy<2" safetensors==0.5.3 onnxruntime==1.20.1 pillow
+          python ios/Tools/cover-model/convert.py work/source work/model.safetensors work/AnimeCutout.mlpackage
+          xcrun coremlcompiler compile work/AnimeCutout.mlpackage work --platform iOS --deployment-target 26.0
+          mkdir -p work/mac
+          xcrun coremlcompiler compile work/AnimeCutout.mlpackage work/mac --platform macOS --deployment-target 15.0
+          du -sh work/AnimeCutout.mlpackage work/AnimeCutout.mlmodelc
+      - name: Compare with the original on Seraphina
+        run: |
+          PICTURE=default/content/default_Seraphina.png
+          python - "$PICTURE" <<'PY'
+          import sys
+          import numpy as np, onnxruntime
+          from PIL import Image
+          side = 1024
+          picture = Image.open(sys.argv[1]).convert("RGB")
+          scale = side / max(picture.size)
+          size = (round(picture.width * scale), round(picture.height * scale))
+          square = Image.new("RGB", (side, side))
+          square.paste(picture.resize(size, Image.LANCZOS), ((side - size[0]) // 2, (side - size[1]) // 2))
+          pixels = np.asarray(square, np.float32).transpose(2, 0, 1)[None] / 255
+          session = onnxruntime.InferenceSession("work/reference.onnx", providers=["CPUExecutionProvider"])
+          mask = session.run(None, {"img": pixels})[0][0, 0]
+          (np.clip(mask, 0, 1) * 255).astype(np.uint8).tofile("work/reference.raw")
+          PY
+          swiftc -O -swift-version 5 ios/Tools/cover-model/probe.swift -o work/probe
+          for units in cpu all; do
+            /usr/bin/time -l work/probe work/mac/AnimeCutout.mlmodelc "$PICTURE" work/reference.raw "$units" 2> work/time.txt || cat work/time.txt
+            grep -E "maximum resident|peak memory" work/time.txt || true
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AnimeCutout
+          path: work/AnimeCutout.mlmodelc
+          retention-days: 14
