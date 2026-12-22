@@ -527,7 +527,7 @@ Rediseño 100 % nativo definido punto por punto con el usuario:
   - Un número enorme en una tarjeta, script o ajuste importado (`1e30`) cerraba la app en siete lugares que usaban `Int(_:)`. Ahora usan `boundedInt`.
   - El chat exportado como texto termina con una línea en blanco, como en ST.
 
-## Portadas (2026-12-21, en curso)
+## Portadas (2026-12-21, compilado; sin probar en iPhone)
 
 Rediseño aprobado por el usuario: cada personaje es una portada con el nombre en letra condensada, un color liso sacado del dibujo y la figura recortada delante. Las portadas salen solas para cualquier personaje.
 
@@ -539,7 +539,13 @@ Rediseño aprobado por el usuario: cada personaje es una portada con el nombre e
 
 ## Siguiente paso
 
-**En curso: rediseño «Portadas»** (aprobado el 2026-12-21). Ver la sección «Portadas» justo encima.
+**Instalar `C:\Users\guapo\Downloads\SillyTavern-unsigned-portadas.ipa`** (commit `e3abc1606`, run `50963246781`, 58692336 bytes) y probar el rediseño «Portadas» de la sección anterior:
+
+1. La primera vez, cada portada muestra el dibujo entero y cambia a la recortada cuando el modelo termina. Medir cuánto tarda y si el iPhone se calienta o cierra la app. Si pesa demasiado, borrar el modelo deja el recorte propio de iOS (`CharacterCutout.mask` ya cae a Vision).
+2. Que Tirpitz y Albedo se vean bien (camuflaje), y ajustar una portada: mantener pulsado un personaje y tocar «Portada».
+3. Inicio: rotación, deslizar la portada y abrir el chat con un toque. Ver si queda hueco arriba al sacar el buscador.
+4. Chat: burbujas, letra de las acciones y menú «Fondo» con sus tres alcances (este chat, personaje, todos).
+5. Perfil: mantener pulsado un nombre muestra su explicación. Inspector: tocar una parte la abre.
 
 Instalar `C:\Users\guapo\Downloads\SillyTavern-unsigned-grupos.ipa` (commit `703981137`, run `50948912620`). Incluye todo lo anterior. Probar en iPhone un grupo con MeroMero (dos personajes seguidos), el aviso «Cortada» con Respuesta en 16 y los controles Top K, Min P, Top A y Repetición, que solo salen con NanoGPT. Para el rol con MeroMero, importar `C:\Users\guapo\Downloads\SillyTavern-personajes-v10-meromero.zip` y elegir «Rol Rápido MeroMero» con NanoGPT (`Gemma-4-31B-MeroMero-v2`). Después, en la tarjeta de conexión de la pestaña Perfil, encender «Ejemplos como turnos». Ver las secciones del 2026-12-21. Hay que probar en iPhone el selector «Post-procesado», el interruptor y el JSON del inspector.
 
