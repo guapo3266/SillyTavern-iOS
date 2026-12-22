@@ -1,5 +1,6 @@
 import PhotosUI
 import STCore
+import STPlatform
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -27,6 +28,10 @@ struct CoverLabScreen: View {
 
     private static let folder = FileManager.default.temporaryDirectory.appendingPathComponent("CoverLab", isDirectory: true)
 
+    private var showsError: Binding<Bool> {
+        Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })
+    }
+
     private var current: Sample? { samples.first { $0.id == selected } ?? samples.first }
     private var shownName: String {
         let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -53,37 +58,11 @@ struct CoverLabScreen: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .obsidianCanvas()
-        .overlay {
-            if samples.isEmpty {
-                ContentUnavailableView {
-                    Image(systemName: "person.and.background.dotted")
-                } description: {
-                    EmptyView()
-                } actions: {
-                    Button("Fotos", systemImage: "photo.on.rectangle") { showsPhotos = true }
-                        .buttonStyle(.glassProminent)
-                    Button("Archivos", systemImage: "folder") { showsFiles = true }
-                        .buttonStyle(.glass)
-                }
-                .disabled(isImporting)
-            }
-        }
+        .overlay { if samples.isEmpty { chooser } }
         .navigationTitle("Probar portada")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if isImporting {
-                ToolbarItem(placement: .topBarTrailing) { ProgressView() }
-            } else if !samples.isEmpty {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button("Fotos", systemImage: "photo.on.rectangle") { showsPhotos = true }
-                        Button("Archivos", systemImage: "folder") { showsFiles = true }
-                    } label: {
-                        Image(systemName: "plus")
-                    }
-                    .accessibilityLabel(Text("Añadir imágenes"))
-                }
-            }
+            ToolbarItem(placement: .topBarTrailing) { addMenu }
         }
         .photosPicker(isPresented: $showsPhotos, selection: $photos, maxSelectionCount: 20, matching: .images)
         .onChange(of: photos) { _, picked in
@@ -108,7 +87,7 @@ struct CoverLabScreen: View {
             // Left over from a session the system ended.
             if samples.isEmpty { try? FileManager.default.removeItem(at: Self.folder) }
         }
-        .alert(Text("Error"), isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+        .alert(Text("Error"), isPresented: showsError) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(errorMessage ?? "")
@@ -116,6 +95,36 @@ struct CoverLabScreen: View {
     }
 
     // MARK: Pieces
+
+    private var chooser: some View {
+        VStack(spacing: 22) {
+            Image(systemName: "person.and.background.dotted")
+                .font(.system(size: 54, weight: .light))
+                .foregroundStyle(Color.secondary)
+            HStack(spacing: 12) {
+                Button("Fotos", systemImage: "photo.on.rectangle") { showsPhotos = true }
+                Button("Archivos", systemImage: "folder") { showsFiles = true }
+            }
+            .buttonStyle(.glass)
+            .controlSize(.large)
+        }
+        .disabled(isImporting)
+    }
+
+    @ViewBuilder
+    private var addMenu: some View {
+        if isImporting {
+            ProgressView()
+        } else {
+            Menu {
+                Button("Fotos", systemImage: "photo.on.rectangle") { showsPhotos = true }
+                Button("Archivos", systemImage: "folder") { showsFiles = true }
+            } label: {
+                Image(systemName: "plus")
+            }
+            .accessibilityLabel(Text("Añadir imágenes"))
+        }
+    }
 
     /// As at the top of the library. Tapping compares it with the picture.
     private func hero(_ sample: Sample) -> some View {
