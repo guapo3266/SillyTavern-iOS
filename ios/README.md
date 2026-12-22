@@ -43,7 +43,7 @@ La regla que sostiene el proyecto: **la lógica vive en `STCore` y no importa ni
 
 Puedes generar la IPA sin instalar Swift ni tener un Mac local.
 
-El workflow de tests de **GitHub Actions** (`.github/workflows/ios-core-tests.yml`) está desactivado por un aviso de facturación de la cuenta.
+**GitHub Actions** corre los tests de `STCore` en cada push que toca el paquete (`.github/workflows/ios-core-tests.yml`) y también compila la IPA a mano (`.github/workflows/ios-ipa.yml`).
 
 Los builds se inician a mano en **Codemagic** («Start new build», rama `ios-native`, workflow «iOS (IPA sin firmar)»):
 
