@@ -1,17 +1,24 @@
-# Builds the cutout model behind the character covers (ios/App/Resources/AnimeCutout.mlmodelc)
+# Builds the cutout model behind the character covers (ios/App/Resources/AnimeCutout.mlpackage)
 # from skytnt/anime-seg (Apache-2.0). Run by hand; its artifact is committed to the repository.
+# Converting needs no Mac; only the check against the original does.
 name: Cover model
 
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Mac that checks the result
+        type: choice
+        default: macos-15-intel
+        options: [macos-15-intel, macos-15, macos-26]
 
 permissions:
   contents: read
 
 jobs:
   convert:
-    name: Convert and check
-    runs-on: macos-26
+    name: Convert
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       CODE_COMMIT: 55d874013a2811cdf59c365059174c7823acf5b4
@@ -30,16 +37,14 @@ jobs:
           curl -fsSL -o source/isnet.py "https://raw.githubusercontent.com/SkyTNT/anime-segmentation/$CODE_COMMIT/model/isnet.py"
           curl -fsSL -o model.safetensors "https://huggingface.co/skytnt/anime-seg/resolve/$MODEL_REVISION/model.safetensors"
           curl -fsSL -o reference.onnx "https://huggingface.co/skytnt/anime-seg/resolve/$MODEL_REVISION/isnetis.onnx"
-          printf '%s  %s\n' "$CODE_SHA256" source/isnet.py "$WEIGHTS_SHA256" model.safetensors "$ONNX_SHA256" reference.onnx | shasum -a 256 -c
+          printf '%s  %s\n' "$CODE_SHA256" source/isnet.py "$WEIGHTS_SHA256" model.safetensors "$ONNX_SHA256" reference.onnx | sha256sum -c
       - name: Convert
         run: |
-          pip install --quiet torch==2.5.1 torchvision==0.20.1 coremltools==8.3.0 "numpy<2" safetensors==0.5.3 onnxruntime==1.20.1 pillow
+          pip install --quiet --index-url https://download.pytorch.org/whl/cpu torch==2.5.1 torchvision==0.20.1
+          pip install --quiet coremltools==8.3.0 "numpy<2" safetensors==0.5.3 onnxruntime==1.20.1 pillow
           python ios/Tools/cover-model/convert.py work/source work/model.safetensors work/AnimeCutout.mlpackage
-          xcrun coremlcompiler compile work/AnimeCutout.mlpackage work --platform iOS --deployment-target 26.0
-          mkdir -p work/mac
-          xcrun coremlcompiler compile work/AnimeCutout.mlpackage work/mac --platform macOS --deployment-target 15.0
-          du -sh work/AnimeCutout.mlpackage work/AnimeCutout.mlmodelc
-      - name: Compare with the original on Seraphina
+          du -sh work/AnimeCutout.mlpackage
+      - name: Run the original on Seraphina
         run: |
           PICTURE=default/content/default_Seraphina.png
           python - "$PICTURE" <<'PY'
@@ -57,13 +62,37 @@ jobs:
           mask = session.run(None, {"img": pixels})[0][0, 0]
           (np.clip(mask, 0, 1) * 255).astype(np.uint8).tofile("work/reference.raw")
           PY
-          swiftc -O -swift-version 5 ios/Tools/cover-model/probe.swift -o work/probe
-          for units in cpu all; do
-            /usr/bin/time -l work/probe work/mac/AnimeCutout.mlmodelc "$PICTURE" work/reference.raw "$units" 2> work/time.txt || cat work/time.txt
-            grep -E "maximum resident|peak memory" work/time.txt || true
-          done
       - uses: actions/upload-artifact@v4
         with:
           name: AnimeCutout
-          path: work/AnimeCutout.mlmodelc
+          path: work/AnimeCutout.mlpackage
           retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reference
+          path: work/reference.raw
+          retention-days: 1
+
+  check:
+    name: Compare with the original
+    needs: convert
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: AnimeCutout
+          path: work/AnimeCutout.mlpackage
+      - uses: actions/download-artifact@v4
+        with:
+          name: reference
+          path: work
+      - run: |
+          PICTURE=default/content/default_Seraphina.png
+          xcrun coremlcompiler compile work/AnimeCutout.mlpackage work --platform macOS --deployment-target 15.0
+          swiftc -O -swift-version 5 ios/Tools/cover-model/probe.swift -o work/probe
+          for units in cpu all; do
+            /usr/bin/time -l work/probe work/AnimeCutout.mlmodelc "$PICTURE" work/reference.raw "$units" 2> work/time.txt || cat work/time.txt
+            grep -E "maximum resident|peak memory" work/time.txt || true
+          done
