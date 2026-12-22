@@ -542,16 +542,28 @@ Rediseño aprobado por el usuario: cada personaje es una portada con el nombre e
 - **«Probar portada» (Perfil):** `CoverLabScreen` recorta fotos o archivos sin crear personajes y muestra el resultado, cuánto se fía del recorte y cuánto tardó.
 - **Fallos corregidos de paso:** los resúmenes ya apagan el razonamiento en NanoGPT y OpenCode Go y avisan si llegan vacíos; `injection_depth` e `injection_order` enormes ya no cierran la app.
 
+## Actualizaciones con SideStore (2026-12-22)
+
+El usuario pasó de Sideloadly a SideStore para actualizar la app desde el iPhone. Aprobó publicar las IPAs en su repositorio público.
+
+- **Publicación:** `ios-ipa.yml` compila y, en un trabajo aparte (`publish`, el único con `contents: write`), crea la versión `ios-v0.2.<número de ejecución>` en GitHub con `SillyTavern.ipa` y `apps.json`. Se apaga con `-f publicar=false`. El texto que ve el usuario en SideStore va en `-f novedades="…"`; sin él se usa el título del commit.
+- **Lista:** `https://github.com/guapo3266/SillyTavern-iOS/releases/latest/download/apps.json`. La escribe `ios/Tools/sidestore/make_source.py` leyendo la propia IPA (versión, tamaño, hash, iOS mínimo y permisos), porque SideStore rechaza la descarga si algo no coincide.
+- **Versión:** SideStore solo ofrece una actualización si sube `mayor.menor.parche`. Por eso la versión sale del número de ejecución. `project.yml` conserva 0.1.0 (2) para Codemagic.
+- **En el iPhone (iPhone 12, iOS 27.2):** SideStore 0.7.0-alpha, instalada con iloader y el mismo Apple ID de Sideloadly. LocalDevVPN ya no está en la App Store, así que usa WireGuard con EMProxy y «Device IP» `10.7.0.1`. Se renovó a sí misma con éxito.
+- **Sin comprobar:** que SideStore instale SillyTavern encima de la copia de Sideloadly y conserve los datos. Por el código, usa el mismo identificador (`app.stnative.SillyTavern.WT82ZTJC7Z`). Hay una copia de los datos en `C:\Users\guapo\Downloads\SillyTavern-respaldo-iPhone-2026-12-22`.
+
 ## Siguiente paso
 
-**Instalar en el iPhone `C:\Users\guapo\Downloads\SillyTavern-unsigned-proveedores.ipa`** (commit `f9b0fec1a`, run `51170384708`, 58815084 bytes; 261 tests de `STCoreTests` en verde, run `51170382651`). Sin instalar ni probar. Comprobar:
+**Instalar SillyTavern desde SideStore** con la lista de arriba y comprobar que siguen los chats. Después, publicar una versión más y ver que SideStore la ofrece como actualización.
+
+**Ya instalada en el iPhone (2026-12-22): `C:\Users\guapo\Downloads\SillyTavern-unsigned-proveedores.ipa`** (commit `f9b0fec1a`, run `51170384708`, 58815084 bytes; 261 tests de `STCoreTests` en verde, run `51170382651`). Los ajustes copiados del iPhone ya tienen ArliAI elegido y Kitani evitado. Falta comprobar:
 
 1. Perfil → conexión con NanoGPT: la fila «Proveedor» abre la lista con los promedios de cada uno. Elegir ArliAI y deslizar Kitani → «Evitar».
 2. En el chat, el menú del modelo muestra «NanoGPT · ArliAI» y tiene «Proveedor».
 3. El inspector muestra `"provider": {"order": ["arliai"], "ignore": ["kitani"]}`.
 4. Cambiar de modelo y volver: la elección sigue ahí.
 
-**Ya instalada en el iPhone (2026-12-21): `C:\Users\guapo\Downloads\SillyTavern-unsigned-portadas-2.ipa`** (commit `84d5abd22`, run `50967889036`, 58773221 bytes) y comprobar los arreglos de la sección «Portadas»:
+**De la IPA anterior, `C:\Users\guapo\Downloads\SillyTavern-unsigned-portadas-2.ipa`** (commit `84d5abd22`, run `50967889036`, 58773221 bytes) y comprobar los arreglos de la sección «Portadas»:
 
 1. Inicio en frío: primero la imagen entera con el nombre y luego el recorte. El carrusel empuja sin mezclar nombres. Al bajar, los filtros no chocan con los botones.
 2. Perfil → «Probar portada»: elegir fotos, tocar la portada para compararla con el original y mirar el tiempo.
@@ -568,6 +580,7 @@ Para comprobar la reaplicación del preset, verificar en el Inspector de prompt 
 
 ## Cómo verificar
 
+- Para publicar una versión nueva en SideStore: `gh workflow run ios-ipa.yml --ref ios-native -f novedades="…"`. Ver «Actualizaciones con SideStore».
 - Builds a mano en Codemagic (`https://codemagic.io/app/6af28270ebc43fbcec66adc9/settings`, "Start new build", rama `ios-native`, workflow "iOS (IPA sin firmar)"). Si el panel del navegador está oculto y los clics no llegan, el diálogo responde a `click()` sobre el botón "Start new build" de dentro del diálogo, desde JavaScript.
 - Consulta «Compilar el archivo sin firmar» y «Empaquetar la IPA» para ver el resultado en Codemagic. El paso focal de grupos de lorebook registra su resultado después de empaquetar. La suite completa se puede ejecutar en local con el entorno adecuado (ver `ios/README.md`).
 - Los fixtures de `STCore/Tests/STCoreTests/Fixtures` se regeneran con los scripts de `ios/Tools/golden/` (ver `ios/README.md`).

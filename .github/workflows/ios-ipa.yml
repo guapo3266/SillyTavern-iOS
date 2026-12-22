@@ -9,6 +9,14 @@ on:
         type: choice
         default: macos-26
         options: [macos-26, macos-15, macos-15-intel]
+      publicar:
+        description: Publicar para SideStore
+        type: boolean
+        default: true
+      novedades:
+        description: Novedades que muestra SideStore
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -23,6 +31,8 @@ jobs:
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 30
     env:
+      # SideStore only offers an update when this goes up, so every run gets its own.
+      APP_VERSION: 0.2.${{ github.run_number }}
       XCODEGEN_VERSION: "2.49.1"
       XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
     steps:
@@ -63,6 +73,8 @@ jobs:
               CODE_SIGNING_ALLOWED=NO \
               CODE_SIGNING_REQUIRED=NO \
               CODE_SIGN_IDENTITY="" \
+              MARKETING_VERSION="$APP_VERSION" \
+              CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
               > "$LOG" 2>&1; then
             echo "======== errores de compilación ========"
             grep -E "error:" "$LOG" | sort -u | head -n 100
@@ -97,3 +109,42 @@ jobs:
           name: xcodebuild-log
           path: build/xcodebuild.log
           retention-days: 7
+
+  # Apart from the build, so only this job can write to the repository.
+  publish:
+    name: Publicar para SideStore
+    needs: build-ipa
+    if: inputs.publicar && github.ref == 'refs/heads/ios-native'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      TAG: ios-v0.2.${{ github.run_number }}
+      GH_TOKEN: ${{ github.token }}
+      NOTES: ${{ inputs.novedades }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: SillyTavern-unsigned-ipa
+
+      - name: Escribir la lista de SideStore
+        run: |
+          mv SillyTavern-unsigned.ipa SillyTavern.ipa
+          if [ -z "$NOTES" ]; then NOTES=$(git log -1 --format=%s); fi
+          printf '%s\n' "$NOTES" > notes.md
+          python3 ios/Tools/sidestore/make_source.py SillyTavern.ipa \
+            --repo "$GITHUB_REPOSITORY" --tag "$TAG" --notes "$NOTES" --out apps.json
+
+      - name: Publicar la versión
+        run: |
+          # SideStore reads the source of the latest release: a slower, older
+          # run must not take that place from a newer one.
+          NEWEST=$( (gh release list --limit 100 --json tagName --jq '.[].tagName'; echo "$TAG") | grep '^ios-v' | sort -V | tail -n 1)
+          LATEST=false
+          if [ "$NEWEST" = "$TAG" ]; then LATEST=true; fi
+          gh release create "$TAG" SillyTavern.ipa apps.json \
+            --target "$GITHUB_SHA" --title "SillyTavern ${TAG#ios-v}" \
+            --notes-file notes.md --latest="$LATEST"

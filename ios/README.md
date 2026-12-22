@@ -43,7 +43,7 @@ La regla que sostiene el proyecto: **la lógica vive en `STCore` y no importa ni
 
 Puedes generar la IPA sin instalar Swift ni tener un Mac local.
 
-**GitHub Actions** corre los tests de `STCore` en cada push que toca el paquete (`.github/workflows/ios-core-tests.yml`) y también compila la IPA a mano (`.github/workflows/ios-ipa.yml`).
+**GitHub Actions** corre los tests de `STCore` en cada push que toca el paquete (`.github/workflows/ios-core-tests.yml`) y también compila la IPA a mano y la publica para SideStore (`.github/workflows/ios-ipa.yml`).
 
 Los builds se inician a mano en **Codemagic** («Start new build», rama `ios-native`, workflow «iOS (IPA sin firmar)»):
 
@@ -59,7 +59,13 @@ Los workflows del repositorio original de SillyTavern (publicación de Docker y 
 
 ## Instalar
 
-Descarga la IPA de Codemagic e instálala con Sideloadly usando tu Apple ID. Con un Apple ID gratuito la app caduca a los 7 días; reinstalar encima con el mismo Apple ID y el mismo identificador de paquete conserva los datos.
+En SideStore, añade esta lista en «Sources» e instala SillyTavern desde ahí. Las versiones nuevas aparecen en «My Apps»:
+
+```
+https://github.com/guapo3266/SillyTavern-iOS/releases/latest/download/apps.json
+```
+
+Sin SideStore, descarga la IPA de la última versión publicada e instálala con Sideloadly usando tu Apple ID. Con un Apple ID gratuito la app caduca a los 7 días; reinstalar encima con el mismo Apple ID y el mismo identificador de paquete conserva los datos.
 
 ## Datos de referencia (goldens)
 
