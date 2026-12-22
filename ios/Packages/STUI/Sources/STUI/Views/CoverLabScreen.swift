@@ -40,21 +40,7 @@ struct CoverLabScreen: View {
 
     var body: some View {
         ScrollView {
-            if let current {
-                VStack(spacing: 16) {
-                    hero(current)
-                    verdict(current)
-                    TextField("Nombre", text: $name)
-                        .textInputAutocapitalization(.words)
-                        .autocorrectionDisabled()
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 12)
-                        .background(ObsidianTheme.surface, in: Capsule())
-                    sizes(current)
-                    if samples.count > 1 { strip }
-                }
-                .padding(16)
-            }
+            if let current { content(current) }
         }
         .scrollDismissesKeyboard(.interactively)
         .obsidianCanvas()
@@ -66,11 +52,11 @@ struct CoverLabScreen: View {
         }
         .photosPicker(isPresented: $showsPhotos, selection: $photos, maxSelectionCount: 20, matching: .images)
         .onChange(of: photos) { _, picked in
-            if !picked.isEmpty { add(picked) }
+            if !picked.isEmpty { importPhotos(picked) }
         }
         .fileImporter(isPresented: $showsFiles, allowedContentTypes: [.image], allowsMultipleSelection: true) { result in
             switch result {
-            case .success(let urls): add(urls)
+            case .success(let urls): importFiles(urls)
             case .failure(let error): errorMessage = error.localizedDescription
             }
         }
@@ -79,7 +65,12 @@ struct CoverLabScreen: View {
             for sample in samples where results[sample.id] == nil {
                 let art = await CoverCache.shared.load(sample.request)
                 guard !Task.isCancelled else { return }
-                results[sample.id] = art
+                if let art {
+                    results[sample.id] = art
+                } else {
+                    samples.removeAll { $0.id == sample.id }
+                    errorMessage = "No se pudo abrir la imagen."
+                }
             }
         }
         .onChange(of: selected) { _, _ in showsOriginal = false }
@@ -95,6 +86,22 @@ struct CoverLabScreen: View {
     }
 
     // MARK: Pieces
+
+    private func content(_ sample: Sample) -> some View {
+        VStack(spacing: 16) {
+            hero(sample)
+            verdict(sample)
+            TextField("Nombre", text: $name)
+                .textInputAutocapitalization(.words)
+                .autocorrectionDisabled()
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .background(ObsidianTheme.surface, in: Capsule())
+            sizes(sample)
+            if samples.count > 1 { strip }
+        }
+        .padding(16)
+    }
 
     private var chooser: some View {
         VStack(spacing: 22) {
@@ -234,7 +241,7 @@ struct CoverLabScreen: View {
 
     // MARK: Pictures
 
-    private func add(_ picked: [PhotosPickerItem]) {
+    private func importPhotos(_ picked: [PhotosPickerItem]) {
         photos = []
         isImporting = true
         Task {
@@ -250,11 +257,16 @@ struct CoverLabScreen: View {
         }
     }
 
-    private func add(_ urls: [URL]) {
+    private func importFiles(_ urls: [URL]) {
         for url in urls {
             let isScoped = url.startAccessingSecurityScopedResource()
             defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
-            do { try add(Data(contentsOf: url)) } catch { errorMessage = error.localizedDescription }
+            do {
+                let data = try Data(contentsOf: url)
+                try add(data)
+            } catch {
+                errorMessage = error.localizedDescription
+            }
         }
     }
 
