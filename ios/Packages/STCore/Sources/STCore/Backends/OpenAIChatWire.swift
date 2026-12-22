@@ -59,12 +59,31 @@ public struct OpenAIChatWire: Equatable, Sendable {
             headers["Accept"] = "text/event-stream"
         }
 
+        var data = try encoder.encode(body)
+        var fallback: Data?
+        // These two think unless told not to, and the tokens are spent either
+        // way: a summary with a short limit came back empty.
+        if !request.includeReasoning, let off = thinkingOff(model: request.model),
+           case .object(var object) = try JSON.parse(data) {
+            // NanoGPT's always-thinking models reject the field.
+            if NanoGPT.serves(baseURL) { fallback = data }
+            for (key, value) in off.entries { object[key] = value }
+            data = JSON.stringifyData(.object(object))
+        }
+
         return HTTPRequestSpec(
             url: baseURL.appendingPathComponent("chat").appendingPathComponent("completions"),
             method: "POST",
             headers: headers,
-            body: try encoder.encode(body)
+            body: data,
+            fallbackBody: fallback
         )
+    }
+
+    private func thinkingOff(model: String) -> JSONObject? {
+        if NanoGPT.serves(baseURL) { return NanoGPT.thinkingOff }
+        if OpenCodeGo.serves(baseURL) { return OpenCodeGo.thinkingOff(model: model) }
+        return nil
     }
 
     /// A request built by `ChatCompletionRequestBuilder`. The body is serialized

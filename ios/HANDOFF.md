@@ -527,12 +527,18 @@ Rediseño 100 % nativo definido punto por punto con el usuario:
   - Un número enorme en una tarjeta, script o ajuste importado (`1e30`) cerraba la app en siete lugares que usaban `Int(_:)`. Ahora usan `boundedInt`.
   - El chat exportado como texto termina con una línea en blanco, como en ST.
 
+## Portadas (2026-12-21, en curso)
+
+Rediseño aprobado por el usuario: cada personaje es una portada con el nombre en letra condensada, un color liso sacado del dibujo y la figura recortada delante. Las portadas salen solas para cualquier personaje.
+
+- **Modelo de recorte:** `skytnt/anime-seg` (ISNet, Apache-2.0) convertido a Core ML con pesos de 8 bits (unos 44 MB) por `.github/workflows/cover-model.yml` (`ios/Tools/cover-model/`). En la PC recortó bien 10 de 12 personajes; Tirpitz y Albedo quedan para el camuflaje.
+- **Núcleo (`STCore`):** `Covers/` decide cuánto fiarse del recorte (`CoverTrust`), el color de fondo, el de la letra y el aire sobre la cabeza. `ChatLook` guarda el aspecto del chat por chat, personaje o para todos: el fondo va en las claves de ST (`custom_background` y `background`) y el resto en `power_user.ios_chat_look*`. `CoverEdit` va en `power_user.ios_covers`.
+- **Camuflaje:** menos de 25 % de píxeles dudosos, color vivo; de 25 a 60 %, el fondo del propio dibujo; más, la imagen entera con el nombre en una banda.
+- **Fallos corregidos de paso:** los resúmenes ya apagan el razonamiento en NanoGPT y OpenCode Go y avisan si llegan vacíos; `injection_depth` e `injection_order` enormes ya no cierran la app.
+
 ## Siguiente paso
 
-**Para la próxima IPA** (el usuario pidió dejarlos para entonces, 2026-12-21):
-
-1. El resumen no apaga el razonamiento en NanoGPT ni en OpenCode Go. `SummarizeSheet.summarizeNow` y el resumen de `ChatModel+Memory.swift` usan `OpenAIChatWire.makeRequest(ChatGenerationRequest)`, que no pasa por `ChatCompletionRequestBuilder`. Tampoco avisan si el resumen llega vacío (`guard !cleaned.isEmpty`).
-2. `PresetsScreen.swift:625` y `:627` usan `Int(_:)` con `injection_depth` e `injection_order`: un preset importado con `1e30` cierra la app al abrir ese prompt. Usar `boundedInt`.
+**En curso: rediseño «Portadas»** (aprobado el 2026-12-21). Ver la sección «Portadas» justo encima.
 
 Instalar `C:\Users\guapo\Downloads\SillyTavern-unsigned-grupos.ipa` (commit `703981137`, run `50948912620`). Incluye todo lo anterior. Probar en iPhone un grupo con MeroMero (dos personajes seguidos), el aviso «Cortada» con Respuesta en 16 y los controles Top K, Min P, Top A y Repetición, que solo salen con NanoGPT. Para el rol con MeroMero, importar `C:\Users\guapo\Downloads\SillyTavern-personajes-v10-meromero.zip` y elegir «Rol Rápido MeroMero» con NanoGPT (`Gemma-4-31B-MeroMero-v2`). Después, en la tarjeta de conexión de la pestaña Perfil, encender «Ejemplos como turnos». Ver las secciones del 2026-12-21. Hay que probar en iPhone el selector «Post-procesado», el interruptor y el JSON del inspector.
 

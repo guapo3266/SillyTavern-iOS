@@ -61,6 +61,34 @@ struct NanoGPTAndGroupRequestTests {
         #expect(try JSON.parse(sent)["reasoning"] == nil)
     }
 
+    /// Summaries go out through this simpler request.
+    @Test func simpleRequestsTurnThinkingOffToo() throws {
+        func sent(_ base: URL, model: String = "m", reasoning: Bool = false) throws -> HTTPRequestSpec {
+            try OpenAIChatWire(baseURL: base).makeRequest(
+                ChatGenerationRequest(messages: [ChatTurn(role: .user, content: "Hola")], model: model, maxTokens: 200, stream: false, includeReasoning: reasoning),
+                apiKey: "fixture"
+            )
+        }
+        let nano = try sent(NanoGPT.chatBaseURL)
+        let body = try JSON.parse(try #require(nano.body))
+        #expect(body["reasoning"] == ["effort": "none"])
+        #expect(body["max_tokens"] == 200)
+        #expect(body["messages"]?.arrayValue?.count == 1)
+        #expect(try JSON.parse(try #require(nano.fallbackBody))["reasoning"] == nil)
+
+        let go = try sent(OpenCodeGo.chatBaseURL, model: "hy4-flash-free")
+        let goBody = try JSON.parse(try #require(go.body))
+        #expect(goBody["thinking"] == ["type": "disabled"])
+        #expect(goBody["reasoning_effort"] == "none")
+        #expect(go.fallbackBody == nil)
+
+        let on = try sent(NanoGPT.chatBaseURL, reasoning: true)
+        #expect(try JSON.parse(try #require(on.body))["reasoning"] == nil)
+        #expect(on.fallbackBody == nil)
+        let other = try sent(URL(string: "https://example.test/v1")!)
+        #expect(try JSON.parse(try #require(other.body))["reasoning"] == nil)
+    }
+
     @Test func reasoningOnOrWrittenByTheUserIsLeftAlone() {
         let on = plan(["show_thoughts": true])
         #expect(on.body["reasoning"] == nil)
