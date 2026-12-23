@@ -7,13 +7,13 @@ Estado del port para quien siga. Describe el presente: corrige lo que cambie en 
 **Actualizado: 2026-12-22.**
 
 - Todas las fases del port están escritas y en uso en el iPhone. Lo que queda es probar y corregir.
-- **Versión instalada: 0.2.19**, desde SideStore. Conservó los chats al reemplazar la copia de Sideloadly.
+- **Versión publicada: 0.2.22. Versión instalada: 0.2.19**, desde SideStore. La 0.2.19 conservó los chats al reemplazar la copia de Sideloadly.
 - La suite de `STCore` corre en cada push en GitHub Actions. La interfaz no tiene tests en CI: hay 6 en `App/UITests`, que necesitan un Mac y no corren desde noviembre.
-- **Después de la 0.2.19** se quitó el código sin uso y se unieron las hojas que repetían su botón de cerrar (`ClosableSheet`). No cambia nada a la vista. Falta publicarlo y abrir en el iPhone las siete hojas del menú del chat.
+- **La 0.2.22** quita el código sin uso y une las hojas que repetían su botón de cerrar (`ClosableSheet`). No debería cambiar nada a la vista.
 
 ## Siguiente paso
 
-Publicar la próxima versión cuando haya un cambio en la app y comprobar que SideStore la ofrece en «My Apps» y la instala sin perder los chats. Falta ver también si renueva la firma sola.
+Actualizar a la 0.2.22 desde SideStore. Es la primera actualización por esa vía: comprobar que la ofrece en «My Apps» y que conserva los chats. Después, abrir y cerrar las siete hojas del menú del chat que usan `ClosableSheet`. Falta ver también si SideStore renueva la firma sola.
 
 ## Pendiente de probar en iPhone
 
