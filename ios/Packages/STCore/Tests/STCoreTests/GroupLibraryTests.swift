@@ -310,10 +310,7 @@ struct GroupLibraryTests {
         let joinedAll = GroupLibrary.makeGenerationCharacter(for: alice, group: group, members: members)
         #expect(joinedAll.description.contains("[Description - Carol]: Carol hides in shadows. [end]"))
 
-        // Group nudge formatting and member reordering helpers.
-        let nudge = GroupLibrary.formatGroupNudge(speaker: bob, userName: "Hero")
-        #expect(nudge == "[Write the next reply only as Bob.]")
-
+        // Member reordering.
         var reordered = group
         reordered.moveMembers(fromOffsets: IndexSet(integer: 2), toOffset: 0)
         #expect(reordered.members == ["Carol.png", "Alice.png", "Bob.png"])

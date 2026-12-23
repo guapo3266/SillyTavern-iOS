@@ -157,10 +157,6 @@ public final class MacroRegistry {
         }
     }
 
-    public func unregister(_ name: String) {
-        macros[name.lowercased()] = nil
-    }
-
     public func macro(named name: String) -> MacroDefinition? {
         let trimmed = jsTrim(name)
         guard !trimmed.isEmpty else {
@@ -178,10 +174,6 @@ public final class MacroRegistry {
             return macro(named: primary)
         }
         return definition
-    }
-
-    public var allNames: [String] {
-        Array(macros.keys)
     }
 }
 

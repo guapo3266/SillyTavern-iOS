@@ -356,20 +356,6 @@ public struct STScriptContext: Sendable, Equatable {
             arguments: arguments
         )
     }
-
-    /// Writes `localVariables` back into `chat_metadata["variables"]` and returns updated metadata.
-    public func applyingLocalVariables(to metadata: JSONObject) -> JSONObject {
-        var copy = metadata
-        STScriptEngine.setLocalVariables(localVariables, in: &copy)
-        return copy
-    }
-
-    /// Writes `globalVariables` back into `settings["extension_settings"]["variables"]["global"]`.
-    public func applyingGlobalVariables(to settings: JSONObject) -> JSONObject {
-        var copy = settings
-        STScriptEngine.setGlobalVariables(globalVariables, in: &copy)
-        return copy
-    }
 }
 
 // MARK: - Engine Entry Point

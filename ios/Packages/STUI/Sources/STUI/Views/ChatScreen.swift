@@ -172,87 +172,31 @@ struct ChatScreen: View {
             AuthorsNoteSheet(model: model)
         }
         .sheet(isPresented: $showsWorldInfo) {
-            NavigationStack {
-                WorldInfoScreen(app: model.app, chat: model)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button { showsWorldInfo = false } label: { Image(systemName: "xmark") }
-                                .accessibilityLabel(Text("Cerrar"))
-                        }
-                    }
-            }
+            ClosableSheet { WorldInfoScreen(app: model.app, chat: model) }
         }
         .sheet(isPresented: $showsRegex) {
-            NavigationStack {
-                RegexScriptsScreen(app: model.app, chat: model)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button { showsRegex = false } label: { Image(systemName: "xmark") }
-                                .accessibilityLabel(Text("Cerrar"))
-                        }
-                    }
-            }
+            ClosableSheet { RegexScriptsScreen(app: model.app, chat: model) }
         }
         .sheet(isPresented: $showsQuickReplies) {
-            NavigationStack {
-                QuickRepliesScreen(app: model.app, chat: model)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button { showsQuickReplies = false } label: { Image(systemName: "xmark") }
-                                .accessibilityLabel(Text("Cerrar"))
-                        }
-                    }
-            }
+            ClosableSheet { QuickRepliesScreen(app: model.app, chat: model) }
         }
         .sheet(isPresented: $showsSummarize) {
-            NavigationStack {
-                SummarizeSheet(app: model.app, chat: model)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button { showsSummarize = false } label: { Image(systemName: "xmark") }
-                                .accessibilityLabel(Text("Cerrar"))
-                        }
-                    }
-            }
+            ClosableSheet { SummarizeSheet(app: model.app, chat: model) }
         }
         .sheet(isPresented: $showsDataBank) {
-            NavigationStack {
-                DataBankScreen(app: model.app, chat: model)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button { showsDataBank = false } label: { Image(systemName: "xmark") }
-                                .accessibilityLabel(Text("Cerrar"))
-                        }
-                    }
-            }
+            ClosableSheet { DataBankScreen(app: model.app, chat: model) }
         }
         .sheet(isPresented: $showsPromptInspector) {
             PromptInspectorSheet(model: model)
         }
         .sheet(isPresented: $showsAppearance) {
-            NavigationStack {
-                ThemesAndBackgroundsSheet(app: model.app, chat: model)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button { showsAppearance = false } label: { Image(systemName: "xmark") }
-                                .accessibilityLabel(Text("Cerrar"))
-                        }
-                    }
-            }
+            ClosableSheet { ThemesAndBackgroundsSheet(app: model.app, chat: model) }
         }
         .sheet(isPresented: $showsBackground) {
             ChatLookPanel(model: model)
         }
         .sheet(isPresented: $showsProfiles) {
-            NavigationStack {
-                ConnectionProfilesScreen(app: model.app, chat: model)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button { showsProfiles = false } label: { Image(systemName: "xmark") }
-                                .accessibilityLabel(Text("Cerrar"))
-                        }
-                    }
-            }
+            ClosableSheet { ConnectionProfilesScreen(app: model.app, chat: model) }
         }
         .sheet(isPresented: $showsCharacter) {
             CharacterEditorSheet(app: model.app, character: model.character) { model.updateCharacter($0) }
@@ -1173,10 +1117,7 @@ struct GroupChatListSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .task { await reload() }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: { Image(systemName: "xmark") }
-                        .accessibilityLabel(Text("Cerrar"))
-                }
+                CloseToolbarItem { dismiss() }
                 ToolbarItem(placement: .confirmationAction) {
                     Button {
                         model.startNewChat()

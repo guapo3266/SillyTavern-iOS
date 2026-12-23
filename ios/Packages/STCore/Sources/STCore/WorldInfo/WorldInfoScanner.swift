@@ -98,10 +98,7 @@ public enum WorldInfoScanner {
         init(messages: [String], settings: WorldInfoSettings, global: WorldInfoGlobalScanData) {
             self.settings = settings
             self.global = global
-            for (index, message) in messages.prefix(WorldInfoScanner.maxScanDepth).enumerated() {
-                depthBuffer.append(message.isEmpty ? "" : jsTrim(message))
-                _ = index
-            }
+            depthBuffer = messages.prefix(WorldInfoScanner.maxScanDepth).map(jsTrim)
         }
 
         var depth: Int { settings.depth + skew }

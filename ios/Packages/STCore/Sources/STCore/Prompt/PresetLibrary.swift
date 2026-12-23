@@ -13,15 +13,6 @@ public struct PresetLibrary: Sendable {
         set { settings["oai_settings"] = .object(newValue) }
     }
 
-    public var selectedPresetName: String {
-        get { Self.activePresetName(in: oaiSettings) }
-        set {
-            var oai = oaiSettings
-            oai["preset_settings_openai"] = .string(newValue)
-            oaiSettings = oai
-        }
-    }
-
     public mutating func apply(preset: JSONObject, named name: String) {
         var oai = oaiSettings
         Self.apply(preset: preset, name: name, to: &oai)
@@ -375,14 +366,6 @@ extension PromptManagerState {
         }
     }
 
-    public mutating func toggleEnabled(for identifier: String) {
-        if let index = order.firstIndex(where: { $0.identifier == identifier }) {
-            order[index].enabled.toggle()
-        } else if prompt(withIdentifier: identifier) != nil {
-            order.append(PromptOrderEntry(identifier: identifier, enabled: true))
-        }
-    }
-
     /// Moves entries in `order`, matching SwiftUI `Array.move(fromOffsets:toOffset:)` without importing SwiftUI.
     public mutating func move(fromOffsets source: IndexSet, toOffset destination: Int) {
         let valid = source.filter { order.indices.contains($0) }
@@ -399,31 +382,6 @@ extension PromptManagerState {
         let insertAt = min(max(clampedDestination - removedBeforeDestination, 0), remaining.count)
         remaining.insert(contentsOf: moving, at: insertAt)
         order = remaining
-    }
-
-    /// Reorders `order` to match the given identifier sequence, keeping existing `enabled` flags and trailing unmentioned entries.
-    public mutating func reorder(_ identifiers: [String]) {
-        var existingByID: [String: PromptOrderEntry] = [:]
-        for entry in order where existingByID[entry.identifier] == nil {
-            existingByID[entry.identifier] = entry
-        }
-        var seen = Set<String>()
-        var reordered: [PromptOrderEntry] = []
-        reordered.reserveCapacity(max(identifiers.count, order.count))
-        for identifier in identifiers where !seen.contains(identifier) {
-            if let existing = existingByID[identifier] {
-                reordered.append(existing)
-                seen.insert(identifier)
-            } else if prompt(withIdentifier: identifier) != nil {
-                reordered.append(PromptOrderEntry(identifier: identifier, enabled: true))
-                seen.insert(identifier)
-            }
-        }
-        for entry in order where !seen.contains(entry.identifier) {
-            reordered.append(entry)
-            seen.insert(entry.identifier)
-        }
-        order = reordered
     }
 
     /// Inserts or updates a prompt `JSONObject`. New prompts are appended to both `prompts` and `order`.
@@ -458,35 +416,6 @@ extension PromptManagerState {
         return updated
     }
 
-    /// Creates a custom prompt (`system_prompt: false`, `marker: false`, new UUID) and adds it to both `prompts` and `order`.
-    @discardableResult
-    public mutating func createCustomPrompt(
-        name: String,
-        role: String = "system",
-        content: String = "",
-        injectionPosition: PromptInjectionPosition = .relative,
-        injectionDepth: Double = 4,
-        injectionOrder: Double = 100,
-        forbidOverrides: Bool = false,
-        injectionTrigger: [String] = [],
-        enabled: Bool = true
-    ) -> JSONObject {
-        let prompt: JSONObject = [
-            "identifier": .string(UUID().uuidString.lowercased()),
-            "name": .string(name),
-            "role": .string(role.isEmpty ? "system" : role),
-            "content": .string(content),
-            "system_prompt": .bool(false),
-            "marker": .bool(false),
-            "injection_position": .number(Double(injectionPosition.rawValue)),
-            "injection_depth": .number(injectionDepth),
-            "injection_order": .number(injectionOrder),
-            "forbid_overrides": .bool(forbidOverrides),
-            "injection_trigger": .array(injectionTrigger.map(JSONValue.string)),
-        ]
-        return upsertPrompt(prompt, enabled: enabled)
-    }
-
     /// Deletes a custom prompt from `prompts` and `order`. Refuses deletion of system or marker prompts.
     @discardableResult
     public mutating func deletePrompt(withIdentifier identifier: String) -> Bool {
@@ -495,17 +424,6 @@ extension PromptManagerState {
         }
         prompts.removeAll { $0["identifier"].jsString == identifier }
         order.removeAll { $0.identifier == identifier }
-        return true
-    }
-
-    /// Restores a built-in system prompt to its default definition.
-    @discardableResult
-    public mutating func resetSystemPrompt(withIdentifier identifier: String) -> Bool {
-        guard let defaults = Self.defaultPrompts.first(where: { $0["identifier"].jsString == identifier }),
-              let index = prompts.firstIndex(where: { $0["identifier"].jsString == identifier }) else {
-            return false
-        }
-        prompts[index] = defaults
         return true
     }
 

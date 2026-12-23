@@ -411,10 +411,7 @@ struct ModelPickerSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Buscar modelo")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: { Image(systemName: "xmark") }
-                        .accessibilityLabel(Text("Cerrar"))
-                }
+                CloseToolbarItem { dismiss() }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         Task { await app.loadModels() }
@@ -509,10 +506,7 @@ struct ModelProviderSheet: View {
             .navigationTitle("Proveedor")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: { Image(systemName: "xmark") }
-                        .accessibilityLabel(Text("Cerrar"))
-                }
+                CloseToolbarItem { dismiss() }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { Task { await load(force: true) } } label: {
                         if isLoading { ProgressView() } else { Image(systemName: "arrow.clockwise") }
@@ -689,30 +683,6 @@ private struct RowTitle: View {
             Label { Text(title) } icon: { RowIcon(symbol) }
         } else {
             Image(systemName: symbol)
-        }
-    }
-}
-
-/// A continuous setting: label, slider, value.
-struct SliderRow: View {
-    var title: String? = nil
-    let symbol: String
-    @Binding var value: Double
-    let range: ClosedRange<Double>
-    let step: Double
-    var help: GlossaryKey? = nil
-    @State private var live: Double?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                RowTitle(title: title, symbol: symbol, help: help)
-                Spacer()
-                Text(verbatim: String(format: "%.2f", live ?? value))
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-            }
-            DeferredSlider(value: $value, range: range, step: step) { live = $0 }
         }
     }
 }

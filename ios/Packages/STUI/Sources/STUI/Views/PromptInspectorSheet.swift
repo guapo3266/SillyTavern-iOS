@@ -272,8 +272,7 @@ public struct PromptInspectorSheet: View {
                 for: speaker,
                 group: group,
                 members: members,
-                userName: app.userName,
-                groupNudgePrompt: nil
+                userName: app.userName
             )
             isGroupGeneration = true
             groupMembersList = members.map { ($0.name, group.isMemberDisabled($0.avatar)) }

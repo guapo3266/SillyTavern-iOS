@@ -163,35 +163,6 @@ extension DataStore {
         return base
     }
 
-    /// Renames a character and its chat folder, like `/api/characters/rename`.
-    public func renameCharacter(_ character: TavernCharacter, to newName: String) throws -> TavernCharacter {
-        let name = STFormat.sanitizeFileName(newName)
-        guard !name.isEmpty else {
-            throw DataStoreError.invalidName(newName)
-        }
-        let newInternalName = uniqueCharacterFileName(for: name)
-        let newAvatar = newInternalName + ".png"
-        let oldURL = directories.characters.appendingPathComponent(character.avatar)
-
-        guard case .object(let parsed) = try JSON.parse(character.rawJSON) else {
-            throw DataStoreError.invalidFile(character.avatar)
-        }
-        var card = CharacterCardFormat.normalize(parsed, humanizedNow: humanizedNow, hoistDateISO: STFormat.isoString(now()))
-        card.setValue(.string(name), atPath: "data.name")
-        card.setValue(.string(name), atPath: "name")
-
-        let image = try Data(contentsOf: oldURL)
-        try writeCard(JSON.stringify(.object(card)), avatar: newAvatar, image: image)
-
-        let oldChats = directories.chats.appendingPathComponent(character.chatFolderName, isDirectory: true)
-        let newChats = directories.chats.appendingPathComponent(newInternalName, isDirectory: true)
-        if fileExists(oldChats), !fileExists(newChats) {
-            try FileManager.default.moveItem(at: oldChats, to: newChats)
-        }
-        try FileManager.default.removeItem(at: oldURL)
-        return try loadCharacter(avatar: newAvatar)
-    }
-
     /// Deletes a character, like `/api/characters/delete`.
     public func deleteCharacter(avatar: String, deleteChats: Bool) throws {
         guard avatar == STFormat.sanitizeFileName(avatar) else {

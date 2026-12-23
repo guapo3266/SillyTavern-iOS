@@ -41,4 +41,17 @@ struct ImportedNumberTests {
         message.raw["swipes"] = nil
         #expect(message.swipeID == 0)
     }
+
+    /// `Int(_:)` traps on `1e30`, which an imported card, script or preset can hold.
+    @Test func hugeNumbersAreBoundedInsteadOfTrapping() {
+        let card: JSONObject = ["data": ["extensions": ["depth_prompt": ["prompt": "x", "depth": 1e30]]]]
+        #expect(TavernCharacter(avatar: "a.png", card: card, rawJSON: "").depthPrompt.depth == 1_000_000_000)
+
+        var script = RegexScript(name: "s", findRegex: "a")
+        script.raw["substituteRegex"] = 1e30
+        #expect(script.substituteRegex == 1_000_000_000)
+
+        let reasoning = ReasoningSettings(settings: ["power_user": ["reasoning": ["max_additions": 1e30]]])
+        #expect(reasoning.maxAdditions == 1_000_000_000)
+    }
 }

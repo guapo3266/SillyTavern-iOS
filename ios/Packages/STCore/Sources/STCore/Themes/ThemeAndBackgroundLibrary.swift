@@ -131,18 +131,6 @@ public struct ThemeSettings: Sendable, Equatable {
     public static let defaultChatDisplay: Int = 0
     public static let defaultWaifuMode: Bool = false
 
-    /// Core visual keys requested and edited natively.
-    public static let visualKeys: [String] = [
-        "main_text_color",
-        "italics_text_color",
-        "quote_text_color",
-        "blur_strength",
-        "shadow_width",
-        "font_scale",
-        "chat_display",
-        "waifuMode",
-    ]
-
     /// All keys exported and applied by SillyTavern's `Themes/*.json` (`getThemeObject`).
     public static let themeKeys: [String] = [
         "blur_strength",
@@ -227,11 +215,6 @@ public struct ThemeSettings: Sendable, Equatable {
     public var quoteTextColor: ThemeColor {
         get { colorValue(for: "quote_text_color") ?? Self.defaultQuoteTextColor }
         set { setPowerValue(.string(newValue.cssRGBA), for: "quote_text_color") }
-    }
-
-    public var underlineTextColor: ThemeColor? {
-        get { colorValue(for: "underline_text_color") }
-        set { setPowerValue(newValue.map { .string($0.cssRGBA) }, for: "underline_text_color") }
     }
 
     public var blurTintColor: ThemeColor? {

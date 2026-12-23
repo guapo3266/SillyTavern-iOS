@@ -111,11 +111,6 @@ public struct TavernCharacter: Sendable, Equatable, Identifiable {
         set { card["chat"] = newValue.map(JSONValue.string) }
     }
 
-    /// `create_date`, as stored (ISO string, or SillyTavern's older formats).
-    public var createDate: String? {
-        card["create_date"]?.stringValue
-    }
-
     private func text(_ key: String) -> String {
         guard let value = card[key], !value.isNull else {
             return ""

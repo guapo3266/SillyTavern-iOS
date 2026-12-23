@@ -204,15 +204,15 @@ struct ConnectionProfileTests {
         var metadata = JSONObject()
         #expect(lib.boundProfile(forCharacter: "Seraphina.png", chatMetadata: metadata)?.id == p2.id)
         #expect(lib.boundProfile(forCharacter: "Other.png", chatMetadata: metadata) == nil)
-        #expect(lib.resolvedProfile(forCharacter: "Other.png", chatMetadata: metadata)?.id == p1.id)
 
-        ConnectionProfileLibrary.setChatProfileID(p3.id, in: &metadata)
+        metadata[ConnectionProfileLibrary.chatMetadataKey] = .string(p3.id)
         #expect(ConnectionProfileLibrary.chatProfileID(in: metadata) == p3.id)
-        #expect(lib.resolvedProfile(forCharacter: "Seraphina.png", chatMetadata: metadata)?.id == p3.id)
+        #expect(lib.boundProfile(forCharacter: "Seraphina.png", chatMetadata: metadata)?.id == p3.id)
 
-        ConnectionProfileLibrary.setChatProfileID(nil, in: &metadata)
+        // Unlinking leaves a null behind.
+        metadata[ConnectionProfileLibrary.chatMetadataKey] = .null
         #expect(ConnectionProfileLibrary.chatProfileID(in: metadata) == nil)
-        #expect(lib.resolvedProfile(forCharacter: "Seraphina.png", chatMetadata: metadata)?.id == p2.id)
+        #expect(lib.boundProfile(forCharacter: "Seraphina.png", chatMetadata: metadata)?.id == p2.id)
 
         // Duplication generates unique name and fresh ID.
         let dup = lib.duplicateProfile(withID: p2.id)

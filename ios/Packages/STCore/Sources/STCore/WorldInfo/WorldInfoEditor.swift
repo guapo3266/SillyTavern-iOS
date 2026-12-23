@@ -464,14 +464,6 @@ public struct WorldInfoBook: Sendable, Equatable {
         return true
     }
 
-    public mutating func upsertEntry(_ entry: WorldInfoEditableEntry) {
-        var entriesObject = raw["entries"]?.objectValue ?? JSONObject()
-        var updated = entry
-        updated.uid = entry.uid
-        entriesObject[String(updated.uid)] = .object(updated.raw)
-        raw["entries"] = .object(entriesObject)
-    }
-
     @discardableResult
     public mutating func duplicateEntry(uid: Int) -> WorldInfoEditableEntry? {
         var entriesObject = raw["entries"]?.objectValue ?? JSONObject()
@@ -515,23 +507,6 @@ public struct WorldInfoBook: Sendable, Equatable {
         let target = min(max(0, destination - adjustment), list.count)
         list.insert(contentsOf: moving, at: target)
         applyDisplayOrder(list)
-    }
-
-    public mutating func reorderEntries(uids: [Int]) {
-        let current = entries
-        // Hand-edited or imported books can repeat a uid; keep the first instead of trapping.
-        let byUID = Dictionary(current.map { ($0.uid, $0) }, uniquingKeysWith: { first, _ in first })
-        var ordered: [WorldInfoEditableEntry] = []
-        var seen = Set<Int>()
-        for uid in uids where seen.insert(uid).inserted {
-            if let item = byUID[uid] {
-                ordered.append(item)
-            }
-        }
-        for item in current where seen.insert(item.uid).inserted {
-            ordered.append(item)
-        }
-        applyDisplayOrder(ordered)
     }
 
     @discardableResult

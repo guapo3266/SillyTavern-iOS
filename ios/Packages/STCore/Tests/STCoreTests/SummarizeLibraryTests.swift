@@ -66,7 +66,7 @@ struct SummarizeLibraryTests {
         #expect(reparsed.autoInterval == 8)
     }
 
-    @Test func chatMetadataAndPerMessageHistorySyncAndRestore() {
+    @Test func chatMetadataAndPerMessageHistorySync() {
         var metadata = JSONObject()
         let msg0 = ChatMessage(name: "User", isUser: true, text: "We arrive at the tavern.")
         var msg1 = ChatMessage(name: "Innkeeper", isUser: false, text: "Welcome travelers.")
@@ -87,18 +87,9 @@ struct SummarizeLibraryTests {
         #expect(chat[2].extra["memory"]?.stringValue == "The tavern is attacked by a dragon.")
         #expect(SummarizeLibrary.lastSummarizedCount(in: chat) == 3)
 
-        // Manual override in metadata takes precedence; restoring pops latest checkpoint back to earlier one.
+        // Manual override in metadata takes precedence.
         SummarizeLibrary.setSummary("Edited summary", in: &metadata)
         #expect(SummarizeLibrary.currentSummary(in: metadata, chat: chat) == "Edited summary")
-
-        let restored = SummarizeLibrary.restorePreviousSummary(in: &metadata, chat: &chat)
-        #expect(restored == "They reached the tavern.")
-        #expect(metadata["memory"]?.stringValue == "They reached the tavern.")
-        #expect(chat[2].extra["memory"] == nil)
-
-        let cleared = SummarizeLibrary.restorePreviousSummary(in: &metadata, chat: &chat)
-        #expect(cleared == "")
-        #expect(metadata["memory"]?.stringValue == "")
     }
 
     @Test func extensionPromptFormattingAndAutoSummarizeThresholds() {
@@ -123,7 +114,7 @@ struct SummarizeLibraryTests {
             settings: settings,
             substitute: { $0.replacingOccurrences(of: "{{char}}", with: "Alice") }
         )
-        #expect(SummarizeLibrary.promptKey == "1_memory")
+        #expect(ExtensionPrompts.Key.summary == "1_memory")
         #expect(activePrompt.value == "Context for Alice (150 words): Alice found the {{unknown_macro_literal}} key.")
         #expect(activePrompt.position == ExtensionPromptPosition.inChat.rawValue)
         #expect(activePrompt.depth == 3)

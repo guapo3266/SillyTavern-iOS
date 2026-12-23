@@ -24,10 +24,6 @@ public struct DataBankAttachment: Identifiable, Hashable, Sendable {
     public var isDisabled: Bool
     public var raw: JSONObject
 
-    public var createdDate: Date {
-        Date(timeIntervalSince1970: created / 1000.0)
-    }
-
     public init(
         url: String,
         name: String,
@@ -204,20 +200,6 @@ public enum DataBankLibrary {
         let encoded = JSONValue.array(attachments.map { .object($0.toJSON()) })
         draft.form["extensions"] = .string(JSON.stringify(.object(["files": encoded])))
         return draft.form
-    }
-
-    /// Pure in-memory card update helper (used in tests and optimistic UI updates).
-    public static func updatingCharacterCard(
-        _ character: TavernCharacter,
-        attachments: [DataBankAttachment]
-    ) -> TavernCharacter {
-        var card = character.card
-        let encoded = JSONValue.array(attachments.map { .object($0.toJSON()) })
-        card.setValue(encoded, atPath: "data.extensions.files")
-        if card["extensions"]?.objectValue?["files"] != nil {
-            card.setValue(encoded, atPath: "extensions.files")
-        }
-        return TavernCharacter(avatar: character.avatar, card: card, rawJSON: JSON.stringify(.object(card)))
     }
 
     public static func syncCharacterAttachmentsSetting(
@@ -1139,19 +1121,6 @@ extension DataStore {
         encoder.outputFormatting = [.sortedKeys]
         let data = try encoder.encode(collection)
         try write(data, to: vectorCollectionURL(id: collection.id))
-    }
-
-    public func deleteVectorCollection(id: String) throws {
-        let url = vectorCollectionURL(id: id)
-        if fileExists(url) {
-            try FileManager.default.removeItem(at: url)
-        }
-    }
-
-    public func listVectorCollectionIDs() -> [String] {
-        contents(of: directories.vectors, withExtension: "json")
-            .map { $0.deletingPathExtension().lastPathComponent }
-            .sorted()
     }
 
     public func purgeAllVectorCollections() throws {

@@ -168,7 +168,6 @@ public struct SummarizeSettings: Sendable, Equatable {
 
 /// Chat Memory / Summarize helper matching SillyTavern's `memory` extension.
 public enum SummarizeLibrary: Sendable {
-    public static let promptKey = ExtensionPrompts.Key.summary
     public static let metadataKey = "memory"
 
     /// Reads the current chat summary from `chat_metadata["memory"]`, falling back to latest `extra["memory"]`.
@@ -213,25 +212,6 @@ public enum SummarizeLibrary: Sendable {
             extra[metadataKey] = .string(trimmed)
         }
         chat[targetIndex].extra = extra
-    }
-
-    /// Removes the latest message `extra["memory"]` snapshot and restores the previous summary (if any).
-    @discardableResult
-    public static func restorePreviousSummary(
-        in metadata: inout JSONObject,
-        chat: inout [ChatMessage]
-    ) -> String {
-        for index in stride(from: chat.count - 1, through: 0, by: -1) {
-            if let existing = chat[index].extra[metadataKey]?.stringValue, !jsTrim(existing).isEmpty {
-                var extra = chat[index].extra
-                extra.removeValue(forKey: metadataKey)
-                chat[index].extra = extra
-                break
-            }
-        }
-        let previous = latestMessageSummary(in: chat) ?? ""
-        metadata[metadataKey] = .string(previous)
-        return previous
     }
 
     /// Number of chat messages covered by the most recent `extra["memory"]` checkpoint (0 if none).

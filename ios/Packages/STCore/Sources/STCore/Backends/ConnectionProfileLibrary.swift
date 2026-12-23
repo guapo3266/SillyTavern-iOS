@@ -392,16 +392,6 @@ public struct ConnectionProfileLibrary: Sendable, Equatable {
     }
 
     @discardableResult
-    public mutating func captureCurrent(name: String, select: Bool = true) -> ConnectionProfile {
-        let profile = Self.capture(from: settings, name: name)
-        upsert(profile)
-        if select {
-            selectedProfileID = profile.id
-        }
-        return profile
-    }
-
-    @discardableResult
     public mutating func updateProfile(withID id: String, from sourceSettings: JSONObject? = nil) -> ConnectionProfile? {
         guard let existing = profile(withID: id) else { return nil }
         let updated = Self.capture(from: sourceSettings ?? settings, name: existing.name, id: existing.id, existing: existing)
@@ -544,14 +534,6 @@ public struct ConnectionProfileLibrary: Sendable, Equatable {
         return value
     }
 
-    public static func setChatProfileID(_ id: String?, in metadata: inout JSONObject) {
-        if let id, !id.isEmpty {
-            metadata[chatMetadataKey] = .string(id)
-        } else {
-            metadata.removeValue(forKey: chatMetadataKey)
-        }
-    }
-
     /// Returns the profile bound to the chat (`chat_metadata`) or, falling back, to the character.
     public func boundProfile(forCharacter avatar: String?, chatMetadata: JSONObject?) -> ConnectionProfile? {
         if let chatID = chatMetadata.flatMap(Self.chatProfileID(in:)),
@@ -563,11 +545,6 @@ public struct ConnectionProfileLibrary: Sendable, Equatable {
             return charBound
         }
         return nil
-    }
-
-    /// Returns the chat-bound profile, character-bound profile, or the currently selected profile.
-    public func resolvedProfile(forCharacter avatar: String?, chatMetadata: JSONObject?) -> ConnectionProfile? {
-        boundProfile(forCharacter: avatar, chatMetadata: chatMetadata) ?? selectedProfile
     }
 
     // MARK: - JSON import / export

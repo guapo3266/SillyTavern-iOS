@@ -246,8 +246,6 @@ public struct TavernGroup: Sendable, Equatable, Identifiable {
 
 /// Speaker selection, joined character card synthesis, and group chat utilities matching SillyTavern.
 public enum GroupLibrary: Sendable {
-    public static let defaultGroupNudgePrompt = "[Write the next reply only as {{char}}.]"
-
     /// Creates a new `TavernGroup` with unique ID and initial chat ID.
     public static func makeGroup(
         name: String,
@@ -464,11 +462,10 @@ public enum GroupLibrary: Sendable {
         for speaker: TavernCharacter,
         group: TavernGroup,
         members: [TavernCharacter],
-        userName: String? = nil,
-        groupNudgePrompt: String? = nil
+        userName: String? = nil
     ) -> TavernCharacter {
         if group.generationMode == .swap {
-            return applyOptionalGroupNudge(to: speaker, speaker: speaker, groupNudgePrompt: groupNudgePrompt, userName: userName)
+            return speaker
         }
 
         let includedMembers = resolveIncludedMembers(for: speaker, group: group, members: members)
@@ -515,12 +512,11 @@ public enum GroupLibrary: Sendable {
             card.setValue(.string(primary.prompt), atPath: "data.extensions.depth_prompt.prompt")
         }
 
-        let synthesized = TavernCharacter(
+        return TavernCharacter(
             avatar: speaker.avatar,
             card: card,
             rawJSON: JSON.stringify(.object(card))
         )
-        return applyOptionalGroupNudge(to: synthesized, speaker: speaker, groupNudgePrompt: groupNudgePrompt, userName: userName)
     }
 
     /// Builds `CharacterCardSource.groupOverrides` dictionary for `MacroContext`.
@@ -538,15 +534,6 @@ public enum GroupLibrary: Sendable {
             "scenario": card.scenario,
             "mesExamples": card.exampleMessages,
         ]
-    }
-
-    /// Formats a `group_nudge_prompt` template for `speaker`.
-    public static func formatGroupNudge(
-        _ template: String = defaultGroupNudgePrompt,
-        speaker: TavernCharacter,
-        userName: String = "You"
-    ) -> String {
-        replaceCharacterAndUserMacros(template, charName: speaker.name, userName: userName)
     }
 
     /// Groups matching depth prompts across active members for join generation modes (`getGroupDepthPrompts`).
@@ -638,23 +625,6 @@ public enum GroupLibrary: Sendable {
         if card["data"]?.objectValue != nil {
             card.setValue(.string(value), atPath: "data.\(key)")
         }
-    }
-
-    private static func applyOptionalGroupNudge(
-        to character: TavernCharacter,
-        speaker: TavernCharacter,
-        groupNudgePrompt: String?,
-        userName: String?
-    ) -> TavernCharacter {
-        guard let groupNudgePrompt, !groupNudgePrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            return character
-        }
-        let formatted = replaceCharacterAndUserMacros(groupNudgePrompt, charName: speaker.name, userName: userName)
-        let current = jsTrim(character.postHistoryInstructions)
-        let merged = current.isEmpty ? formatted : "\(current)\n\(formatted)"
-        var card = character.card
-        card.setValue(.string(merged), atPath: "data.post_history_instructions")
-        return TavernCharacter(avatar: character.avatar, card: card, rawJSON: JSON.stringify(.object(card)))
     }
 
     private static func replaceFieldName(_ template: String, with fieldName: String) -> String {

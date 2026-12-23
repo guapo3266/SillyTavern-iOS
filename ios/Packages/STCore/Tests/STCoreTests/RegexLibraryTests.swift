@@ -77,7 +77,9 @@ struct RegexLibraryTests {
         #expect(settings["extension_settings"]?["disabledExtensions"] == ["tts"])
         #expect(settings["username"] == "Alex")
 
-        RegexLibrary.setDisabled(true, id: first.id, in: &scripts)
+        var disabled = first
+        disabled.raw["disabled"] = true
+        RegexLibrary.upsert(disabled, in: &scripts)
         RegexLibrary.setGlobalScripts(scripts, in: &settings)
         #expect(RegexLibrary.globalScripts(in: settings).first?.isDisabled == true)
 

@@ -202,8 +202,7 @@ extension ChatModel {
                 for: speaker,
                 group: group,
                 members: members,
-                userName: effectiveUser,
-                groupNudgePrompt: nil
+                userName: effectiveUser
             )
             isGroupGeneration = true
             groupMembersList = members.map { ($0.name, group.isMemberDisabled($0.avatar)) }

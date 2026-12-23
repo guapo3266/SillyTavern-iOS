@@ -80,10 +80,7 @@ public struct ChatSearchSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: { Image(systemName: "xmark") }
-                        .accessibilityLabel(Text("Cerrar"))
-                }
+                CloseToolbarItem { dismiss() }
             }
             .overlay {
                 let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -242,10 +239,7 @@ public struct ChatManageSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $search)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: { Image(systemName: "xmark") }
-                        .accessibilityLabel(Text("Cerrar"))
-                }
+                CloseToolbarItem { dismiss() }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showsImporter = true } label: { Image(systemName: "square.and.arrow.down") }
                         .accessibilityLabel(Text("Importar"))
@@ -704,10 +698,7 @@ private struct ImageViewerSheet: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: { Image(systemName: "xmark") }
-                        .accessibilityLabel(Text("Cerrar"))
-                }
+                CloseToolbarItem { dismiss() }
             }
             .task(id: url) {
                 let loaded = await MessageImageCache.shared.load(url, pixels: 2400)
@@ -737,10 +728,7 @@ private struct FileViewerSheet: View {
             .navigationTitle(file.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: { Image(systemName: "xmark") }
-                        .accessibilityLabel(Text("Cerrar"))
-                }
+                CloseToolbarItem { dismiss() }
             }
             .task(id: file.id) {
                 if let text = file.text, !text.isEmpty {

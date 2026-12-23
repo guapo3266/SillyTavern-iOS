@@ -412,7 +412,7 @@ struct GenerationTests {
             ],
         ]
         let character = TavernCharacter(avatar: "Shikimori.png", card: card, rawJSON: "")
-        let chat = [ChatMessage(name: "Jonathan", isUser: true, text: "Hi")]
+        let chat = [ChatMessage(name: "Alex", isUser: true, text: "Hi")]
 
         func run(jailbreakContent: String) -> [JSONObject] {
             let oai = ChatCompletionSettings([
@@ -439,7 +439,7 @@ struct GenerationTests {
             let macros = MacroContext(
                 engine: MacroEngine.standard(),
                 state: MacroState(),
-                userName: "Jonathan",
+                userName: "Alex",
                 characterName: character.name,
                 cardSource: CharacterCardSource(character: character)
             )
@@ -447,7 +447,7 @@ struct GenerationTests {
                 character: character,
                 chat: chat,
                 chatMetadata: JSONObject(),
-                userName: "Jonathan",
+                userName: "Alex",
                 settings: JSONObject(),
                 chatCompletion: oai,
                 promptManager: PromptManagerState(settings: oai.raw)
@@ -463,7 +463,7 @@ struct GenerationTests {
 
         let withBoth = run(jailbreakContent: "Preset PHI for {{char}}.")
         #expect(withBoth.map { $0["content"]?.stringValue ?? "" } == [
-            "Preset main for Shikimori and Jonathan.\n\nCard rules for Shikimori and Jonathan.",
+            "Preset main for Shikimori and Alex.\n\nCard rules for Shikimori and Alex.",
             "[Start a new Chat]",
             "Hi",
             "Preset PHI for Shikimori.\n[Card PHI for Shikimori.]",
@@ -471,7 +471,7 @@ struct GenerationTests {
 
         let withEmptyJailbreak = run(jailbreakContent: "")
         #expect(withEmptyJailbreak.map { $0["content"]?.stringValue ?? "" } == [
-            "Preset main for Shikimori and Jonathan.\n\nCard rules for Shikimori and Jonathan.",
+            "Preset main for Shikimori and Alex.\n\nCard rules for Shikimori and Alex.",
             "[Start a new Chat]",
             "Hi",
             "\n[Card PHI for Shikimori.]",

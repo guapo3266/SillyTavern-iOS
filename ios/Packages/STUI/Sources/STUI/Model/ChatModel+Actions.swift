@@ -59,10 +59,6 @@ extension ChatModel {
         save()
     }
 
-    public func messagePersonaAvatar(_ message: ChatMessage) -> String {
-        message.forceAvatar.flatMap(PersonaLibrary.avatarName(from:)) ?? personaAvatar
-    }
-
     public func messageCharacterAvatarURL(_ message: ChatMessage) -> URL? {
         if let avatar = resolvedCharacterAvatar(for: message) {
             return app.avatarURL(forAvatar: avatar)

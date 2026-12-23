@@ -244,24 +244,6 @@ public final class AppModel {
         return store?.backgroundURL(named: name)
     }
 
-    public func effectiveBackgroundURL(chatMetadata: JSONObject? = nil) -> URL? {
-        backgroundURL(named: backgroundSettings.effectiveBackground(chatMetadata: chatMetadata))
-    }
-
-    public func globalRegexScripts() -> [RegexScript] {
-        RegexLibrary.globalScripts(in: settings)
-    }
-
-    public func activeRegexScripts(character: TavernCharacter? = nil) -> [RegexScript] {
-        RegexScriptRunner.collectScripts(
-            extensionSettings: settings["extension_settings"]?.objectValue ?? JSONObject(),
-            presetAPI: RegexLibrary.defaultPresetAPI,
-            presetName: activePresetName,
-            preset: activePresetForRegex,
-            character: character
-        )
-    }
-
     public func setProvider(_ provider: Provider) {
         updateChatCompletion { provider.apply(to: &$0) }
         models = []
@@ -523,11 +505,6 @@ public final class AppModel {
         }
     }
 
-    public func applyBoundConnectionProfileIfNeeded(characterAvatar: String?, chatMetadata: JSONObject?) async {
-        let request = beginConnectionProfileRequest()
-        await beginBoundConnectionProfile(characterAvatar: characterAvatar, chatMetadata: chatMetadata, request: request)?.value
-    }
-
     /// Starts applying the profile bound to a chat that was just opened. It is
     /// decided now, so a send right after already goes to its server
     /// (`pendingConnectionProfileID`); the task ends once its preset is in.
@@ -585,7 +562,6 @@ public final class AppModel {
 
     public var summarizeSettings: SummarizeSettings { SummarizeSettings(settings: settings) }
     public var vectorSettings: VectorSettings { VectorSettings.load(from: settings) }
-    public var quickReplyLibrary: QuickReplyLibrary { QuickReplyLibrary(settings: settings) }
 
     public func updateQuickReplyLibrary(_ change: (inout QuickReplyLibrary) -> Void) {
         updateSettings { root in
@@ -684,24 +660,6 @@ public final class AppModel {
         scheduleSettingsSave()
     }
 
-    /// Edits `world_info_settings`.
-    public func updateWorldInfoSettings(_ change: (inout JSONObject) -> Void) {
-        updateSettings { root in
-            var raw = root["world_info_settings"]?.objectValue ?? JSONObject()
-            change(&raw)
-            root["world_info_settings"] = .object(raw)
-        }
-    }
-
-    /// Edits `extension_settings`.
-    public func updateExtensionSettings(_ change: (inout JSONObject) -> Void) {
-        updateSettings { root in
-            var raw = root["extension_settings"]?.objectValue ?? JSONObject()
-            change(&raw)
-            root["extension_settings"] = .object(raw)
-        }
-    }
-
     private func refreshActivePresetIfNeeded() {
         let target = activePresetName
         guard target != activePresetNameLoaded else { return }
@@ -720,11 +678,6 @@ public final class AppModel {
             self.activePresetObjectName = target
             self.activePreset = loaded
         }
-    }
-
-    public func setUserName(_ name: String) {
-        settings["username"] = .string(name)
-        scheduleSettingsSave()
     }
 
     private func scheduleSettingsSave() {
@@ -997,14 +950,6 @@ public final class AppModel {
     public func avatarURL(forAvatar avatar: String) -> URL? {
         guard !avatar.isEmpty, avatar == STFormat.sanitizeFileName(avatar) else { return nil }
         return store?.directories.characters.appendingPathComponent(avatar)
-    }
-
-    public func reloadGroups() async {
-        guard let store else { return }
-        let loaded = await Task.detached(priority: .utility) {
-            store.loadGroups()
-        }.value
-        groups = loaded
     }
 
     public func upsertGroupInMemory(_ group: TavernGroup) {

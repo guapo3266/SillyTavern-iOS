@@ -45,7 +45,9 @@ struct VectorAndDataBankTests {
         ]
         let character = TavernCharacter(avatar: "Seraphina.png", card: baseCard, rawJSON: "{}")
         let charDoc = DataBankAttachment(url: "user/files/bio.txt", name: "bio.txt", size: 80, created: 2000)
-        let updatedCharacter = DataBankLibrary.updatingCharacterCard(character, attachments: [charDoc])
+        var card = character.card
+        card.setValue(.array([.object(charDoc.toJSON())]), atPath: "data.extensions.files")
+        let updatedCharacter = TavernCharacter(avatar: character.avatar, card: card, rawJSON: "{}")
 
         let readBack = DataBankLibrary.characterAttachments(from: updatedCharacter)
         #expect(readBack.map(\.url) == ["user/files/bio.txt"])
@@ -279,13 +281,12 @@ struct VectorAndDataBankTests {
         let collection = VectorCollection(id: VectorIndex.dataBankCollectionID, model: "local:hash-256", chunks: [chunk])
         try store.saveVectorCollection(collection)
 
-        #expect(store.listVectorCollectionIDs() == [VectorIndex.dataBankCollectionID])
         let loaded = store.loadVectorCollection(id: VectorIndex.dataBankCollectionID)
         #expect(loaded?.chunks.count == 1)
         #expect(loaded?.chunks.first?.text == "Updated chronicle")
 
         try store.purgeAllVectorCollections()
-        #expect(store.listVectorCollectionIDs().isEmpty)
+        #expect(store.loadVectorCollection(id: VectorIndex.dataBankCollectionID) == nil)
 
         try store.deleteDataBankFile(forPath: doc.url)
         #expect(throws: DataStoreError.notFound(doc.url)) {

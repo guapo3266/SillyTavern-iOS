@@ -62,8 +62,6 @@ public struct ChatCompletionSettings: Sendable {
     public var scenarioFormat: String { string("scenario_format") }
     public var personalityFormat: String { string("personality_format") }
     public var groupNudgePrompt: String { string("group_nudge_prompt") }
-    public var assistantPrefill: String { string("assistant_prefill") }
-    public var assistantImpersonation: String { string("assistant_impersonation") }
     public var squashSystemMessages: Bool { flag("squash_system_messages") }
     public var continuePrefill: Bool { flag("continue_prefill") }
     public var continuePostfix: String {
@@ -128,7 +126,6 @@ public struct ChatCompletionSettings: Sendable {
             oaiSettings.removeValue(forKey: includeHeadersServerKey)
         }
     }
-    public var biasPresetSelected: String { string("bias_preset_selected") }
 
     /// The subset of `default_settings` in openai.js that the app reads.
     public static let defaults: JSONObject = [

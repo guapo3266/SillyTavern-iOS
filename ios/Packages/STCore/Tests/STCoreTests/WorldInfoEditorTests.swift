@@ -92,13 +92,10 @@ struct WorldInfoEditorTests {
         #expect(third.uid == 3)
         #expect(third.displayIndex == 3)
 
-        // Reorder and move entries.
+        // Move entries.
         book.moveEntries(fromOffsets: IndexSet(integer: 2), toOffset: 0)
         #expect(book.entries.map(\.uid) == [3, 0, 2])
         #expect(book.entries.map(\.displayIndex) == [0, 1, 2])
-
-        book.reorderEntries(uids: [2, 3, 0])
-        #expect(book.entries.map(\.uid) == [2, 3, 0])
 
         // Serialize back to JSONObject keyed by String(uid).
         let serialized = book.serialized()

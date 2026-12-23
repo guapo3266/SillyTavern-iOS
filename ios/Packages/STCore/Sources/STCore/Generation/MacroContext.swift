@@ -156,11 +156,6 @@ public final class MacroContext {
         return fields
     }
 
-    /// Drops cached card fields (after the card or chat metadata changes).
-    public func invalidateCardFields() {
-        cachedFields = nil
-    }
-
     /// `getGroupValue`.
     private func groupValue(override: String?, current: String, includeMuted: Bool, filterOutChar: Bool = false, user: String? = nil) -> String {
         if let override {

@@ -126,7 +126,7 @@ struct PresetLibraryTests {
         #expect(view.newGroupChatPrompt == "[Group]")
         #expect(view.newExampleChatPrompt == "[Example]")
         #expect(view.continueNudgePrompt == "[Continue]")
-        #expect(view.biasPresetSelected == "Anti-bond")
+        #expect(oai["bias_preset_selected"] == "Anti-bond")
         #expect(view.worldInfoFormat == "[Lore: {0}]")
         #expect(view.scenarioFormat == "Scene: {{scenario}}")
         #expect(view.personalityFormat == "Traits: {{personality}}")
@@ -218,7 +218,7 @@ struct PresetLibraryTests {
 
         // Mutating through PresetLibrary updates settings["oai_settings"].
         library.apply(preset: ["temperature": 1.1], named: "Updated")
-        #expect(library.selectedPresetName == "Updated")
+        #expect(library.oaiSettings["preset_settings_openai"] == "Updated")
         #expect(library.oaiSettings["temp_openai"] == 1.1)
     }
 
@@ -248,15 +248,14 @@ struct PresetLibraryTests {
         #expect(PresetLibrary.presetNames(in: store) == ["StoryMode copia"])
     }
 
-    @Test func promptManagerOrderMutationsAndToggle() {
+    @Test func promptManagerOrderMutationsAndEnabling() {
         var state = PromptManagerState(settings: JSONObject())
         let initialIDs = state.order.map(\.identifier)
         #expect(initialIDs.count == 12)
         #expect(state.enabled(for: "main"))
         #expect(!state.enabled(for: "enhanceDefinitions"))
 
-        // Toggle enabled.
-        state.toggleEnabled(for: "enhanceDefinitions")
+        state.setEnabled(true, for: "enhanceDefinitions")
         #expect(state.enabled(for: "enhanceDefinitions"))
         state.setEnabled(false, for: "nsfw")
         #expect(!state.enabled(for: "nsfw"))
@@ -278,32 +277,27 @@ struct PresetLibraryTests {
         #expect(state.order[2].identifier == initialIDs[0])
         #expect(state.order[3].identifier == initialIDs[2])
 
-        // Reorder by identifier list keeps enabled states and appends any omitted entries.
-        state.reorder(["jailbreak", "main"])
-        #expect(state.order[0] == PromptOrderEntry(identifier: "jailbreak", enabled: true))
-        #expect(state.order[1] == PromptOrderEntry(identifier: "main", enabled: true))
+        // Moving keeps every entry and its enabled state.
         #expect(state.order.count == 12)
-        #expect(state.order.first { $0.identifier == "enhanceDefinitions" }?.enabled == true)
-        #expect(state.order.first { $0.identifier == "nsfw" }?.enabled == false)
+        #expect(state.enabled(for: "enhanceDefinitions"))
+        #expect(!state.enabled(for: "nsfw"))
     }
 
     @Test func customPromptCreationEditingDeletionAndPromptAssembly() {
         var state = PromptManagerState(settings: JSONObject())
-        let created = state.createCustomPrompt(
-            name: "Style Note",
-            role: "user",
-            content: "Write vividly.",
-            injectionPosition: .absolute,
-            injectionDepth: 2,
-            injectionOrder: 50,
-            forbidOverrides: false,
-            injectionTrigger: ["normal", "regenerate"],
-            enabled: true
-        )
+        let created = state.upsertPrompt([
+            "name": "Style Note",
+            "role": "user",
+            "content": "Write vividly.",
+            "system_prompt": false,
+            "marker": false,
+            "injection_position": 1,
+            "injection_depth": 2,
+            "injection_order": 50,
+            "injection_trigger": ["normal", "regenerate"],
+        ], enabled: true)
         let customID = created["identifier"]?.stringValue ?? ""
         #expect(UUID(uuidString: customID) != nil)
-        #expect(created["system_prompt"] == .bool(false))
-        #expect(created["marker"] == .bool(false))
         #expect(state.prompt(withIdentifier: customID) != nil)
         #expect(state.order.last == PromptOrderEntry(identifier: customID, enabled: true))
 
@@ -355,17 +349,18 @@ struct PresetLibraryTests {
         ]
 
         var state = PromptManagerState(settings: oai)
-        let custom = state.createCustomPrompt(
-            name: "In-Chat Reminder",
-            role: "assistant",
-            content: "Stay in character.",
-            injectionPosition: .absolute,
-            injectionDepth: 1,
-            injectionOrder: 200,
-            forbidOverrides: true,
-            injectionTrigger: ["normal"],
-            enabled: true
-        )
+        let custom = state.upsertPrompt([
+            "name": "In-Chat Reminder",
+            "role": "assistant",
+            "content": "Stay in character.",
+            "system_prompt": false,
+            "marker": false,
+            "injection_position": 1,
+            "injection_depth": 1,
+            "injection_order": 200,
+            "forbid_overrides": true,
+            "injection_trigger": ["normal"],
+        ], enabled: true)
         let customID = try #require(custom["identifier"]?.stringValue)
 
         _ = state.upsertPrompt([
@@ -404,11 +399,5 @@ struct PresetLibraryTests {
         #expect(customDef.injectionOrder == 200)
         #expect(customDef.forbidOverrides)
         #expect(customDef.injectionTrigger == ["normal"])
-
-        // System prompt reset restores default content.
-        var resettable = restored
-        let didReset = resettable.resetSystemPrompt(withIdentifier: "main")
-        #expect(didReset)
-        #expect(resettable.prompt(withIdentifier: "main")?["content"] == PromptManagerState.defaultPrompts[0]["content"])
     }
 }

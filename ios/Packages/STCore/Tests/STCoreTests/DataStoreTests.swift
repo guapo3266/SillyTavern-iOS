@@ -160,7 +160,7 @@ struct DataStoreTests {
         #expect(image == originalImage)
     }
 
-    @Test func createRenameImportDelete() throws {
+    @Test func createImportDelete() throws {
         let (store, root) = try makeStore()
         defer { try? FileManager.default.removeItem(at: root) }
         let image = try Data(contentsOf: TestSupport.repositoryRoot.appendingPathComponent("public/img/ai4.png"))
@@ -172,22 +172,19 @@ struct DataStoreTests {
         #expect(second.avatar == "AnaMaría1.png")
 
         try store.saveChat(ChatFile(), avatar: created.avatar, chat: "c1")
-        let renamed = try store.renameCharacter(created, to: "Lucía")
-        #expect(renamed.avatar == "Lucía.png")
-        #expect(renamed.name == "Lucía")
-        #expect(store.listChats(avatar: renamed.avatar).map(\.fileID) == ["c1"])
+        #expect(store.listChats(avatar: created.avatar).map(\.fileID) == ["c1"])
 
-        let exported = try Data(contentsOf: store.directories.characters.appendingPathComponent(renamed.avatar))
+        let exported = try Data(contentsOf: store.directories.characters.appendingPathComponent(created.avatar))
         let imported = try store.importCharacter(data: exported, fileName: "whatever.png", defaultImage: image)
-        #expect(imported.avatar == "Lucía1.png")
-        #expect(imported.name == "Lucía")
+        #expect(imported.avatar == "AnaMaría2.png")
+        #expect(imported.name == "AnaMaría")
 
         let json = Data(#"{"name":"From JSON","description":"d"}"#.utf8)
         let fromJSON = try store.importCharacter(data: json, fileName: "card.json", defaultImage: image)
         #expect(fromJSON.avatar == "From JSON.png")
 
-        try store.deleteCharacter(avatar: renamed.avatar, deleteChats: true)
-        #expect(!FileManager.default.fileExists(atPath: store.directories.chats.appendingPathComponent("Lucía").path))
+        try store.deleteCharacter(avatar: created.avatar, deleteChats: true)
+        #expect(!FileManager.default.fileExists(atPath: store.directories.chats.appendingPathComponent("AnaMaría").path))
         #expect(store.loadCharacters().characters.count == 3)
     }
 

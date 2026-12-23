@@ -249,10 +249,6 @@ public enum RegexLibrary {
         decodeScripts(card.value(atPath: "data.extensions.regex_scripts"))
     }
 
-    public static func setCharacterScripts(_ scripts: [RegexScript], inCard card: inout JSONObject) {
-        card.setValue(encodeScripts(scripts), atPath: "data.extensions.regex_scripts")
-    }
-
     /// Builds a character editor form (`CharacterEditorDraft`) that writes `data.extensions.regex_scripts`
     /// while preserving all existing card and extension fields via `DataStore.saveCharacter`.
     public static func characterForm(for character: TavernCharacter, scripts: [RegexScript]) -> JSONObject {
@@ -413,13 +409,6 @@ public enum RegexLibrary {
         for index in offsets.sorted(by: >) where scripts.indices.contains(index) {
             scripts.remove(at: index)
         }
-    }
-
-    public static func setDisabled(_ disabled: Bool, id: String, in scripts: inout [RegexScript]) {
-        guard !id.isEmpty, let index = scripts.firstIndex(where: { $0.id == id }) else { return }
-        var raw = scripts[index].raw
-        raw["disabled"] = .bool(disabled)
-        scripts[index] = RegexScript(raw: raw)
     }
 
     // MARK: Import / Export

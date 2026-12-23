@@ -134,10 +134,4 @@ public final class ChatMessageTokenCounter: ChatTokenCounting, @unchecked Sendab
         }
         return total + 3 // padding: every reply is primed
     }
-
-    public func clearCache() {
-        lock.lock()
-        cache.removeAll()
-        lock.unlock()
-    }
 }

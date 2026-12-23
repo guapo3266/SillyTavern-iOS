@@ -86,18 +86,6 @@ public enum ObsidianTheme {
         light: UIColor(red: 0.914, green: 0.914, blue: 0.933, alpha: 1)
     )
 
-    /// Subtle recessed fill for code blocks, empty slots, and secondary badges (#15151A dark, #EFEFF3 light).
-    public static let surfaceMuted = adaptive(
-        dark: UIColor(red: 0.082, green: 0.082, blue: 0.102, alpha: 1),
-        light: UIColor(red: 0.937, green: 0.937, blue: 0.953, alpha: 1)
-    )
-
-    /// Subtle 1pt surface border.
-    public static let hairline = adaptive(
-        dark: UIColor(white: 1.0, alpha: 0.08),
-        light: UIColor(white: 0.0, alpha: 0.08)
-    )
-
     /// Slightly crisper border for interactive capsules and focused controls.
     public static let hairlineStrong = adaptive(
         dark: UIColor(white: 1.0, alpha: 0.16),
@@ -114,24 +102,6 @@ public enum ObsidianTheme {
     public static let onPrimaryAction = adaptive(
         dark: UIColor(red: 0.063, green: 0.063, blue: 0.078, alpha: 1),
         light: UIColor(red: 0.973, green: 0.973, blue: 0.980, alpha: 1)
-    )
-
-    /// Default reading text when the user has not customized `main_text_color`.
-    public static let dialogueText = adaptive(
-        dark: UIColor(red: 0.941, green: 0.941, blue: 0.957, alpha: 1),
-        light: UIColor(red: 0.094, green: 0.094, blue: 0.110, alpha: 1)
-    )
-
-    /// Default `*narration*` italic color when `italics_text_color` is still SillyTavern's default.
-    public static let narrationText = adaptive(
-        dark: UIColor(red: 0.604, green: 0.604, blue: 0.659, alpha: 1),
-        light: UIColor(red: 0.388, green: 0.388, blue: 0.435, alpha: 1)
-    )
-
-    /// Default `"quoted"` dialogue accent when `quote_text_color` is still SillyTavern's default.
-    public static let quoteText = adaptive(
-        dark: UIColor(red: 0.902, green: 0.780, blue: 0.596, alpha: 1),
-        light: UIColor(red: 0.541, green: 0.345, blue: 0.110, alpha: 1)
     )
 
     /// Muted metadata and timestamps.

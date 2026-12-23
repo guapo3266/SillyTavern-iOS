@@ -144,8 +144,8 @@ struct STScriptAndQuickReplyTests {
         let result = try await STScriptEngine.execute(script, context: &context)
         #expect(result.pipe == "15-76-42-beta")
 
-        metadata = context.applyingLocalVariables(to: metadata)
-        settings = context.applyingGlobalVariables(to: settings)
+        STScriptEngine.setLocalVariables(context.localVariables, in: &metadata)
+        STScriptEngine.setGlobalVariables(context.globalVariables, in: &settings)
         #expect(STScriptEngine.localVariables(in: metadata)["hp"] != nil)
         #expect(STScriptEngine.globalVariables(in: settings)["gold"] != nil)
 
