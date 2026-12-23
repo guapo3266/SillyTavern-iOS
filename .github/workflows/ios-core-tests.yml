@@ -1,6 +1,6 @@
 # Builds and tests STCore, the portable Swift core of the native iOS app, on Linux.
 # STCore must not depend on any Apple framework; passing here is what proves it.
-# The app itself is built by Codemagic (see codemagic.yaml).
+# The app itself is built by ios-ipa.yml.
 name: iOS core tests
 
 on:

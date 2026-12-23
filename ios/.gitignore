@@ -12,3 +12,9 @@ DerivedData/
 
 # The repository root ignores *.jsonl (user chats); test fixtures must be tracked
 !**/Fixtures/**/*.jsonl
+
+# Private notes, character cards and their test bench: this repository is public
+/local/
+/Tools/roleplay-bench/
+/Tools/benchmarks/
+__pycache__/

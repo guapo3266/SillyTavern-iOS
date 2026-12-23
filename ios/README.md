@@ -6,23 +6,19 @@ Es un proyecto de uso personal. SillyTavern es AGPL-3.0 y este port es obra deri
 
 ## Estado
 
-El estado detallado, el último build verificado y el siguiente paso están en [`HANDOFF.md`](HANDOFF.md). Las reglas para cualquier agente que trabaje aquí, en [`AGENTS.md`](../AGENTS.md).
+Las fases del port están hechas y la app está en uso. Qué falta probar y el siguiente paso están en [`HANDOFF.md`](HANDOFF.md). Las reglas para cualquier agente que trabaje aquí, en [`AGENTS.md`](../AGENTS.md).
 
-La última ejecución de la suite completa fue en `#15` (`8725785ed`). Las fases F4–F8 se probaron en iPhone hasta `#25` (`c36013f11`). `#30` pasó los seis tests de grupos de lorebook del paquete focal. `#31` (`8f2c61d1d`) verificó `{{original}}` con «Rol Rápido Hy4» en iPhone. El usuario instaló `#32` y confirmó que funciona correctamente en su iPhone tras el cambio de contraste. Quedan pendientes probar `BackgroundTime` en iPhone y ejecutar la suite completa actual.
-
-En Codemagic, `xcode: latest` resuelve hoy a Xcode 26.6, así que la app se compila con el SDK de iOS 26. Las APIs nuevas de iOS 27 necesitarán fijar una imagen de Xcode más reciente cuando esté disponible allí.
-
-| Fase | Contenido | Estado |
-|---|---|---|
-| F0 | Estructura, CI, esqueleto con streaming | Hecho (genera IPA; app probada en iPhone) |
-| F1 | Datos: tarjetas PNG, chats JSONL, `settings.json`, llavero, backup | Hecho hasta `#25` y probado en iPhone (85 tests en `#15`; `ZipBackupTests` y `SillyTavernImportTests` añadidos después sin ejecutar) |
-| F2 | Motor de prompt: macros, regex, World Info, Prompt Manager, tokenizadores | Hecho hasta `#25` y probado en iPhone (116 tests en `#15` contra fixtures de ST; tests añadidos después sin ejecutar) |
-| F3 | Backends (DeepSeek, OpenCode Go, OpenAI compatible) y ciclo de generación | Compila y probado en iPhone hasta `#25` (144 tests de núcleo y 6 de UI en `#15`; claves/cabeceras por servidor en uso; tests post-`#15` sin ejecutar) |
-| F4 | Interfaz completa | Probado en iPhone hasta `#25` (presets/Prompt Manager, World Info, Regex, temas/fondos, Markdown, tags, glosario e importación). El aviso de grupos de inclusión pasó los tests focales en `#30` y «Rol Rápido Hy4» se probó en `#31`. Quedan por comprobar en iPhone el aviso y la instalación limpia de los presets |
-| F5 | Grupos, adjuntos, Connection Manager, gestión de chats | Compila y probado en iPhone hasta `#25` (Connection Manager, grupos y turnos, adjuntos, ramas, búsqueda/exportación de chats y backup ZIP; tests post-`#15` sin ejecutar) |
-| F6 | STscript y Quick Replies | Compila y probado en iPhone hasta `#25` (`STScriptEngine`, `QuickReplyLibrary`, `QuickRepliesScreen`, `QuickReplyBar`, comandos `/...` y eventos automáticos; tests post-`#15` sin ejecutar) |
-| F7 | Vectores, Data Bank y Summarize | Compila y probado en iPhone hasta `#25` (`SummarizeLibrary`, `SummarizeSheet`, `VectorAndDataBankLibrary`, `EmbeddingClient`, `DataBankScreen` y RAG en generación; tests post-`#15` sin ejecutar) |
-| F8 | Rendimiento y pulido | Probado en iPhone hasta `#25` (`PromptInspector`, caché `ImageIO`, streaming, Liquid Glass, icono y oscurecido de fondo). El usuario confirmó que `#32` funciona en su iPhone tras el cambio de contraste. `BackgroundTime` compiló en `#30` y queda por probar en iPhone |
+| Fase | Contenido |
+|---|---|
+| F0 | Estructura, CI, esqueleto con streaming |
+| F1 | Datos: tarjetas PNG, chats JSONL, `settings.json`, llavero, backup |
+| F2 | Motor de prompt: macros, regex, World Info, Prompt Manager, tokenizadores |
+| F3 | Backends (DeepSeek, OpenCode Go, NanoGPT, OpenAI compatible) y ciclo de generación |
+| F4 | Interfaz completa |
+| F5 | Grupos, adjuntos, Connection Manager, gestión de chats |
+| F6 | STscript y Quick Replies |
+| F7 | Vectores, Data Bank y Summarize |
+| F8 | Rendimiento y pulido |
 
 ## Estructura
 
@@ -34,7 +30,7 @@ ios/
     STCore/              Lógica en Swift puro. Compila y se testea también en Windows y Linux.
     STPlatform/          Lo que necesita frameworks de Apple sin ser interfaz: llavero, red.
     STUI/                Interfaz en SwiftUI.
-codemagic.yaml           (en la raíz del repositorio) Workflow de compilación.
+  Tools/                 Scripts: datos de referencia, presets, icono, portadas, SideStore.
 ```
 
 La regla que sostiene el proyecto: **la lógica vive en `STCore` y no importa ningún framework de Apple.** Así se puede compilar y probar sin Mac. Si algo necesita `URLSession`, `Security` o SwiftUI, va en `STPlatform` o `STUI`.
@@ -43,19 +39,14 @@ La regla que sostiene el proyecto: **la lógica vive en `STCore` y no importa ni
 
 Puedes generar la IPA sin instalar Swift ni tener un Mac local.
 
-**GitHub Actions** corre los tests de `STCore` en cada push que toca el paquete (`.github/workflows/ios-core-tests.yml`) y también compila la IPA a mano y la publica para SideStore (`.github/workflows/ios-ipa.yml`).
+- **GitHub Actions** corre los tests de `STCore` en cada push que toca el paquete (`ios-core-tests.yml`). También compila la IPA a mano y la publica para SideStore (`ios-ipa.yml`).
+- **Codemagic** queda como respaldo: «Start new build», rama `ios-native`, workflow «iOS (IPA sin firmar)» (`codemagic.yaml`, en la raíz del repositorio).
 
-Los builds se inician a mano en **Codemagic** («Start new build», rama `ios-native`, workflow «iOS (IPA sin firmar)»):
-
-1. Genera el proyecto con XcodeGen.
-2. Compila un archivo sin firmar.
-3. Publica `SillyTavern-unsigned.ipa` como artefacto.
-
-Después de empaquetar la IPA, el paso focal de grupos de lorebook guarda su resultado en `build/group-check-tests.log` y permite publicar la IPA aunque la prueba falle.
+Los dos generan el proyecto con XcodeGen, compilan un archivo sin firmar con Xcode 26 y lo empaquetan en una IPA.
 
 Si la compilación falla, el paso imprime primero las líneas `error:` y el log completo queda como artefacto (`xcodebuild.log`).
 
-Los workflows del repositorio original de SillyTavern (publicación de Docker y npm, gestión de issues y PR) se eliminaron de esta rama: en una copia privada solo fallarían a diario por falta de sus credenciales.
+Los workflows del repositorio original de SillyTavern (publicación de Docker y npm, gestión de issues y PR) se eliminaron de esta rama: aquí solo fallarían a diario por falta de sus credenciales.
 
 ## Instalar
 

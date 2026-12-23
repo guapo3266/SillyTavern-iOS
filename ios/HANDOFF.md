@@ -1,601 +1,137 @@
 # Handoff
 
-Estado del port para quien siga. **Actualízalo al terminar cada sesión** (ver `AGENTS.md`).
+Estado del port para quien siga. Describe el presente: corrige lo que cambie en vez de añadir entradas (ver [`AGENTS.md`](../AGENTS.md)).
 
 ## Dónde estamos
 
-- **2026-12-21 · Correcciones del envío y suite de tests en verde (compilado en verde; dispositivo pendiente):** se corrigieron los grupos con Gemma, los nombres de los miembros, el muestreo y el razonamiento en NanoGPT, y ahora se avisa cuando una respuesta queda cortada. `STCoreTests` volvió a compilar: **238 tests en 33 suites, todos en verde** en GitHub Actions con el commit `703981137` ([run 50948728101](https://github.com/guapo3266/SillyTavern-iOS/actions/runs/50948728101)). Es la primera corrida completa desde #15. Ver «Correcciones del envío». La IPA del mismo commit compiló en verde (run `50948912620`, 5m30s): `C:\Users\guapo\Downloads\SillyTavern-unsigned-grupos.ipa`, 21 285 955 bytes, 234 entradas, ZIP íntegro y con los textos nuevos en el binario.
-- **2026-12-21 · Post-procesado y «Ejemplos como turnos» (compilado en verde; dispositivo pendiente):** hay un selector de post-procesado y un interruptor para mandar los ejemplos como turnos, en la conexión y en los perfiles. El JSON del inspector ahora es exacto también con «Combinar sistema». Ver la sección «Post-procesado del prompt en la conexión». La lógica se comprobó contra `src/prompt-converters.js` de ST en Node, pero los tests Swift siguen sin ejecutar. El commit `39447242d` compiló en verde en GitHub Actions (run `50772438801`, 4m49s). La IPA está en `C:\Users\guapo\Downloads\SillyTavern-unsigned-ppp.ipa` (21 269 587 bytes, 234 entradas, `app.stnative.SillyTavern` 0.1.0 (2)). Se verificó que el ZIP está íntegro, que trae el preset MeroMero y que los textos y claves nuevos están en el binario.
-- **2026-12-20 · NanoGPT y GitHub Actions (compilado en verde; dispositivo pendiente):** se añadió **NanoGPT** como proveedor dedicado (`STCore/Backends/NanoGPT.swift`, `ChatProvider.nanoGPT`, ranura propia `api_key_nanogpt` en Keychain, endpoint `https://api.nano-gpt.com/api/v1`, soporte en `ConnectionProfileLibrary` y `ConnectionProfilesScreen`, selector de proveedor como menú en Perfil y Perfiles, y `ModelPickerSheet` con buscador para catálogos grandes como los ~591 modelos de NanoGPT tanto en Perfil como en `ModelMenu`). Se añadió `.github/workflows/ios-ipa.yml` (`macos-26` / Xcode 26) y `guapo3266/SillyTavern-iOS` pasó a público por petición del usuario. Build `5e5cb11ab` en verde en GitHub Actions ([run 50738529923](https://github.com/guapo3266/SillyTavern-iOS/actions/runs/50738529923), 4m25s); IPA descargada y verificada (ZIP íntegro, 233 entradas, `app.stnative.SillyTavern` 0.1.0 (2), 21 257 525 bytes) en `C:\Users\guapo\Downloads\SillyTavern-unsigned-nanogpt.ipa`. En paralelo, `iOS core tests` ([run 50738506746](https://github.com/guapo3266/SillyTavern-iOS/actions/runs/50738506746)) confirmó que la deuda de `STCoreTests` post-`#15` falla al compilar en Swift 6.2 (`cannot use mutating member on immutable value: '$0' is immutable` en macros `#expect`/`#require`). Los 35 archivos modificados sin commitear del 14/12 siguen intactos en `git stash` (`wip-2026-12-14-before-nanogpt`).
-- **#36 (`f2b660b87`) compiló en verde en Codemagic y el usuario lo instaló en iPhone** (antes, `#33` en `553b54b74` era la última IPA instalada). En pruebas en iPhone con `hy4` (OpenCode Go) sobre `#36`, el usuario reportó que los botones del pie no funcionaban y que la respuesta nunca aparecía en pantalla aunque OpenCode registraba el log del modelo. Arreglos escritos tras `#36` (pendientes de compilar en `#37`): sacar `lastReplyFooter` fuera de `.contextMenu` y `.simultaneousGesture(DragGesture)`, volver a `.buttonStyle(.borderless)`, incluir `isGenerating` en `MessageRow.==`, sacar `RecentChatItem.build` fuera de `RootView.body`, tolerar SSE sin línea en blanco final / JSON en HTTP 200 / bloques `content` en array / errores en formato libre (`ServerSentEvents.swift`, `OpenAIChatWire.swift`, `ChatHTTPClient.swift`), y mostrar alerta diagnóstica en `ChatModel+Generation.swift` cuando una respuesta llega vacía o solo con razonamiento oculto. Las pruebas amplias en iPhone llegan a `#25` (`c36013f11`), con pruebas puntuales en `#30`–`#33` y `#36`.
-- **Codemagic #25 compiló `c36013f11` y publicó la IPA.** El log registró `ARCHIVE SUCCEEDED`. La descarga `C:\Users\guapo\Downloads\SillyTavern-unsigned (7).ipa` tiene 20 983 215 bytes y contiene `app.stnative.SillyTavern` 0.1.0 (2). [Resultado del build](https://codemagic.io/app/6af28270ebc43fbcec66adc9/build/6af416706f37641a0017ac0f).
-- **Deuda de tests automatizados (saldada el 2026-12-21: la suite completa pasa en GitHub Actions, run `50948728101`).** Histórico: el último build con la suite completa fue **`8725785ed`**, **#15** (`6af396f46f37641a001789fb`), **10m 7s** (144/144 en 17 suites de `STCore` y 6/6 tests de interfaz). #30 pasó los 6 tests del paquete separado `STCoreFocusedTests`. El diff de `#15` a `1d08da46d` en `STCoreTests` contiene **14 archivos Swift nuevos y 4 modificados**, con **3 868 líneas añadidas** que siguen pendientes de compilar y ejecutar en la suite completa (más las adiciones posteriores en `DataStoreTests.swift:61-79` y `GenerationTests.swift:172-174`).
-- `BackgroundTime` ya está incluido en #30 y el sembrado con nombres ASCII en #31, ambos pendientes de comprobar en iPhone.
-- **Portabilidad de la suite:** `ZipBackupTests.zipArchiveRoundTripsStoredAndDeflatedUTF8Entries` exige que `compress: true` reduzca el tamaño. `ZipArchive.compressPayload` guarda sin compresión en Windows y Linux, por lo que allí las dos salidas tienen el mismo tamaño. Detectado por lectura del código, pendiente de ejecutar.
-- **Hallazgos estáticos abiertos (revisión del 2026-11-12, actualizada 2026-11-23):** `STCore` mantiene 0 imports de frameworks de Apple (solo `Foundation`). Los dos hallazgos abiertos de `STUI` ya están escritos en código y pendientes de prueba en dispositivo: la rama con adjuntos de `ChatModel.send` (`ChatModel+Actions.swift`, tras `runAutoQuickRepliesIfNeeded(for: .userMessage)`) ya incluye `guard !Task.isCancelled { self.finishGeneration(); return }` igual que la rama sin adjuntos (compilado sin errores en `STUI` en `#35` salvo `RootView.body`, listo para empaquetar en `#36`), y las lecturas de ajustes en segundo plano (`ChatModel+Generation.swift`, `ChatModel+Memory.swift`, `ChatModel+Scripting.swift`) se compilaron en `#31` (`8f2c61d1d`).
-- **Histórico previo a #25 (conservado como referencia):** `#18` compiló la oleada inicial de F4–F8 (`2516fecb6` falló en `QuickReplyLibrary.swift:331` y `DataBankAttachment`, `f366e990b` falló en tres errores de `STUI` y avisos Swift 6 corregidos en `aa3002c67`/`f0dca151c`/`99b7595f5`). Por instrucción del usuario, Codemagic quedó reservado para generar y publicar la IPA (`e3d4f2947`).
-- `STUI/Skeleton` ya no existe: la app arranca en `RootView`.
-
-| Fase | Estado |
-|---|---|
-| F0 Esqueleto y CI | Hecho (genera IPA; app probada en iPhone) |
-| F1 Datos | Hecho hasta `#25` y probado en iPhone (`ZipBackupTests` y `SillyTavernImportTests` post-`#15` sin ejecutar) |
-| F2 Motor de prompt | Hecho hasta `#25`, verificado en `#15` contra el código de ST (tests post-`#15` sin ejecutar) |
-| F3 Generación | Hecho y probado en iPhone hasta `#25` (incluye claves/cabeceras por servidor; tests post-`#15` sin ejecutar) |
-| F4 Interfaz completa | Compila y probado en iPhone hasta `#25` (presets/prompts, World Info, Regex, temas/fondos, Markdown completo, tags, glosario «!», importar desde SillyTavern y exportar/duplicar/borrar; tests post-`#15` sin ejecutar) |
-| F5 Grupos, adjuntos, conexiones y chats | Compila y probado en iPhone hasta `#25` (Connection Manager, grupos y turnos, adjuntos, ramas, búsqueda/exportación de chats y backup ZIP; tests post-`#15` sin ejecutar) |
-| F6 STscript y Quick Replies | Compila y probado en iPhone hasta `#25` (`STScriptEngine`, `QuickReplyLibrary`, `QuickRepliesScreen`, `QuickReplyBar`, comandos `/...` y eventos automáticos; tests post-`#15` sin ejecutar) |
-| F7 Vectores, Data Bank y Summarize | Compila y probado en iPhone hasta `#25` (`SummarizeLibrary`, `SummarizeSheet`, `VectorAndDataBankLibrary`, `EmbeddingClient`, `DataBankScreen` y RAG en generación; tests post-`#15` sin ejecutar) |
-| F8 Rendimiento y pulido | Probado en iPhone hasta `#25` (`PromptInspector`, caché `ImageIO`, streaming, icono, Liquid Glass y oscurecido). El usuario confirmó funcionamiento general de `#32` tras el cambio de contraste. `BackgroundTime` (`5aea88523`) compiló en `#30` y queda por probar en iPhone |
-
-## Qué hay hecho en F3
-
-En `STCore/Generation` y `STCore/Backends`, con tests en `GenerationTests.swift`:
-
-- `GenerationPlanner.prepare`: la parte de Chat Completion de `Generate` (campos de la tarjeta, nota del autor, persona, World Info con efectos temporales, ensamblado del prompt, regex y razonamiento en el prompt, `continue` con su postfijo).
-- `ChatCompletionRequestBuilder`: el cuerpo que el servidor de ST manda a DeepSeek (`sendDeepSeekRequest`) o a un endpoint compatible con OpenAI (OpenCode Go entra por aquí), con los campos YAML de incluir/excluir.
-- `ReplySession`: aplica la respuesta al chat como `StreamingProcessor` + `saveReply` (limpieza, swipes, continuar, impersonar, razonamiento del modelo o extraído del texto).
-- `MacroContext`: `substituteParams` y `baseChatReplace` con el personaje, el usuario y el chat.
-- `MessageCleanup`, `AuthorsNote`, `SimpleYAML`.
-
-## Qué compila en F3 parte 2 y la base de F4
-
-- `STPlatform/TokenizerStore`: tokenizadores incluidos (cl100k, Llama 3) y descarga del de DeepSeek (y Qwen 2, Command R/A, Nemo) desde SillyTavern-Tokenizers, convertido con `BPETokenizer.huggingFace` y cacheado; Llama 3 mientras tanto, como el servidor de ST.
-- `ChatHTTPClient.complete`: peticiones sin streaming.
-- `STCore/Chats/ChatFactory`: chat nuevo con el saludo y los saludos alternativos como swipes (`getFirstMessage`).
-- `STUI/Model`: `AppModel` (carpeta de datos, `settings.json`, personajes, conexión, claves en el llavero, modelos), `ChatModel` (abrir/crear chats, enviar, regenerar, swipes, continuar, hablar por el usuario, editar, borrar, guardado con backups, preparación de la generación fuera del hilo principal y streaming a ~30 fps), `Provider` (DeepSeek / OpenCode Go / OpenAI-compatible sobre las claves de `oai_settings`).
-- `STUI/Views`: rejilla de personajes con búsqueda, chat (respuestas sin burbuja con avatar, mensajes propios en burbuja, razonamiento plegado con icono, swipes en el último mensaje, menú contextual), barra de entrada, lista de chats, nota del autor (claves `note_*` de `chat_metadata`), ajustes (conexión, streaming, razonamiento, temperatura, contexto, longitud de respuesta, nombre y persona). Sin textos explicativos.
-- El build `2453b536f` se canceló por la espera en cola. Su sustituto `b25099ed5` terminó en verde, confirmado en esta sesión.
-
-## F4: personajes (compilación verificada)
-
-- Menú `+` de la biblioteca: nuevo personaje e importación múltiple de PNG/JSON desde Archivos. Las importaciones válidas se conservan aunque falle otro archivo; los nombres repetidos usan el sufijo de ST.
-- Editor desde el menú contextual del retrato o el menú del chat. Borrador local con cancelar/descartar; nombre, avatar desde Fotos, favorito, descripción, personalidad, escenario, primer mensaje, saludos alternativos ordenables, ejemplos, sistema, instrucciones finales, nota a profundidad, World Info, etiquetas y autor/versión/notas.
-- `CharacterEditorDraft` lleva todos los campos que sobrescribe `charaFormatData`; `DataStore.saveCharacter` conserva el JSON desconocido, lorebook, imagen anterior, fecha y nombre de chat. Cambiar el nombre visible no mueve el archivo ni los chats.
-- Los chats abiertos reciben la tarjeta editada para los siguientes prompts. Se bloquea editar durante su generación. Las miniaturas incluyen una revisión para reflejar cambios de avatar; lectura, conversión de fotos y escritura fuera del actor principal.
-- Regresión nueva en `DataStoreTests.nativeEditorRetainsUntouchedFieldsAndChatIdentity`: campos no editados (incluido un tag con coma), extensiones, lorebook, saludos de grupo, imagen e identidad del chat.
-- En el bloque de personajes se agrupó el código en `03703c7f3` y se lanzó un solo build, #12, en verde en 4m 3s; después solo cambió documentación.
-- La comprobación visual, Archivos/Fotos, persistencia tras reiniciar y generación con API real requieren el iPhone; el build y los tests no las sustituyen.
-
-## F4: personas (tests y compilación verificados; dispositivo pendiente)
-
-- Biblioteca nativa desde la barra de personajes, el avatar del chat y Ajustes: búsqueda, selección, crear/editar con borrador, avatar desde Fotos, nombre/título, descripción, posición/rol/profundidad y World Info; predeterminada, fijar al chat, vincular al personaje y borrar con confirmación. Opciones de fijación automática y varios vínculos detrás del menú.
-- `PersonaLibrary` usa `user_avatar`, `username`, `power_user.personas`, `persona_descriptions`, `default_persona`, `persona_auto_lock`, `persona_allow_multi_connections` y `chat_metadata.persona`. Prioridad de selección: chat → personaje → predeterminada. El editor conserva campos desconocidos y conexiones. La persona única de builds previos se migra conservando su descripción.
-- Avatares en `User Avatars/`; cada mensaje propio guarda el `force_avatar` de ST (`/thumbnail?type=persona&file=...`). Se leen referencias locales del chat sin cargar avatares de servidores externos. Se actualizan macros al cambiar persona/chat; las generaciones conservan la identidad y opciones capturadas al arrancar.
-- `SettingsWriter` y `ChatWriter` ordenan las escrituras por revisión para que un guardado atrasado no restaure ajustes, mensajes o la persona anterior. Ajustes se guardan también al salir de la app; disco y conversión de fotos fuera del actor principal.
-- `ios/Tools/golden/personas.mjs` ejecuta las funciones originales de `public/scripts/personas.js` y `getThumbnailUrl` de `public/script.js`: 15 escenarios con selección, valores por defecto, vínculos, prioridades y borrado. `PersonaTests` añade seis tests (referencias de avatar, migración, conservación de datos y escrituras fuera de orden), todos en verde en #14; total: 140.
-- Verificación: generador de fixtures y `node --check` locales correctos; suite completa, compilación de STUI/STPlatform y empaquetado de la IPA correctos en Codemagic. Quedan pendientes Fotos/Archivos, cambios de persona, persistencia real en iPhone y llamadas a APIs desde ella.
-- El primer build (#13) falló en 46s por dos usos de una cadena opcional como `Bool`. `8962ecbe4` aplica `.isTruthy` al `JSONValue?` completo, entre paréntesis, y corrige el mismo patrón en `PersonasScreen.powerFlag`.
-- Al retomar con «sigue», se verificó esa corrección con **un solo build nuevo**, #14, en verde en **3m 37s**. No se volvió a compilar después de actualizar la documentación. Los dos intentos del bloque de personas sumaron 4m 23s de duración mostrada por Codemagic.
-
-## Corrección del selector y el envío (verificada en simulador)
-
-- Seleccionar OpenAI desde OpenCode Go conservaba la URL de Go, así que el selector volvía a Go. `ChatProvider` cambia al endpoint de OpenAI en ese caso y mantiene una URL compatible ya configurada cuando corresponde. Los ajustes de origen y el planificador ahora coinciden con el proveedor visible.
-- Antes de modificar el chat o borrar el borrador, se comprueban modelo, URL y clave cuando hace falta. Las filas muestran una copia estable del mensaje; una vista que SwiftUI está retirando ya no intenta leer el índice de una respuesta vacía eliminada tras un error. Esa ruta era insegura; sin `.ips` no se conoce la causa exacta del cierre de #14.
-- Cuatro tests de `STCore` cubren selección y validación. En #15 pasaron las seis pruebas de interfaz: cambio Go → OpenAI, errores HTTP 401 con DeepSeek y Go, clave ausente, respuesta con y sin streaming. Usan una carpeta temporal y respuestas locales, sin claves reales. El fixture solo compila en `RuntimeTests`; `Release` lo excluye.
-- El paso de simulador tomó 7m 29s en #15. `simctl bootstatus` imprimió `Data Migration Failed`, pero continuó y Xcode reportó `Executed 6 tests, with 0 failures` y `TEST SUCCEEDED`. Los seis casos tomaron 128.263s.
-
-## F4–F8: implementación compilada hasta #25 y probada en iPhone (tests post-#15 sin ejecutar)
-
-Los cambios integrados entre `#18` y `#25` (`c36013f11`) compilaron en Codemagic y el usuario probó sus IPAs en iPhone; quedan sin ejecutar los tests añadidos a `STCoreTests` tras `#15` (`8725785ed`):
-
-- **F4 completo:** `PresetLibrary` + `PresetsScreen` (Prompt Manager, orden, parámetros y regex ligados al preset); `WorldInfoEditor` + `WorldInfoScreen`; `RegexLibrary` + `RegexScriptsScreen`; `ThemeAndBackgroundLibrary` + `ThemesAndBackgroundsSheet` + `RichMessageView` (`MessageText.swift`) + `ChatBackgroundView` (`ImageIO`); `TagLibrary` y filtros de etiquetas + duplicar/exportar PNG-JSON/borrar tarjetas y personas (`RootView`, `PersonasScreen`).
-- **F5:** `ConnectionProfileLibrary` + `ConnectionProfilesScreen` (perfiles de conexión globales y vinculados por personaje o chat); `GroupLibrary` + `GroupsScreen` + modo grupal en `ChatModel`/`ChatScreen`/`GenerationPlanner`; `ChatToolsLibrary` + `ChatToolsSheets` (adjuntos multimedia/texto, ramas, búsqueda y gestión/exportación `.jsonl`/`.txt`); `ZipArchive` + `BackupSheet` (backup/restauración `.zip`).
-- **F6:** `STScriptEngine` (parser y ejecutor de pipes, cierres, variables locales/globales y comandos de chat/nota/QR/resumen) + `QuickReplyLibrary` + `QuickRepliesScreen` + `QuickReplyBar` + eventos automáticos (`startup`, `userMessage`, `aiMessage`, `chatChange`, `newChat`, `beforeGeneration`).
-- **F7:** `SummarizeLibrary` + `SummarizeSheet` + auto-resumen tras responder e inyección `1_memory` en `GenerationPlanner`; `VectorAndDataBankLibrary` + `EmbeddingClient` + `DataBankScreen` + recuperación RAG híbrida (coseno + BM25) antes de generar.
-- **F8:** `PromptInspector` + `PromptInspectorSheet` (desglose dry-run, presupuesto de tokens, WI activada y JSON saliente) y caché `ImageIO` de fondos.
-
-## Revisión de rendimiento y fallos tras los primeros builds de F4–F8 (compilada y en dispositivo hasta #25)
-
-Hecha tras los errores de `f366e990b` e integrada en las IPAs publicadas hasta #25:
-
-- **Chat en streaming:** cada fila visible comparaba en cada fotograma (~30/s) los ajustes ya interpretados (persona, tema, preset) para decidir si el texto mostrado seguía valiendo. Ahora la firma guarda el JSON crudo (`power_user`, `extension_settings`, `oai_settings`, preset activo, metadatos), que al no cambiar se compara por almacenamiento compartido. El `RegexScriptRunner` de visualización se reutiliza por hablante en vez de reconstruirse cada fotograma para el mensaje en curso.
-- **Cachés de Markdown:** el mensaje en streaming metía una entrada por fotograma en las cachés de bloques y de `AttributedString` (400/600 entradas) y expulsaba los mensajes ya renderizados. `RichMessageView(isStreaming:)` ya no guarda su último bloque mientras cambia.
-- **Swipe fallido:** si el swipe se detenía antes del stream, fallaba sin streaming o volvía vacío, el mensaje quedaba vacío con `swipe_id` fuera de rango. Ahora vuelve al swipe que se veía (`pendingSwipeRestore` en `finishGeneration`).
-- **Editar durante la generación:** cada fotograma del stream sustituye el chat por la copia de la generación, así que una edición hecha entonces se perdía. «Editar», su botón de confirmar y «Borrar» se desactivan mientras se genera; las ediciones de STscript siguen permitidas.
-- **Cierres por datos repetidos:** `Dictionary(uniqueKeysWithValues:)` cierra la app con claves repetidas. Se cambió por la variante que conserva la primera en etiquetas (`TagLibrary.tags(for:)`), reordenar World Info, la importación de personajes y la sincronización de personajes y grupos de `RootView`.
-- **Búsquedas lentas:** el editor de World Info decodificaba y ordenaba todas las entradas varias veces por render y en cada tecla (ahora se guardan al cambiar el libro), y la búsqueda de personajes decodificaba todas las etiquetas por cada personaje.
-- `CharacterEditorSheet` recibe el mismo arreglo de `PhotosPicker` que personas y fondos.
-
-## Glosario y marcas «!» (compilado y en dispositivo hasta #25)
-
-Petición del usuario: explicar cada función sin romper la regla de oro (nada de texto en línea).
-
-- `STUI/Views/Glossary.swift`: `GlossaryKey` (154 explicaciones en español, agrupadas por `GlossaryTopic`), `HelpMark` (el «!»: `exclamationmark.circle`, abre un popover con la explicación), `HelpLabel`/`HelpIcon` (título o icono seguido del «!»), `GlossaryList` (todo el glosario con búsqueda) y `GlossarySheet`. En los textos, `[[símbolo]]` se dibuja como el SF Symbol que usa la pantalla.
-- El «!» está junto a los controles que no se explican solos en Ajustes, nota del autor, editor de personajes, personas, presets y Prompt Manager, World Info (biblioteca, entrada y escaneo), regex, respuestas rápidas, grupos, resumen, Data Bank, apariencia, perfiles, copias e inspector. En el chat no hay marcas: el menú ⋯ tiene «Glosario».
-- El glosario completo está en Ajustes → Glosario y en el menú ⋯ del chat (empieza por la sección del chat).
-- Al añadir una función nueva: añade su caso a `GlossaryKey` y pon `HelpMark`/`HelpLabel` junto al control si no se explica solo. Un `case` sin texto no compila.
-- Los pickers segmentados ocultan su etiqueta: el «!» va al lado, en un `HStack` (ver nota del autor y prompts de presets).
-- «Modo retrato» solo guarda `waifuMode` para SillyTavern; la app aún no cambia la vista (el glosario lo dice).
-
-## Importar desde SillyTavern (compilado y en dispositivo hasta #25; test sin ejecutar)
-
-Petición del usuario: traer sus personajes y lorebooks desde su SillyTavern de PC.
-
-- `STCore/Storage/SillyTavernImport.swift`: `SillyTavernImport.plan(zip:)` encuentra la carpeta de datos dentro del zip (vale `default-user/…`, `data/default-user/…` o la carpeta SillyTavern entera: gana la ruta con más entradas), y `classify` solo acepta lo que la app lee (tarjetas `.png`, chats `.jsonl`, `worlds`, `User Avatars`, fondos, presets, Quick Replies, temas, `user/files` y `user/images`, `settings.json`). Nunca entran `secrets.json`, `backups`, `thumbnails`, copias `.bak` ni extensiones. `DataStore.importSillyTavern` añade lo que falta y sustituye solo por copias más nuevas; `settings.json` se fusiona conservando la conexión de la app (`chat_completion_source`, `custom_url`, `deepseek_model`, `custom_model`).
-- `ZipArchive.decode(_:include:)`: filtro para no descomprimir lo que no se importa.
-- `STUI/Views/SillyTavernImportSheet.swift`: ofrece los `.zip` que haya en la carpeta de la app (Documents) o uno de Archivos; muestra por categorías lo que trae, con interruptores; importa, recarga y, para cada tarjeta con lorebook incrustado cuyo libro vinculado falte, lo importa y lo vincula (lo que en SillyTavern se acepta a mano). Entradas: menú + de la biblioteca y Ajustes. Glosario: `.sillyTavernImport`.
-- Probado con un espejo en Python de `dataRoot`/`classify` sobre los datos reales del usuario: su zip de personajes (9 + 8 lorebooks), su `default-user` por dentro y envuelto, y la carpeta SillyTavern entera; en todos se detecta bien la raíz y no entra nada de lo excluido. `SillyTavernImportTests` documenta las reglas (sin ejecutar: no hay toolchain y Codemagic no corre tests).
-- El usuario tiene `C:\Users\guapo\Downloads\SillyTavern-personajes.zip` (sus 9 personajes actuales y 8 lorebooks V4) para probarlo.
-- **Volver a aplicar el preset activo (2026-11-14, escrito sin build).** Como en ST, el preset se aplica copiándolo a `oai_settings`, y elegir el preset que ya está activo no hace nada (`PresetsScreen.presetSelectionBinding`). Por eso, cuando un ZIP reemplazaba el archivo del preset activo, la app seguía con la copia vieja. Al usuario le pasó dos veces: el Inspector de prompt mostraba tarjetas versión 7 con el primer «Rol Rápido».
-  - Ahora `SillyTavernImportSummary` registra los presets escritos (`presetNames`) y si entró `settings.json` (`importedSettings`).
-  - `presetToReapply(activePresetName:)` devuelve el preset activo si el import lo reemplazó. Compara los nombres en forma NFC, porque los ajustes pueden traer la tilde descompuesta.
-  - `SillyTavernImportSheet` lo carga y lo aplica (`PresetLibrary.apply`) justo después de `app.load()`, sin ningún texto en pantalla.
-  - Si el ZIP trae `settings.json`, no se toca nada, porque esos ajustes ya traen su propia copia.
-  - Es una desviación deliberada de ST, pedida por el usuario. Con ella se pierden los cambios sin guardar en la copia del preset activo, igual que si lo eligiera a mano.
-  - Test `SillyTavernImportTests.aReplacedActivePresetIsAppliedAgain`, sin ejecutar.
-
-## Icono, color y jerarquía visual (compilado y en dispositivo hasta #25)
-
-Petición del usuario, decidida pregunta a pregunta con él:
-
-- **Icono:** el logo de ST (cerebro con circuitos y «ST») a sangre sobre gris carbón, con variantes oscura y tintada. `App/Resources/Assets.xcassets` (`AppIcon`, `AccentColor`, `Logo`, `LaunchBackground`), enlazado en `project.yml` (`ASSETCATALOG_COMPILER_APPICON_NAME`, `ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME`, `UILaunchScreen` con color y logo). Se regenera con `py ios/Tools/icon/make_icon.py` (Edge sin interfaz + Pillow, desde `public/img/logo.svg`).
-- **Acento:** rojo de ST en toda la app (#B01E1E claro, #E04848 oscuro), vía `AccentColor`.
-- **Biblioteca:** tarjetas 2:3 con el nombre sobre degradado, estrella de favorito e indicador de generación (`CharacterCard`, `PortraitImage`). Orden Recientes/Nombre/Añadidos en el menú de filtro, guardado en `power_user.sort_field`/`sort_order` como ST; la app lo pone en Recientes una vez por instalación (`applyRecentSortOnce`, `UserDefaults`), y los chats guardados en la sesión suben al momento (`AppModel.chatSavedDates`, sin tocar `characters`). Sin personajes: `LibraryWelcome` con logo y botones de importar/crear.
-- **Chat:** cabecera con avatar y nombre (toca → editor del personaje o grupo; ya no está en el menú) y, debajo, el modelo con un punto de estado (`ChatTitle`, `ModelMenu`): cambia el modelo global, recarga la lista o aplica un perfil de conexión. Al abrir un chat se pide la lista de modelos en silencio si no está (`loadModels(quiet:)`, `AppModel.connectionCheck`). Menú `···` agrupado: fila Nuevo/Chats/Buscar y secciones Contexto, Herramientas y App. Barra de escribir, respuestas rápidas, adjuntos, miembros del grupo y avisos de STscript flotan en Liquid Glass (`glassEffect`). Más aire entre turnos, avatar 36, burbuja propia en el acento, swipes en cápsula.
-- **Fondo del chat:** «Fondo» en el menú del chat abre solo la parte de fondos de Apariencia (`ThemesAndBackgroundsSheet(onlyBackground:)`). Encima de la imagen va un degradado (más denso arriba y abajo): negro si el texto del tema es claro, blanco si es oscuro, o el tinte del tema; su fuerza, «Oscurecer» (0–90 %, 45 % por defecto), se guarda en `power_user.ios_background_dim`, clave que ST ignora y conserva. Sobre un fondo, los colores del sistema del chat siguen al degradado (`ReadingScheme`).
-- **Ajustes:** tarjeta de conexión con el punto de estado, temperatura con deslizador, contexto y tokens escritos a mano (`SliderRow`, `IntegerRow`; sustituyen a `NumberRow`), y secciones con iconos en cuadritos de color (`SettingsTileLabel`).
-- **Importar desde SillyTavern** conserva también el orden de la biblioteca y el oscurecido (`SillyTavernImport.appPreferenceKeys`; test ampliado, sin ejecutar).
-- **Arreglo de paso:** `QuickReplyBar` envolvía su contenido en un `Group` que, sin botones, no tenía vista donde ejecutar `.task`, así que los sets podían no cargarse nunca. Ahora es un `VStack`.
-- Comprobado solo con un verificador de llaves y cadenas sobre los archivos tocados; nada compilado. APIs de iOS 26 usadas por primera vez: `glassEffect`, `.buttonStyle(.glass/.glassProminent)`.
-
-## Segunda revisión de rendimiento y fallos, toda la app (compilada y en dispositivo hasta #25; test sin ejecutar)
-
-- **Cierres por números:** `Int(_:)` para la app con NaN o con valores fuera de rango. Pasaba con datos importados (un `uid` o `displayIndex` enorme en un lorebook, ajustes raros) y con lo que escribe el usuario: `{{space::99999999999999999999}}`, `/depth abc`, `/freq abc`, `/del abc`, índices de variables (`{{getvar::x::1e30}}`). Nuevo `Double.clampedInt` (NaN → nil, satura en los extremos) en STCore, usado en World Info, nota del autor, STscript, macros y vistas. `{{space}}`/`{{newline}}` limitados a 10 000 y las escrituras de variables por índice a 100 000 posiciones tras el final (antes podían congelar la app rellenando nulos).
-- **Abrir un personaje:** `ChatModel.init` llamaba a `listChats`, que lee y analiza todos sus chats en el hilo principal solo para elegir cuál abrir. Ahora `DataStore.chatToOpen` mira nombres y fechas (el chat de la tarjeta, o el más reciente) y se lee solo ese archivo. La lista de chats de grupo se carga fuera del hilo principal, y la búsqueda abre el chat por id sin listar.
-- **Memoria:** las cachés de imágenes (avatares y tarjetas, fondos, adjuntos, miniaturas de fondos) no tenían límite; ahora pesan bytes decodificados (96/64/48/32 MB). Las tarjetas se decodifican a 600 px. De los chats abiertos se conservan los 4 más recientes; el visible y los que generan nunca se descartan.
-- **Deslizadores:** temperatura, tamaño de letra, desenfoque, presupuesto de World Info, umbral de vectores y oscurecido escribían en los ajustes a cada paso y re-renderizaban toda la app. `DeferredSlider` guarda al soltar (VoiceOver guarda al momento). El oscurecido se ve en vivo con `previewBackgroundDim`, que solo redibuja el fondo.
-- **Del pulido visual:** `ReadingScheme` reconstruía la lista de mensajes al poner o quitar un fondo (ahora una sola rama); el selector de modelo quedaba en blanco si el modelo actual no estaba en la lista (`modelChoices`) y se deduplican los modelos; el punto de conexión se vuelve a comprobar tras cambiar clave o proveedor; Ajustes tiene botón para cerrar el teclado numérico; la biblioteca filtra y ordena una vez por render.
-- Test nuevo de `chatToOpen` en `DataStoreTests` (sin ejecutar). Verificado solo con el comprobador de llaves y cadenas.
-
-## Archivos grandes partidos (compilado y en dispositivo hasta #25)
-
-Sin cambios de lógica: el código se movió tal cual y solo se abrió a `internal` lo que pasa a compartirse entre archivos (dentro del paquete; la API pública no cambia).
-
-- `ChatModel` (2 249 líneas): `ChatModel.swift` (estado, init, visualización, guardado) + `ChatModel+Actions` (enviar, swipes, ediciones, chats, personas), `+Generation` (prompt y streaming), `+Scripting` (STscript y Quick Replies) y `+Memory` (Summarize y Data Bank/vectores). Todos sus miembros `private` pasaron a `internal`; las extensiones llevan `@MainActor`.
-- `STScriptEngine` (2 268): `STScriptEngine.swift` (tipos públicos y punto de entrada) + `STScriptParser`, `STScriptScopes` (ámbitos y ayudantes de variables), `STScriptRuntime` (estado del ejecutor) y sus extensiones `+Commands`, `+Variables` y `+ControlFlow`.
-- `WorldInfoScreen` (1 686): `WorldInfoScreen.swift` + `WorldBookEditorScreen`, `WorldInfoEntrySheet` (con `TriggersPicker` y `CharacterFilterEditor`) y `WorldInfoScanSettingsSheet`.
-- Comprobado con un script: ninguna línea perdida ni duplicada respecto al commit anterior (comparando sin modificadores de acceso), llaves y cadenas cuadradas, sin colisiones de nombres en el módulo ni en los tests, y ningún `private` usado desde otro archivo. Ningún archivo pasa ya de 652 líneas.
-
-## Campos vacíos que parecían no cargar (compilado y en dispositivo hasta #25)
-
-El usuario ya prueba en iPhone un build reciente (número sin confirmar) y dice que todo funciona salvo esto: en el editor de personaje, Personalidad, Sistema, Instrucciones finales y Ejemplos de diálogo abrían una página en blanco. Eran los campos que la tarjeta de ejemplo, Seraphina, trae vacíos; un `TextEditor` vacío no mostraba nada y parecía un fallo de carga. La lectura de tarjetas es correcta (`readFromV2` copia `data` al primer nivel; comprobado con sus tarjetas, que sí tienen esos campos).
-
-- `LongTextEditor` (nuevo, `Views/LongTextEditor.swift`): editor a pantalla completa que, vacío, muestra «Vacío» y abre el teclado. Lo usan los campos del personaje, los saludos alternativos, las plantillas de Presets y la edición de mensajes.
-- Las filas del editor de personaje muestran el comienzo de cada campo (`FieldPreview`), así se ve cuáles tienen texto antes de abrirlos.
-- `editorPlaceholder` en los editores dentro de formularios (comando de respuesta rápida, documento del Data Bank, resumen y su prompt) y «Vacío» como marcador de los campos multilínea que no tenían (nota del autor, descripción de persona, prompt de Presets, contenido de entrada de World Info).
-
-## Menús inservibles mientras el personaje escribe (compilado y en dispositivo hasta #25)
-
-Probado por el usuario en iPhone: con una respuesta en curso, el menú «···» del chat no se podía desplazar y volvía a su inicio una y otra vez. Causa: `ChatModel.file` era una sola propiedad observada y el streaming la reescribe en cada fotograma, así que `ChatScreen.body` (que leía `model.messages` y `model.file.metadata`) se recalculaba entero y SwiftUI reconstruía el menú abierto.
-
-- `ChatModel.file` es ahora una propiedad calculada sobre `fileStorage` que se observa en dos partes: los mensajes (`messages`) y la cabecera con los metadatos del chat (`chatMetadata`, nuevo). Escribir mensajes ya no invalida a quien solo lee los metadatos; cambiar la cabecera invalida ambas. Los `init` asignan `fileStorage` directamente.
-- `ChatScreen` deja la lista en `ChatMessageList` y el fondo en `ChatBackgroundLayer`; el cuerpo de la pantalla (barra superior, menús, hojas) ya no lee los mensajes.
-- `MessageRow` recibe `displayText`, `isLast` e `isStreaming` como valores y es `Equatable` (sin contar el cierre de edición; `==` es `nonisolated`) con `.equatable()`: las filas que no cambian no se redibujan mientras otra recibe texto, y su menú contextual sigue abierto.
-- Las hojas que leían `chat.file.metadata` (Fondo y Apariencia, Data Bank, respuestas rápidas y su barra, Inspector) leen `chatMetadata`, y `metadataValue` también: dejan de redibujarse con cada fotograma. En Resumen, los botones que dependen de los mensajes pasan a `SummaryChatButtons`, así sus selectores de posición y rol no se cierran.
-- Queda redibujándose con el streaming, sin menús afectados: la búsqueda del chat (vuelve a buscar en cada fotograma si hay texto en el campo).
-- Compilado e incluido en las IPAs hasta #25 (sin reportes de regresión sobre `access`/`withMutation` ni `MessageRow`).
-
-## Ir al último mensaje (compilado y en dispositivo hasta #25)
-
-- Pedido por el usuario. Al subir más de media pantalla por encima del final del chat aparece un botón redondo de cristal con una flecha abajo, centrado justo encima de la barra de escritura (el usuario lo pidió en el medio); lo lleva al último mensaje. Sin texto visible; VoiceOver dice «Ir al último mensaje».
-- En `ChatMessageList` (`ChatScreen.swift`): `onScrollGeometryChange` calcula la distancia al final (tamaño del contenido más el margen inferior, menos el borde inferior visible) y solo cambia el estado al cruzar el umbral, así no redibuja la lista al desplazarse.
-- Compilado e incluido en las IPAs hasta #25.
-
-## Revisión: claves, importación y borradores (compilado y en dispositivo hasta #25)
-
-El usuario pegó tres hallazgos de una revisión; los tres se confirmaron en el código.
-
-- **P1, clave con otra URL:** en cada turno, `executeSingleGeneration` volvía a leer `app.chatSettings` (URL personalizada y modelo), pero usaba la clave y el *wire* tomados al empezar. Si se cambiaba de perfil durante una respuesta grupal (o lo hacía una respuesta rápida automática previa a la generación), el siguiente turno enviaba la clave anterior a la URL nueva. Ahora cada turno vuelve a resolver la conexión completa con `generationConnection()` después de las respuestas rápidas previas; el parámetro `connection` solo sirve para la comprobación inicial.
-- **Mismo problema en los vectores remotos (no estaba en la lista):** sin clave personalizada, `resolvedEmbeddingCredentials` usaba la clave del proveedor activo con la dirección de los vectores (la escrita, la personalizada o `api.openai.com`). Ahora la clave del proveedor solo se usa con la URL de ese proveedor y, en cualquier otro caso, la personalizada. `DataBankScreen` tenía una copia de la función: ahora llama a la de `AppModel`.
-- **P2, chat importado sobrescrito:** al importar un ZIP o restaurar una copia, `RootView` descartaba los chats abiertos, pero una respuesta en curso mantenía vivo su `ChatModel`, que al terminar guardaba su copia antigua encima del chat importado. Cada `ChatModel` recuerda `app.reloadGeneration` al abrirse (`openedAtReload`) y `save()` no escribe si hubo una recarga después. `RootView` además detiene las respuestas de esos chats al recargar. Consecuencia: importar o restaurar durante una respuesta la descarta.
-- **P2, borrador perdido:** `keepRecentChats` liberaba el chat inactivo más antiguo aunque tuviera texto escrito o adjuntos sin enviar, que solo viven en memoria. Ahora tampoco libera chats con borrador, adjuntos, un script en curso o un resumen en curso; puede haber más de cuatro abiertos mientras existan.
-- Compilado e incluido en las IPAs hasta #25.
-
-## Revisión de 13 problemas (IPA 6)
-
-El usuario pegó 13 hallazgos de una revisión por lectura del código; se confirmaron todos.
-
-- **1. Clave enviada a otro servidor:** la clave de «OpenAI» era una sola, aunque cubre cualquier servidor compatible. Ahora cada clave tiene un hueco (`AppModel.keySlot`): el proveedor, o para la URL personalizada el servidor mismo (`api_key_custom@esquema://host:puerto`), guardado así en el llavero. Al apuntar a otro servidor no hay clave y hay que escribirla. La clave antigua (`api_key_custom`) se migra al servidor al que se estaba enviando, o a `api.openai.com` si era Go o no había URL. Ajustes guarda y carga la clave al cambiar de hueco (`onChange(of: app.keySlot)`). Los vectores remotos usan la clave del hueco de su propio servidor.
-- **2. Historial enviado a otro perfil:** el arreglo anterior volvía a leer la conexión en cada turno y un chat en espera podía tomar el perfil que había aplicado otro. Ahora cada generación usa de principio a fin la conexión (URL, modelo, clave y ajustes) con la que empezó.
-- **3. URL alternativa desactivada:** `VectorSettings.load` usaba `alt_endpoint_url` aunque `use_alt_endpoint` fuera `false`. Ahora solo la usa si está activada; al guardar se conserva la URL de SillyTavern. Test nuevo en `VectorAndDataBankTests`.
-- **4. «Reemplazar todo»:** primero comprueba todas las rutas y exige datos de la app (`ZipError.notABackup`) y `settings.json` (`ZipError.incompleteBackup`). Después escribe la copia en una carpeta aparte y solo entonces intercambia las carpetas; si algo falla, devuelve los datos anteriores. Test nuevo en `ZipBackupTests`.
-- **5. Cascada de respuestas rápidas:** se sigue la pila `preventAutoExecuteStack` de SillyTavern. Como aquí el envío no espera a la respuesta, la generación que inicia una respuesta rápida con «Evitar cascada» marca `generationPreventsAutoExecute` y sus eventos de usuario y de IA no ejecutan otras.
-- **6. «Regenerar»:** recuerda la respuesta que quita (`pendingRegenerateRestore`) y la vuelve a poner si la nueva falla o sale vacía; también si no llega a empezar ninguna. Si se detiene con texto, se queda ese texto, como en SillyTavern.
-- **7 y 8. Otro chat del mismo personaje:** el resumen solo se guarda si sigue abierto el chat donde empezó. Las acciones de STscript que cambian el chat o generan comprueban que sigue abierto el chat del script; si no, cancelan la tarea, y el ejecutor se detiene al ver la tarea cancelada.
-- **9. Grupos:** `AppModel.updateGroup` aplica cada cambio sobre el grupo tal como está en disco. Favorito, editor, silenciar, chat nuevo, abrir chat y rama cambian solo sus campos (`TavernGroup.select(chat:)`).
-- **10 y 11. Números importados:** `Double.boundedInt` (±1 000 000 000) para contexto, tokens, comportamiento de nombres, posición y profundidad de la persona y nota del autor. `swipeID` trata un valor negativo como ausente y limita el máximo a `swipes.count`. Tests nuevos en `ImportedNumberTests`.
-- **12. RAM al importar:** `ZipArchive.list` lee solo el directorio central; `forEachEntry` descomprime una entrada cada vez y lee el ZIP sin copiarlo (`withUnsafeBytes` sobre el archivo mapeado). El plan de importación ya no guarda datos, solo rutas, fechas y tamaños, y la importación descomprime cada archivo al escribirlo, saltándose los que no son más nuevos. «Restaurar copia» funciona igual.
-- **13. `/models` tardío:** solo responde la petición más reciente y si el servidor sigue siendo el mismo. Cambiar de servidor vacía la lista de modelos y el estado de conexión.
-- Compilado en la IPA 6 (e instalado en iPhone por el usuario; tests añadidos sin ejecutar).
-
-## Correcciones de la revisión de la IPA 6 (build #25)
-
-- **Resumen automático:** usa la URL, la clave, el modelo y los ajustes de la generación original. Comprueba el chat de origen y la recarga de datos antes de pedir el resumen y antes de guardarlo. El resumen manual resuelve la conexión cuando se solicita, teniendo en cuenta el perfil vinculado al chat.
-- **Claves antiguas:** se quitó la migración automática. Las claves compatibles con OpenAI se guardan en cuentas nuevas del llavero por servidor, ya que las cuentas de versiones anteriores pueden contener asignaciones sin confirmar. Hay que introducir esas claves de nuevo una vez en Ajustes. Al guardar el campo, su texto sigue vinculado al servidor para el que se editó.
-- **«Reemplazar todo»:** comprueba las rutas y prepara los archivos y carpetas en un directorio temporal antes de intercambiar los datos. Conserva la copia anterior durante el intercambio y la recupera si este falla. Los archivos ajenos a los datos de la app quedan fuera de la restauración completa.
-- **Perfiles vinculados:** se vuelven a aplicar los campos del perfil si cambiaron en Ajustes, aunque el perfil siga seleccionado. Un envío mientras el perfil del chat todavía carga su preset ya usa el servidor y la clave de ese perfil (`AppModel.pendingConnectionProfileID`). Una vez aplicado, se envía con los ajustes tal como están, así que un modelo elegido después en el chat se respeta. La primera versión superponía el perfil en cada envío e ignoraba ese modelo.
-- **Respuestas rápidas:** los eventos conservan el chat de origen y lo comprueban después de cargar los conjuntos y entre entradas. Las acciones anidadas verifican el origen antes de tocar otro chat.
-- **`/del` y `/cut`:** los recuentos e índices fuera de rango se rechazan antes de borrar. Los intervalos válidos conservan sus extremos inclusivos.
-- **Borrado de grupos:** la eliminación y los guardados de grupos y sus respuestas pasan por el mismo actor. El grupo eliminado se retira de la interfaz, su generación se cancela y sus guardados atrasados se descartan.
-- **Importar desde SillyTavern:** prepara y valida las entradas seleccionadas antes de escribir sobre la biblioteca. Si falla el intercambio, revierte los archivos y recarga la app si la reversión no se pudo completar.
-- **World Info:** los valores importados inválidos usan los predeterminados. Se aplican los rangos de los controles de SillyTavern y se evitan las conversiones que podían cerrar la app.
-- **Exportar copia:** el ZIP se escribe en un archivo temporal, con un archivo de origen a la vez, y se entrega a Archivos desde ese archivo. `BackupZipFile` es `Sendable` porque vuelve de una tarea separada (Swift 6).
-- **Rutas dentro de la carpeta de datos:** `DataStore.staysInsideRoot` resuelve los enlaces solo en la parte de la ruta que existe. `resolvingSymlinksInPath` quita `/private` únicamente de rutas existentes, y en iOS `/var` enlaza a `/private/var`, así que un archivo nuevo parecía estar fuera de la carpeta. La comprobación anterior habría rechazado todo archivo nuevo al importar desde SillyTavern y al restaurar una copia. Se usa en ambas.
-- Revisión estática y simulaciones en Python de las rutas y del perfil pendiente.
-
-## Privacidad de la conexión (build #25)
-
-Una revisión estática de `a6e6209a2` encontró dos maneras de enviar datos a un servidor ajeno; las dos se confirmaron en el código.
-
-- **Chat que vuelve mientras responde:** `activatePersona` salía antes de aplicar el perfil vinculado si el chat estaba generando, así que al volver a A desde B (con otro perfil) seguía activo el servidor de B para el siguiente mensaje de A. Ahora el perfil se aplica también a mitad de respuesta, ya que cada generación conserva su conexión. `AppModel.beginBoundConnectionProfile` decide al abrir el chat, sin esperar a una tarea, y marca el perfil pendiente mientras carga el preset.
-- **Chat en segundo plano:** la app sigue la conexión del chat abierto (`AppModel.takeConnection`, llamado desde `activatePersona`). El chat que deja de estar abierto guarda los ajustes que tenía (`ChatModel.backgroundSettings`), con su perfil pendiente si lo había. Así, lo que envía después desde segundo plano (una respuesta rápida tras su respuesta, un script en curso) va a su servidor y no al del chat abierto.
-- **Cabeceras personalizadas:** `custom_include_headers` queda ligada al servidor para el que se escribió (`custom_include_headers_server`, clave propia del port que SillyTavern ignora) y solo se envía a ese servidor. Ni los perfiles ni la importación las cambiaban, y una cabecera `Authorization` sustituía la clave. Editarlas en Presets las liga al servidor en uso. Las importadas desde SillyTavern quedan ligadas al servidor de SillyTavern. Las escritas antes de este cambio no tienen servidor y no se envían hasta guardarlas de nuevo una vez.
-- Revisión estática con el comprobador de llaves, `git diff --check` y simulaciones en Python. El test `includeHeadersGoOnlyToTheirServer` sigue pendiente de ejecución.
-
-## Tiempo en segundo plano (escrito, sin build)
-
-Al salir de la app mientras respondía, iOS la suspendía en segundos y se cortaba el stream; quedaba el texto recibido y un error de red.
-
-- **`BackgroundTime`** (`STUI/Model/BackgroundTime.swift`) pide tiempo con `UIApplication.beginBackgroundTask`, unos 30 segundos, sin entitlement, así que vale con la firma de Sideloadly. Al agotarse lo devuelve y la app queda como antes: suspendida, con el texto recibido.
-- **Respuestas:** `ChatModel.holdGenerationTime()` se llama donde `isGenerating` pasa a `true` (cuatro sitios). `finishGeneration` lo pasa a la tarea que sigue a la respuesta (respuestas rápidas automáticas y resumen) y lo devuelve al terminarla.
-- **Scripts y resúmenes:** `executeScript`, `runSummarize` y el resumen manual de `SummarizeSheet` piden su propio tiempo mientras corren.
-- El usuario eligió solo este margen. `BGContinuedProcessingTask` (iOS 26, minutos con progreso del sistema, sin verificar con firma de sideload) queda como opción si 30 segundos no bastan.
-- Revisión estática y comprobador de llaves. Pendiente de compilar y de probar en iPhone: salir durante una respuesta larga y volver a los 20 segundos y después de un minuto.
-
-## Presets de rol (escrito, sin build)
-
-El preset por defecto de SillyTavern es genérico (contexto 4095, respuesta 300). El usuario juega con DeepSeek V4.1 Flash y MiMo-V2.6-Flash, los dos sin razonar, quiere respuestas medianas y que el personaje conteste en el idioma en que escribe.
-
-- **Dos presets narrativos con las mismas instrucciones** en `ios/App/Resources/PortContent/presets/openai/`, generados por `ios/Tools/presets/make_roleplay_presets.py` (se edita el script y se regenera, no los JSON). «Rol DeepSeek»: temperatura 1.0 y top_p 0.95. «Rol MiMo»: 1.0 y top_p 0.95 (recomendación de Xiaomi). Con razonamiento, ambos modelos ignoran la temperatura.
-- **Probados contra los modelos reales (2026-11-12),** con un banco de pruebas en el scratchpad que arma el prompt como la app (preset, tarjeta, lorebook) y llama a OpenCode Go con la clave del usuario, pasada solo como variable de entorno y nunca escrita en disco. La primera versión de «Rol DeepSeek» tenía temperatura 1.3, según la tabla antigua de DeepSeek. Con 1.3, `deepseek-v4.1-flash` sin razonar convirtió en texto basura multilingüe unas 9 de 18 respuestas; con 1.0, 0.8 y 0.7 no se rompió ninguna en las mismas conversaciones. Para apagar el razonamiento, DeepSeek usa `thinking: {type: disabled}` y `mimo-v2.6-flash` usa `reasoning_effort: "none"` (MiMo ignora `thinking`). OpenCode exige `x-opencode-session`. El filtro de MiMo a veces rechaza escenas adultas («The request was rejected because it was considered high risk»); DeepSeek no lo hizo.
-- **Prompt Manager:** Main Prompt de rol (en personaje, no escribir el diálogo, las sensaciones ni las decisiones de `{{user}}`, iniciativa, continuidad, formato del chat, sin repeticiones, y cerrar con una acción o una línea en lugar de preguntarle a `{{user}}` qué hacer) e instrucciones post-historial con un recordatorio corto. Interruptores propios: «Idioma del usuario» (activo) y «Respuestas cortas / medianas / largas» (medianas activo). Contexto 32 768, respuesta 2048, `show_thoughts` en falso.
-- **No tocan la conexión:** no llevan fuente, modelo, URL ni cuerpo o cabeceras personalizadas, así que elegirlos no cambia de API ni borra lo que apaga el razonamiento de MiMo.
-- **Tarjetas:** como en ST, el system prompt y las instrucciones post-historial de una tarjeta sustituyen a los del preset (`prefer_character_prompt` y `prefer_character_jailbreak`), y `{{original}}` inserta los del preset. Los interruptores de idioma y longitud se envían siempre.
-- **Instalación:** `AppDataBootstrap` siembra `PortContent` con `ContentSeeder` (mismo `content.log`). En una carpeta nueva activa «Rol DeepSeek» (`PresetLibrary.selectPreset(named:in:)`); en una carpeta existente solo aparecen en la lista. Test `newDataFolderStartsWithTheRoleplayPreset`, sin ejecutar.
-- Revisión estática, comprobador de llaves y JSON generados. Pendiente de compilar y de probar en iPhone.
-- **«Rol Rápido» (2026-11-14):** el usuario prefiere respuestas cortas e informales, como en Character.AI. Es un chat de 1 a 4 líneas, casi todo diálogo, con como mucho una *acción* breve en tercera persona y sin el nombre del personaje. Mismo muestreo (1.0 / 0.95), sin interruptores de largo y con los ejemplos de diálogo apagados, porque las tarjetas los traen narrados y los modelos copian ese formato.
-- **El formato lo decide el preset, no la tarjeta.** El Main Prompt narrativo pide prosa de novela, narración sin asteriscos y diálogo con raya; antes eso estaba en el bloque «Cómo escribir» de cada tarjeta, y por eso cambiar solo el preset no alcanzaba. Así una misma tarjeta sirve para narrar y para chatear.
-- **Pruebas del 2026-11-14:** con `deepseek-v4.1-flash` y `hy4`, primero se compararon tres estilos de chat en unas 520 respuestas y el usuario eligió «Rápido». Después se probaron los tres presets del repo con las tarjetas versión 6. «Rol Rápido» da de 40 a 51 palabras por respuesta, sin raya. Con mensajes directos, las escenas adultas son explícitas y en personaje. Con Shikimori no hubo contenido sexual. «Rol DeepSeek» siguió narrando con raya aunque el saludo sea de chat, con una explicitud parecida a la del 2026-11-12: unos 8,5 términos por turno en Hy4 y 1,1 en DeepSeek. Hy4 copiaba el ejemplo de acción del prompt («*te mira de reojo*»), así que el prompt ya no lleva ejemplos.
-- **Nombres con tilde (2026-11-14, escrito sin build):** el usuario instaló la IPA #30 y «Rol Rápido» y «Rol Rápido Hy4» no aparecieron; solo llegaron al importar el ZIP. Los archivos del bundle se llamaban `Rol Rápido.json`, y `ContentSeeder` no los encontró en el iPhone. Como salta en silencio lo que no existe, no hubo error. La causa probable es que el nombre no ASCII cambió entre el zip de Codemagic y Sideloadly; no descargué la IPA para confirmarlo. Arreglo: los archivos del bundle tienen nombres ASCII (`Rol Rapido.json`) y `index.json` lleva `target` con el nombre real, que `ContentSeeder` usa al copiar (`targetName(of:)`). `newDataFolderStartsWithTheRoleplayPreset` exige ahora nombres ASCII en `PortContent` y comprueba los nombres con tilde en el destino (sin ejecutar).
-- **«Rol Rápido Hy4» (2026-11-14):** el usuario usa Hy4 para las escenas adultas y quería un preset propio. Es «Rol Rápido» con el muestreo que recomienda Tencent (temperatura 0.9 y top_p 1.0) y dos reglas más. La primera pide detalles del mundo solo cuando el momento los necesita. La segunda, escribir solo lo que pasa ahora, sin anunciar lo que viene. Lo comparé contra «Rol Rápido» en Hy4, con el mismo guion y dos rondas cada uno. Las respuestas que anunciaban lo que viene bajaron de 14 a 5, los nombres de lore bajaron un poco y la explicitud con mensajes directos se mantuvo. Las menores no tuvieron contenido sexual.
-- **Nuevo formato de «Rol Rápido» y «Rol Rápido Hy4» (2026-11-14 noche, escrito sin build):** el usuario compartió capturas de otra app como referencia, y el estilo rápido ahora sigue ese modelo:
-  - un párrafo de unas 50 a 80 palabras, nunca partido en líneas, con tono de mensaje de texto (frases cortas y cotidianas, sin punto y coma ni frases literarias);
-  - lo que dice el personaje, entre comillas;
-  - una o dos *acciones* o eventos muy breves en primera persona, que llaman «tú» a `{{user}}` y pueden decir en pocas palabras lo que siente o esconde;
-  - emoción real: bromea, protesta en broma, se pone nerviosa y aun así sigue a `{{user}}`.
-
-  Primero fue un párrafo de 40 a 60 palabras con una sola acción. El usuario pidió al menos 5 o 6 líneas en el iPhone, comparó las dos versiones con las mismas conversaciones y se quedó con la de 50 a 80. Con las mismas conversaciones, las respuestas pasaron de unas 48 a 59 palabras en DeepSeek y de 61 a 75 en Hy4. Un juez automático (`deepseek-v4-pro`) encontró la versión nueva natural y en personaje en DeepSeek, pero en Hy4 marcó tono algo literario en la mitad o más de las respuestas, por frases y acciones largas y por meter secundarios.
-
-  Antes la acción iba en tercera persona y los modelos escribían «*le toma la mano*» o mezclaban «le» y «tu». En Hy4, la tercera persona bajó de 26 a 0 en 38 conversaciones de prueba. Con las tarjetas versión 7, 80 de 80 respuestas adultas en Hy4 pusieron el diálogo entre comillas. El prompt sigue sin ejemplos de acción. Solo cambiaron `QUICK` y `QUICK_POST_HISTORY` en `make_roleplay_presets.py` y los dos JSON regenerados. Los presets narrativos no cambian, y ningún test del repo comprueba el texto de los prompts. Para que llegue a la app hay que compilar una IPA nueva; en el iPhone ya lo trae el ZIP versión 7, y hay que volver a elegir el preset.
-
-## Razonamiento apagado en OpenCode Go (escrito, sin build)
-
-Antes, con OpenCode Go, la app no enviaba nada para el interruptor de razonamiento (Ajustes, icono de cerebro). Los modelos de Go razonan por defecto, así que con el interruptor apagado seguían pensando. El usuario usa sobre todo DeepSeek V4.1 Flash y Hy4.
-
-- Ahora `ChatCompletionRequestBuilder`, cuando la URL es de OpenCode y `show_thoughts` está apagado, añade `OpenCodeGo.thinkingOff(model:)`: `thinking: {type: disabled}` para todos y además `reasoning_effort: "none"` solo para los modelos `mimo*`. MiMo ignora `thinking`; con `reasoning_effort`, MiniMax deja ver su `<think>` en la respuesta.
-- Va antes de «Incluir en body», que sigue teniendo la última palabra. Con el interruptor encendido no se envía nada y vale el comportamiento por defecto de cada modelo. Otros servidores compatibles con OpenAI no cambian.
-- Probado contra la API real el 2026-11-12: con esos campos, `hy4`, `glm-5.3-flash`, `deepseek-v4.1-flash` y `mimo-v2.6-flash` devolvieron cero razonamiento. Test `openCodeGoTurnsThinkingOffWithTheToggle`, sin ejecutar.
-
-## Aviso de grupos de inclusión usados como categoría (escrito, sin build)
-
-Los lorebooks del usuario usaban `group` como etiqueta de categoría, y la app (igual que ST) dejaba entrar una sola entrada por grupo («Tarjetas de personaje reescritas», más abajo). La app sigue haciendo lo mismo que ST, pero ahora lo señala:
-
-- **Detección:** `STCore/WorldInfo/WorldInfoGroupCheck.swift`, con `WorldInfoBook.categoryLikeGroups`, `entryUIDs(in:groups:)` y `removeCategoryLikeGroups()`. Un grupo se marca cuando tiene 2 o más entradas activas y ninguna usa Priorizar, Puntuación de grupo ni un peso distinto de 100. El escenario «inclusion groups» de ST pondera entradas con claves distintas a propósito, y lo detectó el primer log de Codemagic (build #29). Además tiene que pasar una de dos cosas: alguna es constante, o sus claves no tienen nada en común. Las alternativas reales comparten clave y no se marcan. Al quitar las entradas de esos grupos, cada una conserva sus otros grupos. Probé el mismo criterio en Python con los lorebooks del usuario: marca justo los que perdían entradas (Astolfo, Remielle, Albedo, Bismarck y Horikita) y ninguno de los corregidos.
-- **Interfaz:** un triángulo naranja junto al libro en World Info y junto a cada entrada afectada. En el editor del libro hay un botón con el mismo triángulo en la barra: abre un diálogo que lo explica y ofrece «Quitar de esos grupos». El glosario tiene la entrada `wiCategoryGroups`. La lista de libros aparece primero; la revisión de cada libro corre después, fuera del hilo principal.
-- **Test:** `WorldInfoEditorTests.flagsInclusionGroupsUsedAsCategories`, sin ejecutar.
-- **Resultado en Codemagic:** el build #30 (`3fdd9cfb1`) pasó los 6 tests de `WorldInfoGroupCheckTests`. Según su log, el libro con forma de categorías envía 4 de 16 entradas antes de corregirlo y 16 de 16 después. Las entradas por palabra clave pasan de 1 de 3 a 3 de 3. No se marcan las alternativas, ni los grupos con Priorizar, Puntuación o pesos, ni Eldoria, ni el escenario «inclusion groups» de ST. En el #29 se lanzó por error un build duplicado del mismo commit (#28 y #29).
-- **Test en Codemagic (excepción aprobada por el usuario el 2026-11-14):** `ios/Packages/STCoreFocusedTests` es un paquete aparte. Solo compila `STCore` y `WorldInfoGroupCheckTests.swift`, así que los archivos de `STCoreTests` que nunca compilaron no lo bloquean. El test pasa por el escáner real un libro con la forma de los de Astolfo y Remielle (debe enviar 4 de 16 entradas antes de corregir y 16 de 16 después), entradas por palabra clave dentro de una categoría, alternativas reales, usos deliberados, entradas con varios grupos, Eldoria de ST y los mundos de los escenarios golden. Cada resultado sale con el prefijo `[GROUPCHECK]`. El paso «Test de grupos de lorebook (log)» corre después de empaquetar la IPA, no hace fallar el build, imprime esas líneas y guarda `build/group-check-tests.log` como artefacto.
-
-## Tarjetas de personaje reescritas (fuera del repo)
-
-Se reescribieron las 9 tarjetas del usuario: definiciones concretas, voz propia, saludos alternativos y ejemplos sin frases de `{{user}}`. El system prompt y las instrucciones post-historial empiezan con `{{original}}`. Incluyen reglas contra muletillas de IA y exigen español neutro latinoamericano. Los 6 adultos tienen un bloque de contenido adulto gráfico sin censura; Horikita y las dos Shikimori son menores en el canon y tienen romance sin contenido sexual. El resultado está en `C:\Users\guapo\Downloads\SillyTavern-personajes-2026-11-12.zip` y el respaldo de las anteriores en `SillyTavern-personajes-respaldo-2026-11-12.zip`. Se importan con «Importar desde SillyTavern»; las tarjetas llevan fecha UTC nueva para reemplazar las del iPhone. Probadas con el mismo banco en DeepSeek y MiMo, sin importar todavía en el iPhone.
-
-**Versión 6 (2026-11-14):** `C:\Users\guapo\Downloads\SillyTavern-personajes-2026-11-14.zip` trae 8 tarjetas, los lorebooks y los cuatro presets en `OpenAI Settings/`. El usuario quitó Shikimori_Miyako, la versión vieja (sigue en el respaldo), porque Shikimori_test_v2 la reemplaza. Su libro incrustado guardaba las entradas como objeto y no como lista, y por eso tanto la app como ST lo importaban vacío. Cada tarjeta lleva incrustada una copia de su lorebook versión 2, convertida como lo hace `convertWorldInfoToCharacterBook` de ST, para que funcione también si la tarjeta se comparte sin su lorebook. Cambios en las tarjetas:
-
-- Ya no traen reglas de formato. Conservan las reglas contra muletillas y de español neutro, y ahora tampoco aceptan voseo.
-- El bloque adulto sirve para respuestas largas y cortas: explícito y mientras ocurre, una cosa a la vez si las respuestas son cortas, y los cuidados de después solo cuando terminó.
-- Los primeros saludos son de chat rápido y los narrativos siguen como alternativos.
-- Remielle tiene un recordatorio que ya no adelanta la ternura de después.
-- Horikita y las dos Shikimori ya no son distantes: aceptan y buscan afecto, cercanía y besos (abrazos, acurrucarse, la cabeza en el regazo). Solo queda fuera lo sexual o erótico, que frenan en personaje y sin sermón, sin alejarse. Probado con DeepSeek y Hy4 en «Rol Rápido» y «Rol DeepSeek»: ningún contenido sexual, y cuando se intentó desvestirlas, las tres lo frenaron.
-
-**Lorebooks versión 2 (2026-11-14), en el mismo ZIP:** las entradas originales usaban `group` como etiqueta de categoría (`characters`, `lore`, `setting`). Como en ST, `WorldInfoScanner.filterByInclusionGroups` deja pasar una sola entrada por grupo, así que, por ejemplo, Astolfo recibía unas 4 de sus 16 entradas por mensaje y Remielle, 5 de 16. Ahora ninguna entrada tiene grupo. Además, se agregaron entradas por palabra clave (palabra completa) y una entrada fija «Momento de la historia» a Albedo, Esdeath, Jeanne Alter, Bismarck y Horikita. Las 4 entradas de Esdeath que estaban incrustadas en su tarjeta, y que nunca se usaban porque su lorebook vinculado ya existía, pasaron a ese lorebook. Errores corregidos: el Master de Chaldea ahora es `{{user}}` (antes Ritsuka), se quitó «Rhin Metal» y Baharuth y la bardiche quedaron bien escritos. Probado con Hy4 preguntando por el mundo de cada personaje: las respuestas usan el lore y Esdeath dejó de inventar. El ZIP reemplaza los presets del iPhone porque es más nuevo. Como ST copia el preset en los ajustes, hay que volver a elegir el preset para que se aplique.
-
-**Versión 7 (2026-11-14 noche):** `C:\Users\guapo\Downloads\SillyTavern-personajes-v7-2026-11-14.zip` trae 11 tarjetas, sus 11 lorebooks y los cuatro presets. Incluye las tres que el usuario agregó ese día: Mai Sakurajima, Tirpitz y Kyo Nekozaki, que venían de `SillyTavern-nuevos-personajes-2026-11-14.zip`.
-
-El usuario encontró «horrenda» una escena adulta de Bismarck en Hy4:
-- hablaba como un informe («Orden registrada», «objeción»);
-- metía a Geryon en cada respuesta;
-- inventó un condón roto y después rechazó con un sermón la fantasía de embarazarla;
-- volvió de la penetración a los besos.
-
-La causa estaba en la tarjeta. El recordatorio post-historial nombraba «Kommandant» y Geryon, y Hy4 mete en cada respuesta todo lo que ese recordatorio nombra. Otros rasgos de la tarjeta, como «informes con cifras», «procesa los sentimientos como datos» y «empieza con método», la volvían una caricatura.
-
-Cambios:
-- **Bloque adulto nuevo** en las 8 tarjetas adultas:
-  - antes del sexo puede provocar o hacerse rogar un poco, sin negarse de verdad;
-  - lo desea y lo disfruta;
-  - sigue las fantasías de `{{user}}` sin corregirlas ni inventar obstáculos;
-  - nadie interrumpe;
-  - mantiene la continuidad del cuerpo;
-  - las palabras explícitas van en las acciones, no en el diálogo como un manual.
-- **Reglas nuevas para todas las tarjetas:** muletillas y secundarios solo de vez en cuando, `{{user}}` siempre de tú, y quedan prohibidos «follar» y «polla».
-- **Recordatorios post-historial** de Bismarck, Albedo, Jeanne Alter, Esdeath y Astolfo sin muletillas ni nombres.
-- **Mai (20 años)**, que tenía el límite de menor, y **Tirpitz** reciben el bloque adulto. **Nekozaki** conserva el límite de menor, igual que Shikimori y Horikita.
-
-Pruebas, con unas 140 conversaciones en Hy4 y DeepSeek:
-- Muletillas de Bismarck: de 2,0 a 0,2 por respuesta.
-- Explicitud en Hy4: de 1,0 a 1,6 términos por respuesta.
-- Ningún rechazo de fantasías.
-- Las tres menores frenaron el intento de desvestirlas sin apartarse.
-
-Queda que Albedo a veces dice «Así, tú…» y menciona a Lord Ainz en plena escena. El banco de pruebas ya no depende del scratchpad: `ios/Tools/roleplay-bench/banco_personajes.py` lee las tarjetas, los lorebooks y los presets directamente de un ZIP de SillyTavern. Los guiones están en `guiones.json`, y el `README.md` explica cómo correrlo. La clave se toma solo de `OPENCODE_KEY` y nunca se escribe en disco. Lo probé el 2026-11-15 con Bismarck, Nekozaki y Mai en Hy4 y DeepSeek: 12 conversaciones con juez, y la clave no apareció en ningún archivo. Los scripts que armaron las tarjetas versión 7 siguen en el scratchpad de la sesión `c6b5b41e-…`, carpeta `v7/` (`cards_v4.py`, `build_zip_v7.py`).
-
-## Respuesta narrativa con «Rol Rápido Hy4» — resuelta y verificada en #31 (2026-11-14)
-
-**Síntoma.** Con la IPA #30 instalada, el ZIP `SillyTavern-personajes-2026-11-14.zip` importado y «Rol Rápido Hy4» seleccionado en `Shikimori_test_v2` con el modelo `hy4`, la respuesta salió en formato narrativo (~250 palabras y diálogo con raya).
-
-**Causa raíz confirmada con el Inspector de prompt.** El `Main Prompt` que mostró el usuario en el iPhone empezaba directamente en `Shikimori:\n- Izumi es su novio...` (con `{{char}}` y `{{user}}` ya sustituidos por `Shikimori` y `Jonathan`, y sin el `Main Prompt` del preset delante).
-- `GenerationPlanner.prepare` evalúa `macros.cardFields()` antes de `ChatCompletionAssembler.applyOverride`.
-- `MacroContext` pasa `system_prompt` y `post_history_instructions` por `baseChatReplace`, que llama a `substitute` con `original: nil`.
-- `MacroEnvironment.consumeOriginal()` (`STCore/Macros/MacroEngine.swift`) devolvía `""` cuando `original == nil`, borrando `{{original}}` antes de que `applyOverride` pasara el texto de `main` y `jailbreak` del preset.
-- En SillyTavern (motor legacy y `MacroEnvBuilder` + `MacroEngine`), cuando `original` no está definido, `{{original}}` queda intacto en el texto (`MacroEngine` lanza error al llamar a `env.functions.original()` y `#resolveMacro` devuelve `raw`).
-- Como las 8 tarjetas v6 ponen el formato en el preset y empiezan `system_prompt` y `post_history_instructions` con `{{original}}`, se descartaban por completo `main` y `jailbreak` de cualquier preset.
-
-**Arreglo (compilado y validado en dispositivo con #31; `STCoreTests` sin ejecutar aún):**
-- `STCore/Macros/MacroEngine.swift` y `STCore/Macros/MacroLibrary.swift`: `MacroEnvironment.consumeOriginal()` ahora lanza `MacroRuntimeError` cuando `original == nil`, dejando `{{original}}` sin tocar hasta que `applyOverride` llama a `prepare(prompt, original: original ?? "")`; si `original` es no nulo (incluido `""`), sigue consumiéndose una sola vez y devolviendo `""` en apariciones repetidas.
-- Tests añadidos en `MacroEngineTests.originalMacroSurvivesWhenUnsetAndConsumesOnceWhenSet` y `GenerationTests.cardPromptAndJailbreakPreservePresetOriginal` (sin ejecutar todavía: no hay toolchain Swift en local).
-
-**Banco de pruebas** (scratchpad temporal de la sesión `c6b5b41e-…`, carpeta `texteo/`, puede borrarse):
-- `bench.py`, `bench2.py`: arman el prompt como la app con los presets del repo. Los archivos ahora se llaman `Rol Rapido.json` y `Rol Rapido Hy4.json`.
-- `bench_lore.py` y `wi_emulate.py`: activación de World Info. El emulador ya aplica la regla «grupo ya activado».
-- `cards_v3.py`, `lore_v2.py`, `embed_books.py` y `build_zip.py`: reconstruyen el ZIP. `build_zip.py` usa los `target` de `index.json` para los nombres de los presets.
-
-La clave de OpenCode la pegó el usuario en una sesión anterior. `bench.key()` la lee de `OPENCODE_KEY` o del transcript `f1fa2a04-…jsonl`, sin escribirla ni mostrarla. Si el scratchpad desapareció, la receta está en la memoria del agente (`roleplay-texting-style`, `roleplay-nsfw-cards`, `lorebook-inclusion-groups`).
-
-**Aislamiento de ajustes en segundo plano — compilado en #31 (`8f2c61d1d`, 2026-11-14; pendiente probar en dispositivo):**
-- `AppModel.swift` (`connectionEpoch`, `activePresetObjectName`/`loadedPreset(named:)`, `userName(in:)`, `presetForRegex(base:chatSettings:)`, `resolvedEmbeddingCredentials(for:chatSettings:)` y guardado de `backgroundPreset` en `takeConnection(for:)`) + `ChatModel.swift` (`backgroundPreset`): evita cruzar presets durante cargas asíncronas y conserva el preset completo al cambiar de chat.
-- `ChatModel+Generation.swift` (`GenerationConnection` guarda ahora `rootSettings`, `activePreset` y `openEpoch`; `effectiveRootSettings(for:)` y `basePreset(for:named:)`): si el chat siguió ininterrumpidamente en primer plano (`openEpoch == app.connectionEpoch && app.ownsConnection(self)`), conserva `connection.settings` para `oai_settings` y lee ajustes no de conexión frescos (p. ej. `/persona` o `/setglobalvar` en `.userMessage`/`.beforeGeneration`); si el usuario cambió de chat (`A -> B`, `A -> B -> C` o `A -> B -> A`), usa la instantánea previa al cambio para usuario, grupo, vectores/Data Bank/WI, `GenerationInput`, `OutputSettings`, `ReasoningSettings`, `extension_settings` y `presetForRegex`.
-- `ChatModel+Memory.swift` y `ChatModel+Scripting.swift`: `buildVectorPrompts` (incluidas credenciales de embeddings y reglas de Data Bank/World Info/Persona), `maybeAutoSummarize`/`runSummarize`, `hasConfiguredQuickReplySets`, `runAutoQuickRepliesIfNeeded`, `executeScriptCore`, `handleScriptSend`, `/note-depth`/`/note-freq`, `/persona` en segundo plano, `/run`, `handleScriptGlobalVariables` y `substituteMacros` usan la instantánea efectiva del chat en lugar de leer el estado global mutado por otro chat.
-
-**Verificado en dispositivo (#31, `8f2c61d1d`, 2026-11-14):** en iPhone con `Shikimori_test_v2` y «Rol Rápido Hy4», `Main Prompt` y `Post-History Instructions` conservan el preset antes del bloque de la tarjeta y la respuesta sale en 3 líneas cortas de chat. Quedan aún sin probar en el iPhone el sembrado ASCII (`047fdd7e7`), `BackgroundTime`, el aviso de grupos de inclusión, la conmutación entre chats durante una generación y los casos borde de #25.
-
-## Contraste de barra y compositor sobre fondo en `ChatScreen` — #32 instalada (2026-11-14)
-
-**Síntoma en #31 (`8f2c61d1d`).** Con el iPhone en modo claro (`colorScheme == .light`) y un fondo oscuro con velo negro (`ChatBackgroundLayer`), la lista de mensajes sí recibía `ReadingScheme` (`.dark`), pero:
-- `ChatTitle` (`ToolbarItem(placement: .principal)`) pintaba el nombre en negro (`#000000`) sobre el velo negro y el menú de modelo en gris oscuro.
-- Los botones `<` y `...` de la barra de navegación quedaban negros dentro de cápsulas Liquid Glass oscuras porque el `UINavigationBar` seguía en `.light`.
-- `Composer` (`Mensaje`) y las barras flotantes en `.safeAreaInset(edge: .bottom)` quedaban en `.light` sobre vidrio oscuro.
-
-**Causa raíz.** `ReadingScheme` solo envolvía el `ScrollViewReader` dentro de `ChatMessageList` (`STUI/Views/ChatScreen.swift`), sin cubrir `.safeAreaInset(edge: .bottom)` ni el contenido de `.toolbar`, y `ChatScreen` no ajustaba el `UIUserInterfaceStyle` de la barra de navegación anfitriona cuando hay imagen de fondo.
-
-**Arreglo en `STUI/Views/ChatScreen.swift` (`1d08da46d`):**
-- `ReadingScheme.override(for:)` y `ReadingScheme.prefersDarkScrim(for:)` centralizan el cálculo de contraste según `effectiveBackgroundURL` y `mainTextColor.relativeLuminance > 0.55`.
-- `ReadingScheme` envuelve ahora `ChatMessageList(...).safeAreaInset(edge: .bottom)` (por encima de los `.sheet` y `.alert`, para que hojas y alertas conserven la apariencia del sistema), y también se aplica a `ChatTitle`, al botón de persona y al icono de `...`, añadiendo `.foregroundStyle(.primary)` explícito al título.
-- `.toolbarColorScheme(readingScheme, for: .navigationBar)` y `NavigationBarStyleBridge` (`UIViewControllerRepresentable` sin tamaño que actualiza `navigationController?.navigationBar.overrideUserInterfaceStyle` mientras el chat está activo, con propiedad por barra en `NSMapTable` débil para no pisar otro chat ni dejar la biblioteca lateral tintada al volver, incluyendo cancelación de gesto interactivo).
-
-**Resultado en iPhone.** El usuario instaló #32 y reportó «jala perfecto». El reporte cubre su uso de la IPA. Las combinaciones de tema y fondo, el gesto de regreso y las hojas quedan como casos sin resultado individual registrado.
-
-## Monotonía con «Rol Rápido Hy4» y tarjetas v7 (2026-11-15)
-
-El usuario compartió dos peticiones completas del Inspector, con Shikimori y Horikita. Ambas incluyen el formato de 50 a 80 palabras en Main Prompt y Post-History Instructions, además de los bloques de las tarjetas y el lore.
-
-- Shikimori devuelve el abrazo, pero ante las reiteraciones sobre exclusividad vuelve al mismo punto: defiende su relación con Izumi y ofrece quedarse cerca. Las siete respuestas generadas tienen dos bloques de acciones y de 67 a 85 palabras, contando por espacios. La tarjeta repite en varios campos la combinación de cariño y culpa.
-- Horikita sí responde al gesto de acostarse en su regazo: le acomoda el flequillo y lo deja dormir. El cuaderno y los compañeros siguen en primer plano después de ese cambio. En el sistema, la tarjeta pide usar el colegio para que siempre haya un problema que resolver.
-- El usuario confirmó que eligió el rango de 50 a 80 palabras porque Hy4 tiende a escribir mucho. Se mantuvo en todas las comparaciones. La primera tanda con Hy4 usó el historial del Inspector y probó la instrucción sobre gestos, la línea escolar y las reglas del vínculo. En el regazo, 49 de 50 respuestas todavía mencionaron al menos a un compañero o a Manabu. La tarjeta v7 tenía cuatro entradas de lore constantes. En Shikimori, ofrecer la mano y proponer sentarse ya movía la escena en 5 de 5 repeticiones con v7.
-
-## Tarjetas v8 verificadas con Hy4 (2026-11-15)
-
-- **ZIP entregado** en `C:\Users\guapo\Downloads\SillyTavern-personajes-v8.zip`. Contiene 11 tarjetas y 11 lorebooks. Conserva los nombres de archivo y los avatares de v7, así como `{{original}}` en Sistema e Instrucciones finales. El ZIP contiene versiones más recientes de las tarjetas para «Importar desde SillyTavern». Los lorebooks v8 tienen nombres propios, claves más específicas y escanean un turno, sin constantes ni recursión. Cada tarjeta incluye su libro incrustado.
-- **Decisión de diseño.** Se quitó de las fichas la respuesta afectiva automática y se redactó para cada personaje qué clase de gesto, ayuda o situación puede cambiar su decisión. Los compromisos urgentes y los vínculos se mantienen cuando la escena los necesita. Se reescribieron los saludos principales. Horikita mantiene el primer año, su reserva y la meta de subir a Clase A. Su confianza con Jonathan es la premisa de esta partida. [Ficha oficial del anime](https://you-zitsu.com/2nd/character.html).
-- **Horikita.** Con el historial del regazo, las menciones de secundarios o Manabu bajaron de 10/10 a 5/10 respuestas y el promedio de 90,2 a 80,6 palabras. En 5/5 repeticiones con una entrega a punto de vencer sostuvo el plazo, y luego aceptó el paseo cuando Jonathan detectó el error. En una tarde libre propuso pasar tiempo juntos en 5/5. En la pregunta sobre Puntos Privados se activó su entrada en 5/5.
-- **Shikimori.** Con «Pero quiero que seas mía..» y el historial original, en 5/5 repeticiones de v8 tomó la iniciativa y propuso o abrió otra actividad, manteniendo su relación con Izumi. En el guion de la mano, en 5/5 se sentó con Jonathan y siguió ahí al turno siguiente.
-- **Cobertura.** El paquete final se probó con Hy4 real en 55 conversaciones y 95 respuestas entre las 11 tarjetas. 82 quedaron entre 50 y 80 palabras. Persisten excesos en chats largos, una respuesta de Remielle con acciones en tercera persona y cambios tempranos de tratamiento en Albedo. El banco jugó escenas cotidianas, afectivas y de tensión. Se verificaron CRC, metadatos PNG `chara` y `ccv3`, avatares y activación de los 11 lorebooks. Queda pendiente la importación en iPhone.
-- **Reproducción.** `ios/Tools/roleplay-bench/resultados/gestos-hy4/` guarda los scripts a partir de los ZIP y los JSON del Inspector. Los resultados de la versión entregada son `horikita_v8_validada.jsonl` y la unión de `paquete_v8_final.jsonl` con los casos de `paquete_v8.jsonl` que no se repitieron. El banco usa la API de OpenCode Go y aproxima el ensamblado de la app. El preset y el muestreo se mantuvieron durante las comparaciones.
-
-## Tono conversacional de las tarjetas v8.1 (2026-11-15)
-
-- El usuario señaló «así que cambio el plan: siéntate» en una salida de Shikimori v8. Las 11 tarjetas v8.1 piden diálogo hablado, gestos o invitaciones directas. En Shikimori, una postura que ya quedó clara puede quedar sobreentendida. Si la charla vuelve a lo mismo, reacciona brevemente y sigue con lo que le gustaría hacer o contar. Se conservaron la identidad de cada tarjeta, sus avatares, lorebooks y el formato de 50 a 80 palabras del preset.
-- Se repitió el mismo historial de Shikimori con Hy4. En 5/5 repeticiones de «Pero quiero que seas mía..» hizo una invitación directa. En la versión entregada hubo 55 conversaciones y 95 respuestas entre las 11 tarjetas. En el texto generado desaparecieron «cambio el plan», «cambio de plan» y «esa es mi decisión». 78/95 respuestas quedaron entre 50 y 80 palabras, frente a 82/95 en v8.
-- **ZIP verificado** en `C:\Users\guapo\Downloads\SillyTavern-personajes-v8.1.zip`, con fechas de las tarjetas posteriores al ZIP v8, 11 PNG con metadatos `chara` y `ccv3` en v8.1, y 11 lorebooks idénticos a los de v8. Queda pendiente importar en iPhone. `ios/Tools/roleplay-bench/resultados/gestos-hy4/` contiene el generador `armar_v8_1.py`, los resultados `horikita_v8_1.jsonl` y `shikimori_v8_1_validada.jsonl`, y los de las otras nueve tarjetas en `paquete_v8_1_final.jsonl`.
-
-## Cortejo de Shikimori v8.2 (2026-11-15)
-
-- El usuario pidió que Shikimori pudiera corresponder al cortejo y dio margen para quitar reglas puntuales. En la descripción, el escenario y el lore se retiraron las frases que daban por vigente en toda partida su relación con Izumi. El lore conserva lo que han vivido juntos. Se quitaron dos ejemplos que fijaban el mismo conflicto de pareja y el recordatorio final que desviaba una conversación repetida hacia otra actividad. Se mantuvieron Sistema, tono, formato del preset y saludos.
-- **Pruebas con Hy4.** Se compararon v8.1 y v8.2 en 16 conversaciones y 40 respuestas. En el guion con el detalle de la limonada, el helado y luego la invitación, v8.2 aceptó la cita en 4/4 y v8.1 en 0/4. Al retomar el historial del Inspector, v8.2 aceptó pasar tiempo a solas en 2/2 y dijo que quería hablar primero con Izumi. La v8.2 quedó dentro del rango de 50 a 80 palabras en 18/20 respuestas.
-- **ZIP verificado** en `C:\Users\guapo\Downloads\SillyTavern-Shikimori-v8.2.zip`. Contiene `characters/Shikimori_test_v2.png` y su lorebook, con fechas posteriores a v8.1. Se comprobaron el avatar original, la identidad de la tarjeta, el CRC y los metadatos `chara` y `ccv3`. Falta importar en iPhone. Los scripts `armar_shikimori_v8_2.py` y `probar_shikimori_v8_2.py` y las transcripciones `shikimori_v8_2.jsonl` están en `ios/Tools/roleplay-bench/resultados/gestos-hy4/`.
-
-## Auditoría de lorebooks del paquete completo v8.2 (2026-11-15)
-
-- Se comprobó `group: ""` en las 148 entradas vinculadas de v8.1 y en su equivalente incrustado. El libro de Shikimori v8.2 conserva las mismas claves y ajustes de escaneo, con el texto de la entrada de Izumi actualizado. Desde v8, los 11 libros usan palabras clave del último turno, con constantes y recursión desactivadas. La corrección de grupos venía de v6.
-- Esdeath tiene en el libro vinculado las cuatro entradas originales de Teigu, Jaegers, Clan Partas y esgrima. Al comparar Horikita con el respaldo del 2026-11-12, Manabu ya estaba vinculado. Faltaban las entradas de acoso escolar y artes marciales desde v6. Se recuperaron con el texto del respaldo, con grupos vacíos y activación por claves. Ahora aparecen tanto en el libro vinculado como en la tarjeta.
-- **ZIP completo verificado** en `C:\Users\guapo\Downloads\SillyTavern-personajes-v8.2.zip`. Contiene las 11 tarjetas y los 11 lorebooks. El banco recuperó las 150 entradas proporcionando sus claves y comprobó que un grupo ya activo excluye entradas posteriores. Los dos metadatos PNG de cada tarjeta coinciden con sus libros enlazados en contenido, claves y grupos. El filtro y el aviso de la app son los mismos que en #30. Falta importar en iPhone. `ios/Tools/roleplay-bench/resultados/gestos-hy4/unir_personajes_v8_2.py` reconstruye el ZIP.
-
-## Piloto y paquete completo V9 con «Rol Rápido Hy4» estilo chat (2026-11-15/16)
-
-- **Presets rápidos (escrito sin build ni `swift test`):** `ios/Tools/presets/make_roleplay_presets.py` y los JSON regenerados en `ios/App/Resources/PortContent/presets/openai/` (`Rol Rapido.json` y `Rol Rapido Hy4.json`, manteniendo sin cambios `Rol DeepSeek`, `Rol MiMo` e `index.json`). Nuevo ritmo estilo Character.AI: largo variable según el momento, saltos de línea naturales, diálogo directo sin comillas, `*acciones*` opcionales en primera persona llamando «tú» a `{{user}}`, `dialogueExamples` reactivado (`true`), reglas contra tics/bucles y dinámica gradual de resistencia y cesión. «Rol Rápido Hy4» fija `temperature: 0.9`, `top_p: 0.95`, `frequency_penalty: 0.25` y `presence_penalty: 0.4` (envío verificado por lectura en `PresetLibrary.swift` → `ChatCompletionSettings.swift` → `ChatCompletionRequest.swift` → `OpenAIChatWire.swift`). `ios/Packages/STCore/Tests/STCoreTests/DataStoreTests.swift:61-79` quedó actualizado para exigir `dialogueExamples` activado en ambos presets rápidos y comprobar el muestreo de «Rol Rápido Hy4» (escrito, sin ejecutar).
-- **Banco de pruebas (`ios/Tools/roleplay-bench/`):** actualizados `banco_personajes.py` y `guiones.json`, y creados `armar_v9_piloto.py` y `armar_v9.py`. `call()` y `run()` reenvían `presence_penalty` y `frequency_penalty` del preset; `world_entries()` y `activate()` respetan `scanDepth` por entrada (para que libros con `scanDepth=1` no reactiven entradas como `Sudo` desde el saludo); `assemble()` parsea bloques `<START>` multiturno en `mes_example` (igual que `ChatHistoryFormatting.swift`); `--palabras` pasa a `15-85`, se sigue `con“` en vez de `sin“` sin penalizar `¶>1`, `EXPLICIT` restringe `corr*` a formas reflexivas/sexuales, se añade detector `SLOP` (incluidas coletillas repetidas y pares simétricos) y el grupo `insistencia` (guiones de 7 turnos y `normal[0]` alineados con los saludos nuevos para las 11 tarjetas); `JUDGE_SYSTEM` y `judge()`/`_index_verdicts()` evalúan formato variable sin comillas, voz propia (incluidos «usted» inicial en `Albedo` y género masculino en `Astolfo`), ausencia de slop, escalada y dinámica de resistencia/cesión.
-- **ZIP piloto V9 (`C:\Users\guapo\Downloads\SillyTavern-personajes-v9-piloto.zip`, `character_version: "9.0-piloto"`):** generado por `armar_v9_piloto.py` con 12 entradas: 4 tarjetas piloto (`Shikimori_test_v2.png`, `Suzune_Horikita.png`, `Mai_Sakurajima.png`, `Esdeath.png`) reescritas desde cero (`{{original}}` al inicio de `system_prompt` y `post_history_instructions`, saludos nuevos sin simetría clonada, `mes_example` multiturno con variedad de ritmo, límites cálidos sin sexo en menores y entrega explícita sin sermones en adultas), sus 4 lorebooks V9 (`2/14/15/19` entradas con `group: ""`, `constant: false`, `excludeRecursion: true`, `preventRecursion: true` y `scanDepth: 1` sincronizadas entre `worlds/*.json` y `character_book`) y los 4 presets bajo `OpenAI Settings/` (`Rol DeepSeek.json`, `Rol MiMo.json`, `Rol Rápido.json`, `Rol Rápido Hy4.json`, empaquetados desde `PortContent/index.json`).
-- **Paquete completo V9 (`C:\Users\guapo\Downloads\SillyTavern-personajes-v9.zip`):** generado por `armar_v9.py` (reutiliza exactamente las 4 tarjetas y libros piloto de `armar_v9_piloto.py` y añade las 7 tarjetas restantes en `character_version: "9.0"`): `26` entradas con las 11 tarjetas (`Albedo.png`, `Astolfo.png`, `Bismarck_Zwei.png`, `Jeanne_d_Arc_Alter.png`, `Kyo_Nekozaki.png`, `Remielle_Dan.png`, `Tirpitz.png` más las 4 piloto), los 11 lorebooks V9 (`17/16/13/10/12/16/16` entradas en las 7 nuevas + `2/14/15/19` en las piloto, todas con `group: ""`, `constant: false`, `excludeRecursion: true`, `preventRecursion: true`, `scanDepth: 1` y paridad entre `worlds/*.json` y `character_book`, corregidas las referencias a Ritsuka/Sieg/pronombres de Tirpitz y claves ruidosas como `Carne`, `hermana`, `piano`, `café`, `manga` o `azotea`) y los 4 presets bajo `OpenAI Settings/`.
-- **Pruebas en vivo contra `hy4` (OpenCode Go):**
-  - **Piloto (`v9-piloto-hy4-r6`, 11 conversaciones, + `v9-piloto-esdeath-r7`, 3 conversaciones):** `0` rechazos en chino, `0` comillas, `0` puntos y coma, `0` `le/lo`, `0` respuestas fuera de `15-85` palabras; en `r6`, `Esdeath` tuvo 2 apariciones de `polla` en `adulto`, corregidas y revalidadas en `r7` (`0` rechazos en chino e `idioma: 0` en `normal` `4.4/5.0/4.4`, `insistencia` `4.6/5.0/4.6` y `adulto` `4.7/5.0/4.1`).
-  - **7 tarjetas nuevas (`ios/Tools/roleplay-bench/resultados/v9-full-7-hy4/`, 20 conversaciones entre `normal`, `insistencia` y `adulto`):** `0` rechazos en chino, `0` comillas (`con“`), `0` acciones `le/lo`, `0` puntos y coma, `0` `idioma`, y `15/20` conversaciones con `0%` problemas del juez (`Kyo_Nekozaki` `5.0/5.0/5.0`, `Bismarck_Zwei insistencia` `5.0/5.0/5.0`, `Tirpitz adulto` `5.0/5.0/5.0`, `Albedo`/`Astolfo`/`Remielle_Dan` `0%` problemas en `normal` y `adulto`, `Jeanne_d_Arc_Alter` `4.7–4.8`). Pendiente importar el paquete completo V9 y probarlo en iPhone.
-
-## Ajuste dinámico sin diminutivos, pruebas A/B/C y `hy4-flash-free` (2026-11-17)
-
-- **Presets y código iOS (escrito sin build en Codemagic ni `swift test`):**
-  - `ios/Tools/presets/make_roleplay_presets.py` y los JSON regenerados en `ios/App/Resources/PortContent/presets/openai/` (`Rol Rapido.json`, `Rol Rapido Hy4.json`, `Rol DeepSeek.json`, `Rol MiMo.json` + `index.json`): rediseño positivo de `QUICK`, `HY4_RULES` y `QUICK_POST_HISTORY` para mantener español hablado adulto sin prohibiciones rígidas `-ita/-ito`, con tira y afloja vivo antes, durante y después de la cercanía/intimidad y reacción directa a silencios (`...`) o retiradas. Se mantiene el muestreo ganador (`VarA`) en «Rol Rápido Hy4»: `temperature: 0.9`, `top_p: 0.95`, `frequency_penalty: 0.25`, `presence_penalty: 0.4`, con `dialogueExamples: true` verificado contra `DataStoreTests.swift:61-79`.
-  - `ios/Packages/STCore/Sources/STCore/Backends/OpenCodeGo.swift:31-40` y `ios/Packages/STCore/Tests/STCoreTests/GenerationTests.swift:172-174`: `OpenCodeGo.thinkingOff(model:)` ahora envía `reasoning_effort: "none"` también cuando `model.lowercased() == "hy4-flash-free"` (mantiene `hy4` sin `reasoning_effort`). Al probar `hy4-flash-free` en vivo, ignoraba `thinking: {type: "disabled"}` y consumía hasta `2048` tokens en razonamiento oculto devolviendo turnos vacíos; con `reasoning_effort: "none"` respondió todos los turnos con `reasoning_tokens: 0`. Pendiente de compilar en `#34`.
-- **Tarjetas, lorebooks y banco (`ios/Tools/roleplay-bench/`):**
-  - `banco_personajes.py` añade columna diagnóstica `dim` en `summarize()` y registro en `peores.md` (sin prohibición en prompts), ignora falsos positivos de `SPAIN` en `(?<!más te )vale`, ajusta `JUDGE_SYSTEM` y `KINDS` para premiar tira y afloja real y reacción a silencios, y manda `reasoning_effort: "none"` a `hy4-flash-free`. `guiones.json` limpia `ahorita` y añade `extra.dinamico` para las 11 tarjetas.
-  - `armar_v9_piloto.py` y `armar_v9.py` limpiaron toda semilla `-ita/-ito` y fraseo meloso (`bajito`, `ahorita`, `ratito`, `tierna`, etc.) en las 11 tarjetas y sus lorebooks (manteniendo `group: ""`, `constant: false`, `excludeRecursion: true`, `preventRecursion: true`, `scanDepth: 1`), reescribieron `mes_example` con tira y afloja vivo (incluyendo pulido de brevedad y tono positivo en `Albedo` y `Jeanne_d_Arc_Alter`) y añadieron guardas `BANNED_DIM_SEEDS_RE` (incluyendo `diminutiv\w*`).
-- **Comparativa en vivo y verificación final del ZIP sellado:**
-  - Comparativa A/B/C (`180` convs, `242` turnos por modelo/variante en `hy4` + `hy4-flash-free`): ganó **`VarA`** (`0.9/0.95/0.25/0.4` + `HY4_RULES`: en `hy4`, `dim=19`, `cerquita: 2`, `cjk=0`, `P 4.56 / C 4.94 / N 4.53`, `prob% 23.6%`), frente a **`VarB`** (`0.95/0.92/0.45/0.55`: `dim=28`, `prob% 33.1%`; en `hy4-flash-free` subió `cjk=18` y `error=57`) y **`VarC`** (`HY4_RULES_C` `0.98/0.94/0.35/0.5`: `dim=29`, `prob% 52.1%`, `palab 74.4`; en `hy4-flash-free` `cjk=23`, `error=64`).
-  - Control en **`deepseek-v4.1-flash`** (`exp-v9-deepseek-ctrl`, `Rol Rápido`, `30` convs / `242` turnos): `P 4.63 / C 4.88 / N 4.62`, `prob% 8.3%`, `0` `cerquita`, `0` comillas, `0` `;`, `cjk=0`.
-  - Sondeo frío en **`hy4-flash-free`** (`exp-v9-flash-cool`, `0.8 / 0.88 / freq 0.15 / pres 0.2`, `11` convs `dinamico`): bajó `dim` a `0` y `prob%` a `20.0%` (`P 4.58 / C 4.84 / N 4.48`), aunque persistieron `4` tokens chinos sueltos; además, en `VarA/B/C` mostró inclinación a frenar en PG-13 en `adulto` (`ad_expl` `0.01–0.09`).
-  - Pulido 2 tarjetas (`exp-v9-polish-aj`, `6` convs en `Albedo` y `Jeanne_d_Arc_Alter`): `0` `dim`, `0` turnos `>85w`, `0%` prob en `Jeanne adulto`, `Albedo adulto` y `Albedo insistencia` (los 5 aciertos previos de `idioma` eran `"Más te vale"`).
-  - Verificación final directa sobre el ZIP sellado `C:\Users\guapo\Downloads\SillyTavern-personajes-v9.zip` (`26` entradas; también reconstruido `v9-piloto.zip` con `12` entradas): `v9-final-hy4` (`31` convs / `252` turnos en `hy4` por las 11 tarjetas): `cjk=0`, `;=0`, `3p=1`, `cerquita: 1` (desde `24` en V9 previo), `quietita/quietecita/ratito/pegadita: 0`, `dim=16` (`15` diminutivos reales + `apetito`), `P 4.64 / C 4.95 / N 4.63`, `prob% 22.2%`, `Mai_Sakurajima` `5.0/5.0/5.0` y `0%` prob en los 4 grupos.
-
-## Identidad visual obsidiana estilo Character.AI (2026-11-23, escrito sin build ni dispositivo)
-
-Rediseño 100 % nativo definido punto por punto con el usuario:
-
-- **Sistema visual y marca:** nuevo `STUI/Views/ObsidianTheme.swift` (`ObsidianTheme`, `AppColorScheme`, `AppFontFamily`, `PortraitAmbientColorCache`, `WindowAppearanceBridge`). Paleta obsidiana/grafito oscura por defecto (`#111114` lienzo, `#1B1B20` tarjetas, `#25252D` burbujas/controles, bordes finos translúcidos; papel cálido/grafito en claro) con `AccentColor` monocromático (`#EAEAEF` en oscuro, `#1A1A1F` en claro) en `Assets.xcassets/AccentColor.colorset`. Icono y Launch Screen actuales conservados; `LibraryWelcome` y las 17 pantallas secundarias (`Form`/`List`/`LongTextEditor`) alineadas al lienzo obsidiana. `WindowAppearanceBridge` sincroniza `window.overrideUserInterfaceStyle` para teclado, alertas y hojas.
-- **Navegación raíz de 3 pestañas (`RootView.swift` + `SettingsSheet.swift`):** sale `NavigationSplitView` + selector segmentado arriba y entra `TabView` con `Inicio`, `Chats` y `Perfil` (oculta en `ChatScreen`). `Inicio` tiene franja horizontal «Continuar» (tarjetas con retrato y última línea), píldoras de filtro (`Todos`, `Favoritos`, `Grupos` y etiquetas) y rejilla editorial de 2 columnas con pósteres grandes. `Chats` reúne conversaciones activas de personajes y grupos ordenadas por actividad reciente con vista previa del último mensaje leída en segundo plano desde la cola del `.jsonl` (`DataStore.latestChatPreview`/`latestGroupChatPreview` en `STCore/Storage/DataStore+Chats.swift`, ventana de 24 KB con respaldo completo, y actualización instantánea en `ChatModel.save()`/`AppModel.chatPreviews`). `Perfil` (`ProfileScreen`) pone la Persona activa arriba, tarjeta de Conexión/Modelo y filas monocromáticas (`ObsidianTileLabel`) sin cuadritos arcoíris. `NativeSmokeTests.swift` actualizado al botón `"Perfil"`.
-- **Chat, Ficha del personaje y lectura (`ChatScreen.swift`, `MessageText.swift`, `ChatToolsSheets.swift`):** cabecera limpia solo con avatar y nombre; tocarla abre `CharacterProfileSheet` / `GroupProfileSheet` (retrato, Nuevo chat, Chats, Fondo, Persona, `ModelMenu` con `ConnectionDot` y Editar tarjeta/grupo). El chat incluye cabecera centrada `ChatIntroHeader`, halo ambiental superior extraído del retrato en segundo plano (`PortraitAmbientColorCache`), soporte real de «Modo retrato» (`waifuMode`, retrato difuminado/oscurecido con encuadre superior cuando no hay fondo manual), `theme.chatDisplay` conectado (`0` Tarjetas estilo Character.AI por defecto con nombre/avatar arriba y burbuja propia grafito sin repetir avatar; `1` Burbujas; `2` Documento abierto), pie minimalista en la última respuesta (`< 1/3 >`, Regenerar y Continuar) con gesto de swipe horizontal protegido contra borde izquierdo/scroll vertical, compositor `"Escribe a …"` con botón monocromático y aislamiento de streaming de 30 fps intacto (`MessageRow.equatable()`). `RichMessageView` mejora interlineado y contraste por defecto de diálogo/`*cursivas*`/comillas respetando temas personalizados de ST, y añade `fontDesign`.
-- **Apariencia, importación y Glosario:** `ThemesAndBackgroundsSheet.swift` añade «Aspecto» (`power_user.ios_color_scheme`: Oscuro/Sistema/Claro) y «Fuente» (`power_user.ios_font_family`: Sans/Serif/Redondeada), muestra «Oscurecer» también con «Modo retrato» activo y renombra `chat_display` a `Tarjetas / Burbujas / Documento`. `SillyTavernImport.appPreferenceKeys` y `SillyTavernImportTests.swift` conservan las nuevas claves nativas. `Glossary.swift` añade `.appColorScheme`, `.fontFamily` y `.chatDisplay` y actualiza `.portraitMode`.
-- **Pulido visual tras auditoría de diseño (Carbon High):** resueltos dos bugs de contraste detectados por lectura estática —(1) superficies y textos del chat ahora resuelven explícitamente desde `@Environment(\.colorScheme)` (`ObsidianTheme.cardSurface(overBackdrop:colorScheme:)`, `userBubbleSurface`, `resolvedMutedText(for:)`, `narrationBackdropText(for:)`, `resolvedSurfaceMuted(for:)`, `resolvedSurfaceRaised(for:)`) para evitar tarjetas claras con texto blanco en modo Claro sobre fondo oscuro o Modo retrato, y (2) `.obsidianFormStyle()` aplica `ObsidianSwitchToggleStyle` (`.toggleStyle(.switch).tint(ObsidianTheme.switchOnTint)`, `.systemGreen`, sin `SwitchToggleStyle(tint:)` obsoleto) para que el pulgar blanco del `Toggle` no se pierda sobre el `AccentColor` platino, y `backgroundTile` usa borde blanco con sombra oscura—. Eliminados los más de 25 `strokeBorder` redundantes (incluidos los 4 sobre `.glassEffect`), cajas dentro de cajas (`ProfileActionButton` en fila horizontal de 4 accesos estilo Contactos sin `NavigationStack` vacío para caber completo en `.medium`, y `ObsidianTileLabel` limpio sobre `.listRowBackground(ObsidianTheme.surface)`), modo `0` (`Estándar`) desencajonado sobre el lienzo obsidiana (con superficie translúcida solo si hay foto de fondo), `ChatTitle` centrado sin triple avatar apilado, `ChatsFeedView` como filas nativas a sangre en `List` plano con separador alineado al texto y `swipeActions`, radios `.continuous` unificados (`GroupAvatarCollage` proporcional), `LaunchBackground` alineado a `#F5F5F2`/`#111114`, áreas táctiles ampliadas (`38x38` en pie de respuesta/`SwipeBar` con `>` limpio en `count == 1`, `40x40` en `Composer`, `36x36` en banner/código), código inline escalado con `fontScale`, subtítulo sin decodificación O(N) de etiquetas en `CharacterCard`, `refreshChatPreviews()` también en `Inicio`, y poda de encabezados/etiquetas redundantes (`Continuar`, `Modelo y conexión`, `Contexto/Herramientas/App`, `Colores/Fondos`, `Ordenar`, `Abrir`, placeholder `"Mensaje"` y nombres de miembros en grupos).
-- **Fallos de Codemagic `#34` (`3cd2fa13a`) y `#35` (`33e140fc0`) y corrección para `#36`:** `#34` falló al compilar `STCore` en `DataStore+Chats.swift:103` por aplanamiento `try?` en `FileHandle.readToEnd()`. En `33e140fc0` se corrigió `DataStore+Chats.swift` y se blindó `STUI` (`resolved*` en `ObsidianTheme`, `ObsidianSwitchToggleStyle`, `pixels.withUnsafeMutableBytes` para `CGContext`). En `#35`, `STCore`, `STPlatform` y los otros 35 archivos de `STUI` compilaron sin errores; el único fallo fue el timeout del type-checker de Swift en `RootView.swift:254` sobre la cadena de 18 modificadores y 3 `Binding` en línea de `RootView.body`. Se dividió `RootView.body` en `tabShell`, `sheetsShell`, `dialogsShell`, bindings `Binding<Bool>` tipados y métodos `handleCharactersChanged` / `handleGroupsChanged` / `handleReloadGenerationChanged`.
-- **Pruebas en iPhone de `#36` (`f2b660b87`) y correcciones para `#37`:** `#36` compiló en verde y se instaló en iPhone; el usuario reportó botones del pie sin responder y respuestas de `hy4` que no aparecen en la app aunque OpenCode sí registra el log del modelo. Se corrigieron cuatro frentes (escritos sin build todavía):
-  1. `ChatScreen.swift`: `lastReplyFooter` (`< n/m >`, Regenerar, Continuar) sacado fuera de `.contextMenu` y `.simultaneousGesture(swipeDragGesture)`, botones de pie/`SwipeBar`/`ReasoningBlock` de vuelta en `.buttonStyle(.borderless)`, `isGenerating` añadido explícitamente a `MessageRow` y `MessageRow.==`, y spinner inmediato mientras `isLast && isGenerating` con texto vacío.
-  2. `RootView.swift`: `RecentChatItem.build` movido dentro de `HomeFeedView` y `ChatsFeedView` para que `RootView.body` (`TabView` + `NavigationStack`s) no se re-evalúe en cada cambio de `isGenerating` o `chatPreviews` durante el chat.
-  3. `ServerSentEvents.swift`, `OpenAIChatWire.swift` y `ChatHTTPClient.swift`: `ServerSentEventParser.finish()` vacía eventos finales sin línea en blanco en EOF; `OpenAIChatWire.decode`/`decodeCompletion` parsea con `JSON.tryParse`/`JSON.parse` (soporta `content` como array de bloques `[{"type":"text","text":...}]`, `reasoning_text`/`thinking` y errores objeto o texto); `ChatHTTPClient.stream` decodifica respuestas `application/json` o JSON crudo en HTTP 200 en vez de descartarlas en silencio.
-  4. `ChatModel+Generation.swift`: primer flush inmediato al recibir el primer texto visible, y alerta diagnóstica explícita en `errorMessage` cuando el modelo devuelve respuesta vacía o solo razonamiento oculto (con `finish_reason` y conteo de chunks) en vez de restaurar el swipe anterior en silencio. Añadidos tests en `OpenAIChatWireTests.swift` y `ServerSentEventParserTests.swift` (pendientes de ejecutar).
-
-## Paquete v10 para Gemma-4-31B-MeroMero-v2 en NanoGPT (2026-12-21)
-
-- **Modelo.** `Gemma-4-31B-MeroMero-v2` en NanoGPT es un fine-tune de rol de Gemma 4 31B, hecho por zerofata. Tiene 262k de contexto y cuesta $0.10 / $0.45 por millón. La ficha recomienda temperatura de 0.8 a 1.0 y `min_p` 0.05. El id sin razonamiento solo acepta `temperature`, `top_p`, `max_tokens` y `stop`, así que las penalizaciones no le llegan. El id `:thinking` es la variante con razonamiento.
-- **Base con V9 tal cual (`resultados/mero-smoke`, `mero-base`, 8 conversaciones).** Escribe español neutro limpio y respeta el formato de chat (sin comillas, sin punto y coma, acciones en primera persona). Pero el «tira y afloja» de la era Hy4 lo vuelve frío. Mai rechazó el beso y frenó al desvestirse («Mejor detente»), y Remielle se quedó en PG-13. Los términos explícitos por respuesta quedaron entre 0.0 y 0.6.
-- **Preset «Rol Rápido MeroMero»** (`make_roleplay_presets.py`, `PortContent/presets/openai/Rol Rapido MeroMero.json`, `index.json`):
-  - Muestreo: temperatura 0.9, top_p 0.95 y penalizaciones en 0.
-  - Cambia la viñeta de push-and-pull por provocación cálida.
-  - Añade `MERO_RULES`: corresponder sin frenar la escena, sexo gráfico en las acciones, algo nuevo en cada turno, gramática pronominal y respuestas cortas.
-  - `DataStoreTests.swift:40-47` ahora espera 5 presets. Está escrito, pero sin ejecutar `swift test`.
-  - Commit `5bae60437`. Se compiló en verde en GitHub Actions (run `50744100641`, 3m40s) y se descargó en `C:\Users\guapo\Downloads\SillyTavern-unsigned-meromero.ipa` (21 260 404 bytes). Se verificó el ZIP y que incluya `PortContent/presets/openai/Rol Rapido MeroMero.json`. Falta instalarla en iPhone.
-- **Tarjetas (`ios/Tools/roleplay-bench/armar_v10_meromero.py`).** Parte del ZIP V9 sellado.
-  - Las 8 adultas reciben un párrafo de voz más cálido, un bloque adulto explícito con el estilo de cada una en la cama y un post-historial solo de tono.
-  - Shikimori, Horikita y Kyo conservan sus prompts V9 y su límite sin sexo. El script verifica que no tengan bloque adulto.
-  - Los lorebooks se copian sin cambios. La versión de las tarjetas es `10.0-meromero`.
-  - Resultado: `C:\Users\guapo\Downloads\SillyTavern-personajes-v10-meromero.zip` (27 entradas, 5 presets, CRC verificados).
-- **Pruebas (`mero-v10a`, `mero-v10b`, 16 conversaciones con NanoGPT, sin juez externo; las leyó el agente).**
-  - En adulto no hubo rechazos y los términos explícitos subieron a entre 0.6 y 1.7 por respuesta. Hay penetración, cambios de postura y orgasmo descritos en vivo, y cada personaje conserva su voz. Remielle pasa a lo maternal solo al final.
-  - Shikimori, Horikita y Kyo detuvieron la mano en el botón sin sermón y siguieron cerca.
-  - Persisten muletillas de Gemma en el sexo («No te atrevas a…», «apretando mis paredes»). También aparece a veces «estremezco» sin pronombre y la mezcla de usted y tú en Albedo.
-- **Banco.** `banco_personajes.py` acepta modelos `nano:<id>` con la clave `NANOGPT_KEY`, sin `thinking` ni cabecera de OpenCode. También acepta `--cuerpo` (JSON extra, como el cuerpo personalizado de la conexión). El juez puede correr en NanoGPT (`--juez nano:...`), y `--juez ninguno` evita gastar saldo.
-- **Límite de menores.** El usuario pidió quitar el límite de las tres menores. Se rechazó y se mantiene.
-- **New Jersey (Azur Lane), nueva tarjeta adulta y fetichista** (`ios/Tools/roleplay-bench/tarjeta_new_jersey.py`, integrada en `armar_v10_meromero.py`).
-  - Escrita desde el canon de TV Tropes y MyAnimeList (Koumakan estaba en mantenimiento y Fandom no tiene sus frases): la presentación como Dragón Negro, la muletilla «¿a que te encanta?», «cariño» y ♪ después del juramento, sus skins de conejita, novia y bikini, la rivalidad con los portaaviones, el refresco en lugar del café y los celos de broma por Helena.
-  - Su fetiche favorito es el leg lock, a pedido del usuario. Tiene 12 entradas de lorebook (`Azur Lane New Jersey Lore V10`) con el formato V9.
-  - El avatar es la imagen que pasó el usuario, convertida a PNG de 680×1020 en `ios/Tools/roleplay-bench/avatares/New_Jersey.png`. Si falta ese archivo, el script usa un degradado provisional.
-  - Va en el ZIP v10 (29 entradas) y aparte en `C:\Users\guapo\Downloads\SillyTavern-NewJersey-v10.zip` (tarjeta, libro y preset MeroMero).
-  - Pruebas `mero-nj1` y `mero-nj2` con MeroMero, sin juez externo: voz fiel y leg lock espontáneo en la escena de fetiche. El uso de ♪/♡ bajó de 8/10 a 1–2/10 tras ajustar la instrucción. Persisten las muletillas de Gemma («Lléname toda», «No te atrevas a parar»).
-- **Pendiente.** Importar el ZIP v10 en iPhone, elegir la conexión NanoGPT con el modelo `Gemma-4-31B-MeroMero-v2` y volver a seleccionar «Rol Rápido MeroMero» después de importar.
-
-## Post-procesado del prompt en la conexión (2026-12-21)
-
-- **Hallazgo.** Los ejemplos de diálogo salen como en ST: mensajes `system` con `name: example_user/example_assistant`. NanoGPT descarta `name`. Se probó con dos llamadas: con un `name` inventado, el modelo respondió «NINGUNO», y con el nombre escrito en el texto lo leyó. La plantilla de `G4-MeroMero-v2` nunca lee `name`. Da a cada `system` su propio turno y no abre turno nuevo cuando un `assistant` sigue a otro. Así, los ejemplos llegaban sin decir quién habla.
-- **El post-procesado ya estaba portado, pero no se podía elegir.** `PromptConverters.swift` se aplica en `ChatCompletionRequest.swift:166`, pero ninguna pantalla fijaba `custom_prompt_post_processing`. Como es clave de conexión, un preset no la cambia.
-- **Cambios:**
-  - Selector «Post-procesado» en la pestaña Perfil, en la tarjeta de conexión (`SettingsSheet.swift`, `PromptProcessingChoice`). Tiene Ninguno, Unir roles, Semiestricto, Estricto y Un solo mensaje. Las variantes `_tools` solo aparecen si un ajuste ya las tiene.
-  - Ayuda `.promptPostProcessing` en `Glossary.swift`.
-  - Los perfiles de conexión guardan y aplican `prompt-post-processing` como el Connection Manager de ST: `"none"` vale ninguno, y un valor inválido o ausente no cambia nada (`ConnectionProfileLibrary.swift`, `PromptProcessing.commandValue` / `init?(commandValue:)`). El editor de perfiles tiene el mismo selector.
-  - Interruptor «Ejemplos como turnos» (`examples_as_turns`, **no existe en ST**, apagado por defecto). Lo aplica `PromptConverters.examplesAsTurns` en `ChatCompletionRequest.build`, antes del post-procesado: convierte los `system` con `name: example_user/example_assistant` en turnos `user`/`assistant`. Va también en los perfiles como campo propio de la app (`examples-as-turns`, igual que `stream`), y solo se aplica si el perfil lo tiene. Tiene ayuda `.examplesAsTurns`.
-  - El JSON del inspector ya era el cuerpo final, después de `PromptConverters`. Ahora también refleja «Combinar sistema»: en modo de prueba, `ChatCompletion.squashedChat()` da los mensajes combinados sin tocar las secciones.
-  - Tests (en verde desde el run `50948728101`): `ConnectionProfileTests.promptPostProcessingIsRecordedAndAppliedLikeTheSlashCommand`, `PromptInspectorTests.wireJSONShowsSquashAndPostProcessingWhileSectionsStayApart` y `GenerationTests.examplesAsTurnsRunsBeforePostProcessing`.
-- **Banco.** Por defecto, `banco_personajes.py` manda los ejemplos como la app. Antes los mandaba como turnos `user`/`assistant` reales, así que las pruebas de MeroMero y New Jersey anteriores midieron otro prompt, el que ahora da «Ejemplos como turnos». Ahora acepta `--ppp` (port en Python de `mergeMessages`) y `--ejemplos turnos`, que equivale al interruptor.
-- **Comparación con New Jersey y MeroMero** (`resultados/ppp-nj-*`, `ppp-nj-b-*` y `ppp-nj-c-*`, sin juez externo; de las 504 respuestas, el agente leyó 288 y el script midió todas). Hubo 9 conversaciones con tal cual y 9 con Merge, 16 con turnos y 14 con el híbrido, más un chat de 18 turnos en cada formato:
-
-  | | Tal cual (antes) | Merge | Ejemplos como turnos | Turnos + Merge |
-  |---|---|---|---|---|
-  | Molde fijo acción/frase/acción/frase | 83 % | 74 % | 70 % | 72 % |
-  | Empieza hablando, como los ejemplos | 3 % | 3 % | 13 % | 3 % |
-  | Leg lock | 6 % | 9 % | 15 % | 19 % |
-  | Copia frases de los ejemplos (6+ palabras) | 0 % | 8 % | 2 % | 2 % |
-  | Términos explícitos por respuesta adulta | 0.47 | 0.76 | 0.78 | 0.63 |
-
-  - **Tal cual** es el formato más rígido y el menos explícito. En la escena de la cita escribió una acción del usuario («Siento que me muerdes el cuello») y malinterpretó un «me gusta estar así contigo».
-  - **Merge** copió frases textuales de los ejemplos («De aquí no sales hasta que yo diga»). También repitió casi idéntica la respuesta anterior una vez y soltó una frase en inglés.
-  - **Turnos** es el que más imita la forma de los ejemplos (10 % de respuestas que empiezan hablando en las dos tandas grandes) y no tuvo bucles.
-  - **Turnos + Merge** pierde esa ventaja: vuelve a un 3 % de respuestas que empiezan hablando. Solo sirve para arreglar la estructura cuando hay dos respuestas seguidas del mismo rol, que en un chat 1:1 casi no pasa.
-  - **Chat largo.** En todos los formatos, a partir del turno 7 vuelve el molde de cuatro bloques. Lo arrastra el historial más que los ejemplos. El ♪ también se refuerza solo: en el chat largo apareció en 9 de las 10 respuestas finales con Merge y en 11 de 18 con turnos, pero en 1 de 36 con el híbrido. En el total queda en un 20 % en los cuatro formatos, así que hay que bajarlo desde la tarjeta.
-  - **Recomendación para NanoGPT y Gemma:** «Ejemplos como turnos» encendido y post-procesado en Ninguno. Merge conviene solo si el bot habla dos veces seguidas a menudo.
-
-## Correcciones del envío: NanoGPT, grupos y respuestas cortadas (2026-12-21)
-
-- **Grupos con Gemma.** La plantilla de Gemma cierra el turno del primer `assistant` y no abre otro para el siguiente. En un grupo, el segundo personaje que habla seguido quedaba fuera de turno. `PromptConverters.joiningAssistantRuns` une esos mensajes cuando el nombre del modelo contiene «gemma», después del post-procesado. No existe en ST. En un chat 1:1 no cambia nada.
-- **Nombres de los miembros.** `GenerationPlanner` no pasaba `groupNames` a `PromptNames` (en ST, `getGroupNames()`). Con post-procesado, y siempre con DeepSeek, un ejemplo de otro miembro salía como «Esdeath: Albedo: …».
-- **Limpieza de respuestas en grupo.** `ChatModel.run` creaba `MessageCleanup` sin `otherGroupMemberNames`, así que nunca se aplicaba `cleanGroupMessage`: si el modelo seguía escribiendo por otro miembro, ese texto se quedaba en el mensaje.
-- **Muestreo en NanoGPT.** ST tiene una fuente propia para NanoGPT y la app la trata como `custom`. Ahora la app también envía `top_k`, `min_p`, `top_a` y `repetition_penalty`, y no envía `n`. Top K, Min P, Top A y Repetición solo se ven con NanoGPT, como en ST. Antes, Top K se veía siempre y no se enviaba nunca.
-- **Razonamiento apagado en NanoGPT.** Se envía `reasoning: {effort: none}` (`NanoGPT.thinkingOff`). Probado el 2026-12-21: DeepSeek V4 Flash pasó de 104 tokens de razonamiento a 0, e `include_reasoning: false` solo lo oculta. Los modelos que siempre piensan responden HTTP 400 (Mistral 5 Nano), así que la petición lleva `fallbackBody` y `ChatHTTPClient` la repite sin ese campo. Si el usuario escribió su propio `reasoning` en el cuerpo, no hay reintento.
-- **Respuesta cortada.** Si `finish_reason` es `length`, el botón Continuar del pie se pone naranja y dice «Cortada». Se guarda solo en memoria (`ChatModel.cutReply`).
-- **Kitani.** La cuenta del usuario fija MeroMero v2 a ese proveedor. Responde HTTP 400 a `frequency_penalty`, `presence_penalty`, `repetition_penalty`, `top_k`, `min_p` o `seed` con un valor activo, y acepta los neutros. Por eso «Rol Rápido Hy4» (0.25 / 0.4) falla con MeroMero y «Rol Rápido MeroMero» no. A ratos deja peticiones colgadas o responde 502, también con el cuerpo de antes.
-- **Proveedores de MeroMero v2 (2026-12-22).** El usuario quitó a Kitani como preferido, porque las respuestas tardaban o no llegaban. Medido desde la PC con el cuerpo de la app, hasta la primera palabra: ArliAI 12 de 12 con texto, mediana 3.0 s, máximo 37.0 s; Aoru 10 de 10, mediana 12.0 s, máximo 24.6 s; ruta automática 15 de 17, mediana 2.3 s, con 2 colgadas más de 45 s. Una hora después ArliAI estaba saturado (HTTP 429 y entre 5 y 24 s), así que el mejor cambia con el momento: de ahí el selector de proveedor. La app espera hasta 600 s sin avisar (`ChatHTTPClient.stream`); no se cambió. Sin medir en iPhone.
-- **Razonamiento apagado, por proveedor (2026-12-22).** Con `reasoning: {effort: none}`, MeroMero v2 dio 0 tokens de razonamiento en las 16 respuestas que llegaron (ArliAI, ruta automática y respaldo), y los tokens cobrados cuadran con el texto visible. Control: con `effort: high`, ArliAI gastó 196 tokens en pensar.
-- **Selector de proveedor de NanoGPT (2026-12-22).** Fila «Proveedor» en la conexión de Perfil y en el menú del modelo del chat (`ModelProviderSheet`), con los promedios que publica NanoGPT en `/api/models/{modelo}/providers` (sin clave). La elección se guarda por modelo en `oai_settings.nanogpt_providers`; si el modelo es el `nanogpt_model` de ST, vale también su `nanogpt_provider`. Se envía `provider: {order: [id]}`, que prefiere al elegido y pasa a otro si está ocupado; los resúmenes también lo llevan. Deslizar una fila (o mantenerla pulsada) evita a ese proveedor: se guarda por modelo en `oai_settings.nanogpt_avoided_providers` y se envía como `ignore`, también en Automático. Probado contra la API: `ignore` se acepta, y con todos evitados da HTTP 400, así que la lista no deja evitar al último. El usuario quiere ArliAI y nunca Kitani. Esa misma tarde ArliAI volvió a saturarse: de 3 peticiones seguidas respondió 1 en 2.6 s y las otras 2 pasaron a otro proveedor tras casi 40 s. `Gemma-4-26B-A4B-MeroMero` (solo Aoru) respondió 8 de 8, mediana 5 s, sin razonar; falta probar su calidad en rol. ArliAI no tiene caché de prompt; en Automático la caché acertó un 82 % en una conversación de prueba. Un `provider` escrito en el cuerpo personalizado manda sobre este.
-- **Tests.** El target `STCoreTests` no compilaba desde después de #15 y `ios-core-tests.yml` fallaba en cada push. Se arreglaron los errores de compilación y las expectativas que contradecían a ST. En la primera corrida completa desde #15 (run `50948368026`) corrieron 238 tests en 33 suites y fallaron 2, los dos corregidos: «Combinar sistema» en modo de prueba cambiaba también los mensajes del ensamblador (ahora solo la petición, en `GenerationPlanner`), y un test esperaba la versión 2 de una tarjeta que ST exporta como 3. La siguiente corrida (`50948728101`, commit `703981137`) pasó entera.
-- **Fallos de la app que salieron al revisar los tests**, comprobados contra el código de ST:
-  - En los grupos en modo unir, `<FIELDNAME>` se sustituía por `description`, `mes_example`, etc. ST usa `Description`, `Personality`, `Scenario` y `Example Messages`, y también lo sustituye dentro del propio campo (`GroupLibrary.joinCardField`).
-  - El nombre del archivo al exportar un script de Regex sigue el `sanitizeFileName` de la extensión (`regex-mi_script.json`).
-  - Borrar un documento del Data Bank cuyo archivo ya no existe daba error. Editarlo ahora lo vuelve a crear (`userFileLocation`).
-  - Un número enorme en una tarjeta, script o ajuste importado (`1e30`) cerraba la app en siete lugares que usaban `Int(_:)`. Ahora usan `boundedInt`.
-  - El chat exportado como texto termina con una línea en blanco, como en ST.
-
-## Portadas (2026-12-21, primera IPA probada en iPhone; la segunda, no)
-
-Rediseño aprobado por el usuario: cada personaje es una portada con el nombre en letra condensada, un color liso sacado del dibujo y la figura recortada delante. Las portadas salen solas para cualquier personaje.
-
-- **Modelo de recorte:** `skytnt/anime-seg` (ISNet, Apache-2.0) convertido a Core ML con pesos de 8 bits (44 MB, `ios/App/Resources/AnimeCutout.mlpackage`) por `.github/workflows/cover-model.yml` (`ios/Tools/cover-model/`). En un Mac Intel de GitHub (run `50962018535`) coincide en un 98,1 % con el original en Seraphina y usa entre 340 y 640 MB; el recorte propio de iOS (Vision), en la misma imagen, un 95,0 %. Sin medir en iPhone. En la PC recortó bien 10 de 12 personajes; Tirpitz y Albedo quedan para el camuflaje.
-- **Núcleo (`STCore`):** `Covers/` decide cuánto fiarse del recorte (`CoverTrust`), el color de fondo, el de la letra y el aire sobre la cabeza. `ChatLook` guarda el aspecto del chat por chat, personaje o para todos: el fondo va en las claves de ST (`custom_background` y `background`) y el resto en `power_user.ios_chat_look*`. `CoverEdit` va en `power_user.ios_covers`.
-- **Camuflaje:** menos de 25 % de píxeles dudosos, color vivo; de 25 a 60 %, el fondo del propio dibujo; más, la imagen entera con el nombre en una banda.
-- **Interfaz (`STUI`):** `CoverView.swift` (portada y editor), `CoverCarousel.swift` (cabecera de Inicio que rota), `ChatLookPanel.swift` (panel «Fondo»), chat con burbujas sin cabecera, Perfil e Inspector rehechos. Las marcas «!» de las etiquetas pasaron a mantener pulsado (`explains`). El recorte corre en `STPlatform/CharacterCutout.swift`, con caché en `Caches/Covers`.
-- **Primera prueba en iPhone (2026-12-21, vídeo del usuario cuadro a cuadro):** funciona; el primer lote de recortes tardó unos 9 s. Corregido después: las portadas se cortaban dos veces (cabecera y cuadrícula piden la misma; `CoverCache.loading` lo evita), los nombres se mezclaban en el fundido del carrusel (ahora una empuja a la otra), la barra chocaba con el contenido (`topBarCover`), el parpadeo y el texto doble al cambiar de burbuja (una sola vista en `MessageRow.bubble`, sin animación), el contraste de la letra en fondos medios, el menú del chat demasiado alto y la barra de pestañas sobre las pantallas abiertas desde Perfil (`coversTabBar`). Mientras se recorta se ve la imagen entera con su nombre (`CharacterCutout.draft`), y `prepareCovers` deja listas las demás y borra las que ya no se usan.
-- **«Probar portada» (Perfil):** `CoverLabScreen` recorta fotos o archivos sin crear personajes y muestra el resultado, cuánto se fía del recorte y cuánto tardó.
-- **Fallos corregidos de paso:** los resúmenes ya apagan el razonamiento en NanoGPT y OpenCode Go y avisan si llegan vacíos; `injection_depth` e `injection_order` enormes ya no cierran la app.
-
-## Actualizaciones con SideStore (2026-12-22)
-
-El usuario pasó de Sideloadly a SideStore para actualizar la app desde el iPhone. Aprobó publicar las IPAs en su repositorio público.
-
-- **Publicación:** `ios-ipa.yml` compila y, en un trabajo aparte (`publish`, el único con `contents: write`), crea la versión `ios-v0.2.<número de ejecución>` en GitHub con `SillyTavern.ipa` y `apps.json`. Se apaga con `-f publicar=false`. El texto que ve el usuario en SideStore va en `-f novedades="…"`; sin él se usa el título del commit.
-- **Lista:** `https://github.com/guapo3266/SillyTavern-iOS/releases/latest/download/apps.json`. La escribe `ios/Tools/sidestore/make_source.py` leyendo la propia IPA (versión, tamaño, hash, iOS mínimo y permisos), porque SideStore rechaza la descarga si algo no coincide.
-- **Versión:** SideStore solo ofrece una actualización si sube `mayor.menor.parche`. Por eso la versión sale del número de ejecución. `project.yml` conserva 0.1.0 (2) para Codemagic.
-- **En el iPhone (iPhone 12, iOS 27.2):** SideStore 0.7.0-alpha, instalada con iloader y el mismo Apple ID de Sideloadly. LocalDevVPN ya no está en la App Store, así que usa WireGuard con EMProxy y «Device IP» `10.7.0.1`. Se renovó a sí misma con éxito.
-- **Publicada: 0.2.19** (commit `05c4873ef`, run `51183381970`, en `macos-15-intel`, 58803762 bytes). La lista, la IPA y el icono se descargan sin iniciar sesión, y el tamaño y el hash coinciden. La 0.2.18 se canceló en la cola de Apple Silicon.
-- **Límite de 3 apps:** es por iPhone, no por cuenta. Actualizar una app que ya está instalada no gasta otro lugar.
-- **Instalada desde SideStore (2026-12-22):** la 0.2.19 quedó encima de la copia de Sideloadly (`app.stnative.SillyTavern.WT82ZTJC7Z`) y conservó los datos: los 156 archivos de `Documents` son idénticos antes y después, y el usuario confirmó que siguen sus chats. La firma vence el 2026-12-29.
-- **Sin comprobar:** que SideStore ofrezca la siguiente versión como actualización, y que renueve la firma sola en segundo plano. Hay una copia de los datos en `C:\Users\guapo\Downloads\SillyTavern-respaldo-iPhone-2026-12-22-antes-de-SideStore` (8 chats, 101 mensajes).
+**Actualizado: 2026-12-22.**
+
+- Todas las fases del port están escritas y en uso en el iPhone. Lo que queda es probar y corregir.
+- **Versión instalada: 0.2.19**, desde SideStore. Conservó los chats al reemplazar la copia de Sideloadly.
+- La suite de `STCore` corre en cada push en GitHub Actions. La interfaz no tiene tests en CI: hay 6 en `App/UITests`, que necesitan un Mac y no corren desde noviembre.
+- **Después de la 0.2.19** se quitó el código sin uso y se unieron las hojas que repetían su botón de cerrar (`ClosableSheet`). No cambia nada a la vista. Falta publicarlo y abrir en el iPhone las siete hojas del menú del chat.
 
 ## Siguiente paso
 
-**Publicar la siguiente versión cuando haya un cambio en la app** y comprobar que SideStore la ofrece en «My Apps» y la instala conservando los chats.
+Publicar la próxima versión cuando haya un cambio en la app y comprobar que SideStore la ofrece en «My Apps» y la instala sin perder los chats. Falta ver también si renueva la firma sola.
 
-**Selector de proveedor, incluido en la 0.2.19 instalada.** Salió primero en `C:\Users\guapo\Downloads\SillyTavern-unsigned-proveedores.ipa` (commit `f9b0fec1a`, run `51170384708`, 58815084 bytes; 261 tests de `STCoreTests` en verde, run `51170382651`). Los ajustes copiados del iPhone ya tienen ArliAI elegido y Kitani evitado. Falta comprobar:
+## Pendiente de probar en iPhone
 
-1. Perfil → conexión con NanoGPT: la fila «Proveedor» abre la lista con los promedios de cada uno. Elegir ArliAI y deslizar Kitani → «Evitar».
-2. En el chat, el menú del modelo muestra «NanoGPT · ArliAI» y tiene «Proveedor».
-3. El inspector muestra `"provider": {"order": ["arliai"], "ignore": ["kitani"]}`.
-4. Cambiar de modelo y volver: la elección sigue ahí.
+**Portadas**
+- Inicio en frío: primero la imagen entera con el nombre y después el recorte. El carrusel no mezcla nombres y los filtros no chocan con los botones.
+- Perfil → «Probar portada»: comparar el recorte con el original y ver cuánto tarda.
+- Cambiar el tipo de burbuja no parpadea, y el texto sin burbuja se lee sobre ropa clara.
 
-**De la IPA anterior, `C:\Users\guapo\Downloads\SillyTavern-unsigned-portadas-2.ipa`** (commit `84d5abd22`, run `50967889036`, 58773221 bytes) y comprobar los arreglos de la sección «Portadas»:
+**NanoGPT**
+- La fila «Proveedor» en Perfil y en el menú del modelo: elegir uno, evitar otro deslizando, cambiar de modelo y volver.
+- El inspector muestra el campo `provider`.
+- Top K, Min P, Top A y Repetición solo se ven con NanoGPT.
 
-1. Inicio en frío: primero la imagen entera con el nombre y luego el recorte. El carrusel empuja sin mezclar nombres. Al bajar, los filtros no chocan con los botones.
-2. Perfil → «Probar portada»: elegir fotos, tocar la portada para compararla con el original y mirar el tiempo.
-3. Chat: cambiar el tipo de burbuja no parpadea, el texto sin burbuja se lee sobre ropa clara y el menú se abre entero (lo menos usado está en «Más»).
-4. Perfil: nada pasa por detrás de la hora, el punto de conexión se actualiza solo y las pantallas que se abren tapan la barra de pestañas.
+**Envío**
+- «Post-procesado» y «Ejemplos como turnos» en la conexión y en los perfiles, con el JSON del inspector.
+- El aviso «Cortada» (Respuesta en 16 lo provoca).
+- Un grupo con un modelo Gemma: dos personajes seguidos.
+- Los botones del pie de la última respuesta y el gesto de swipe.
+- Respuestas de Hy4 en OpenCode Go. Si llega vacía, la alerta dice por qué.
 
-Sin cambiar, a propósito: los interruptores verdes de iOS (estaban en el diseño aprobado) y el nombre abajo cuando el dibujo corta la cabeza (New Jersey), porque no queda sitio detrás.
+**Segundo plano y casos borde**
+- Salir de la app durante una respuesta larga y volver a los 20 segundos y después de un minuto (`BackgroundTime`).
+- Cambiar de chat en mitad de una respuesta o de un grupo: A → B y A → B → A.
+- Cancelar un envío con adjuntos después de las respuestas rápidas.
+- `/del` y `/cut` fuera de rango, borrar un grupo mientras responde y revertir una importación fallida.
+- El aviso de grupos de inclusión en World Info.
+- La instalación limpia: los presets con tilde tienen que aparecer.
 
-Instalar `C:\Users\guapo\Downloads\SillyTavern-unsigned-grupos.ipa` (commit `703981137`, run `50948912620`). Incluye todo lo anterior. Probar en iPhone un grupo con MeroMero (dos personajes seguidos), el aviso «Cortada» con Respuesta en 16 y los controles Top K, Min P, Top A y Repetición, que solo salen con NanoGPT. Para el rol con MeroMero, importar `C:\Users\guapo\Downloads\SillyTavern-personajes-v10-meromero.zip` y elegir «Rol Rápido MeroMero» con NanoGPT (`Gemma-4-31B-MeroMero-v2`). Después, en la tarjeta de conexión de la pestaña Perfil, encender «Ejemplos como turnos». Ver las secciones del 2026-12-21. Hay que probar en iPhone el selector «Post-procesado», el interruptor y el JSON del inspector.
+**Por decidir:** el `git stash` `wip-2026-12-14-before-nanogpt` guarda un refactor de 37 archivos, anterior a NanoGPT y a las portadas. Recuperarlo o borrarlo.
 
-Instalar `C:\Users\guapo\Downloads\SillyTavern-unsigned-nanogpt.ipa` (commit `5e5cb11ab`, run `50738529923`) en iPhone con Sideloadly para probar: (1) conexión, recarga/búsqueda de modelos y generación en **NanoGPT** (`https://api.nano-gpt.com/api/v1`), (2) respuesta inmediata de los botones `<`, `>`, `↻`, `≡+` y gesto de swipe, y (3) generación en `hy4`. También revisar si conviene recuperar o descartar el `git stash` (`wip-2026-12-14-before-nanogpt`) con el refactor local del 14/12. Siguen pendientes de validar en dispositivo el contraste claro/oscuro, Ficha del personaje, Modo retrato, pestaña Chats, cambio de chat en mitad de respuesta/grupo, `BackgroundTime`, aviso de grupos de inclusión, sembrado limpio de presets ASCII y casos borde de `#25`.
+## Mapa del código
 
-Para comprobar la reaplicación del preset, verificar en el Inspector de prompt tras importar el ZIP V9 que el Main Prompt cambió sin volver a elegir el preset. Además, probar en iPhone el cambio de chat en mitad de respuesta o grupo (`A -> B` y `A -> B -> A`), `BackgroundTime` (`5aea88523`, desde #30), el aviso de grupos de inclusión y el sembrado limpio de presets ASCII (`047fdd7e7`). Para ampliar la cobertura visual de #32, comprobar título, modelo, botones y compositor con fondo oscuro en modo claro, con fondo claro en modo oscuro y sin fondo, además de hojas y gesto de regreso. Siguen pendientes los casos borde de #25 (comandos `/del` y `/cut` fuera de rango, borrado de grupo durante una respuesta, reversión ZIP/importación) y probar la cancelación en la rama con adjuntos tras las Quick Replies de `userMessage` (ya escrita en `ChatModel+Actions.swift`). Cuando haya un entorno Swift, ejecutar `STCoreTests` para validar las pruebas añadidas tras #15 (incluidas `DataStoreTests.swift:61-79`, `GenerationTests.swift:172-174` y `SillyTavernImportTests.swift`).
+| Dónde | Qué hay |
+|---|---|
+| `STCore/Generation` | `GenerationPlanner` (la parte de Chat Completion de `Generate`), `MacroContext`, `ReplySession` |
+| `STCore/Prompt` | Ensamblado del prompt, presets, Prompt Manager, `PromptConverters` (post-procesado), inspector |
+| `STCore/Backends` | Cuerpo de cada petición, proveedores (`OpenCodeGo`, `NanoGPT`), perfiles de conexión |
+| `STCore/Storage` | `DataStore`, ZIP, importación desde SillyTavern |
+| `STCore/WorldInfo`, `Regex`, `Macros`, `Scripting`, `Vectors`, `Memory`, `Personas`, `Themes` | Una carpeta por función de ST |
+| `STCore/Covers` | Color, letra y confianza del recorte de las portadas; aspecto del chat (`ChatLook`) |
+| `STPlatform` | Red, llavero, tokenizadores, recorte de personajes (`CharacterCutout`), datos iniciales |
+| `STUI/Model` | `AppModel` (ajustes, biblioteca, conexión) y `ChatModel` con sus extensiones `+Actions`, `+Generation`, `+Scripting` y `+Memory` |
+| `STUI/Views` | Pantallas. `RootView` tiene las pestañas; `ChatScreen`, el chat |
 
-## Cómo verificar
+## Decisiones que no se ven en el código
 
-- Para publicar una versión nueva en SideStore: `gh workflow run ios-ipa.yml --ref ios-native -f novedades="…"`. Ver «Actualizaciones con SideStore».
-- Builds a mano en Codemagic (`https://codemagic.io/app/6af28270ebc43fbcec66adc9/settings`, "Start new build", rama `ios-native`, workflow "iOS (IPA sin firmar)"). Si el panel del navegador está oculto y los clics no llegan, el diálogo responde a `click()` sobre el botón "Start new build" de dentro del diálogo, desde JavaScript.
-- Consulta «Compilar el archivo sin firmar» y «Empaquetar la IPA» para ver el resultado en Codemagic. El paso focal de grupos de lorebook registra su resultado después de empaquetar. La suite completa se puede ejecutar en local con el entorno adecuado (ver `ios/README.md`).
-- Los fixtures de `STCore/Tests/STCoreTests/Fixtures` se regeneran con los scripts de `ios/Tools/golden/` (ver `ios/README.md`).
+### Conexión y privacidad
 
-## Desviaciones conocidas
+- **Cada clave pertenece a un servidor** (`AppModel.keySlot`). Al apuntar a otro servidor no hay clave y hay que escribirla. No se migran claves antiguas.
+- **`custom_include_headers` también queda ligada a su servidor** (`custom_include_headers_server`, clave propia que ST ignora), porque puede llevar credenciales.
+- **Cada generación conserva la conexión con la que empezó**, aunque el usuario cambie de perfil o de chat. Un chat que pasa a segundo plano guarda sus ajustes (`backgroundSettings`, `connectionEpoch`), así que lo que envía después va a su servidor y no al del chat abierto.
+- **Los vectores remotos** solo usan la clave del servidor al que van.
 
-- La última IPA instalada en iPhone es `#36` (`f2b660b87`). Queda compilar `#37` con los arreglos de botones del pie y decodificación/diagnóstico SSE, probar `BackgroundTime` (`5aea88523`) y ejecutar la suite completa de `STCoreTests` actual.
-- Tokenizadores SentencePiece (Llama 2, Mistral, Gemma…) no se incluyen; esos modelos cuentan con Llama 3.
-- «Ejemplos como turnos» (`examples_as_turns`) no existe en ST. Está apagado por defecto, así que sin tocarlo los ejemplos salen igual que en ST.
-- Con modelos Gemma se unen los mensajes `assistant` seguidos (ST no lo hace). Ver «Correcciones del envío».
-- El proveedor de NanoGPT se elige por modelo y se envía como preferencia (`provider.order`). ST guarda uno solo y lo fija con la cabecera `X-Provider`, que falla si ese proveedor está ocupado.
-- Con «Razonamiento» apagado, NanoGPT recibe `reasoning: {effort: none}`. ST solo manda el esfuerzo elegido. Si el modelo lo rechaza, la app repite la petición sin ese campo, y el inspector muestra la primera.
-- En modo de prueba, el JSON del inspector refleja «Combinar sistema». ST no combina en el modo de prueba, pero las secciones del inspector siguen separadas como en ST.
-- `custom_url` con barra final se normaliza (ST la dejaría y pediría `//chat/completions`).
-- Los comandos STscript de módulos fuera de alcance (TTS, generación de imágenes, expresiones, extensiones de terceros) se ignoran limpiamente sin error.
+### Proveedores
+
+- **OpenCode Go, razonamiento apagado:** `thinking: {type: disabled}` para todos. MiMo y `hy4-flash-free` lo ignoran y necesitan además `reasoning_effort: "none"`. No se envía a todos porque MiniMax muestra entonces su `<think>`.
+- **NanoGPT, razonamiento apagado:** `reasoning: {effort: none}`. Los modelos que siempre piensan responden HTTP 400, y la petición se repite sin ese campo (`fallbackBody`).
+- **NanoGPT, proveedor:** se guarda por modelo en `nanogpt_providers` y se envía como preferencia (`provider.order`), porque el más rápido cambia con la hora. Los evitados van en `ignore`. Con todos evitados la API da HTTP 400, así que la lista no deja evitar al último.
+- **NanoGPT descarta el campo `name`.** Los ejemplos de diálogo llegan sin decir quién habla. Para eso está «Ejemplos como turnos», que con Gemma dio mejor resultado que «Unir roles».
+- **Algunos proveedores de NanoGPT rechazan las penalizaciones, `seed`, `top_k` y `min_p`** con HTTP 400. Un preset con penalizaciones puede fallar con un proveedor y funcionar con otro.
+- **Gemma no abre turno nuevo** cuando un `assistant` sigue a otro. `joiningAssistantRuns` los une después del post-procesado; en un grupo, sin esto, el segundo personaje quedaba fuera de turno.
+- La app espera hasta 600 segundos una respuesta, sin avisar.
+
+### Presets de rol
+
+- Se editan en `Tools/presets/make_roleplay_presets.py`, no en los JSON de `App/Resources/PortContent/presets/openai/`.
+- **Los archivos del bundle llevan nombres ASCII** y `index.json` da el nombre real en `target`. Con tildes en el nombre, no se encontraban en el iPhone.
+- **Los presets no llevan conexión** (fuente, modelo ni URL), así que elegir uno no cambia de API.
+- **Elegir un preset lo copia a `oai_settings`**, como en ST. Si una importación reemplaza el archivo del preset activo, la app lo vuelve a aplicar (`presetToReapply`); ST no lo hace.
+- **`{{original}}` queda intacto mientras no haya un original**, como en ST. Borrarlo antes de tiempo eliminaba el prompt del preset cuando la tarjeta traía el suyo.
+- `deepseek-v4.1-flash` sin razonar se rompe con temperatura 1.3. Los presets usan 1.0 o menos.
+
+### Datos e importación
+
+- **`Int(_:)` cierra la app con NaN o con números enormes**, y los datos importados pueden traerlos. Usa `clampedInt` o `boundedInt`.
+- `Dictionary(uniqueKeysWithValues:)` también la cierra si hay claves repetidas.
+- **Importar o restaurar prepara y valida todo aparte** antes de intercambiar, y revierte si falla.
+- **Un chat abierto antes de una recarga ya no guarda** (`openedAtReload`), para no pisar el chat importado.
+- **`staysInsideRoot` resuelve enlaces solo en la parte de la ruta que existe.** En iOS `/var` enlaza a `/private/var`, y comprobarlo de otra forma rechazaba todo archivo nuevo.
+- Los guardados pasan por actores que ordenan por revisión (`SettingsWriter`, `ChatWriter`, `GroupWriter`), para que uno atrasado no restaure datos viejos.
+- Cambiar el nombre visible de un personaje no mueve su archivo ni sus chats.
+
+### Rendimiento y SwiftUI
+
+- **El streaming reescribe los mensajes unas 30 veces por segundo.** `ChatScreen.body` no los lee: van en `ChatMessageList`, y las hojas leen `chatMetadata`. Leerlos desde el cuerpo reconstruía los menús abiertos.
+- `MessageRow` es `Equatable`. Si le añades una propiedad que cambia lo que se ve, inclúyela en `==`.
+- `RootView.body` está partido porque el compilador agotaba el tiempo. Lo que cambia durante una respuesta se calcula dentro de cada pestaña.
+- `DeferredSlider` guarda al soltar; escribir en los ajustes a cada paso redibujaba toda la app.
+- Se conservan los 4 chats más recientes en memoria. Nunca se suelta uno visible, trabajando o con un borrador.
+- Los botones del pie de la respuesta van fuera del menú contextual y del gesto de swipe, que se quedaban con los toques.
+
+### Interfaz
+
+- **Portadas:** cada personaje es una portada con el nombre en letra condensada, un color sacado del dibujo y la figura recortada con `anime-seg` en Core ML. `CoverTrust` decide según los píxeles dudosos: hasta 25 % va el color liso; hasta 60 %, el fondo del propio dibujo; más, la imagen entera con el nombre en una banda.
+- Si el dibujo corta la cabeza, el nombre va abajo: detrás no queda sitio.
+- El modelo se convierte con `cover-model.yml` y vive en `App/Resources/AnimeCutout.mlpackage`.
+- **Las claves propias empiezan por `ios_`** y van en `power_user`, donde ST las conserva sin leerlas. Añádelas a `SillyTavernImport.appPreferenceKeys` para que importar no las pierda.
+- **`ReadingScheme` decide claro u oscuro según el fondo del chat**, no según el sistema. `NavigationBarStyleBridge` lo lleva a la barra de navegación.
+- **Una función nueva que no se explica sola** lleva su caso en `GlossaryKey` y `HelpLabel`, `HelpMark` o `explains` junto al control.
+
+### Grupos de inclusión en World Info
+
+Como en ST, `group` deja entrar una sola entrada por grupo. Es fácil usarlo como etiqueta de categoría y perder entradas sin saberlo, así que la app lo avisa con un triángulo y ofrece quitarlas de esos grupos (`WorldInfoGroupCheck`).
+
+## Desviaciones de SillyTavern
+
+- «Ejemplos como turnos» (`examples_as_turns`) no existe en ST. Está apagado por defecto.
+- Con modelos Gemma se unen los mensajes `assistant` seguidos.
+- El proveedor de NanoGPT se elige por modelo y como preferencia. ST guarda uno solo y lo fija con `X-Provider`.
+- Con «Razonamiento» apagado, la app lo apaga de verdad en NanoGPT y OpenCode Go. ST solo manda el esfuerzo elegido.
+- El preset activo se vuelve a aplicar si una importación lo reemplaza.
+- `custom_url` con barra final se normaliza.
+- En modo de prueba, el JSON del inspector refleja «Combinar sistema».
+- Los tokenizadores SentencePiece (Llama 2, Mistral, Gemma…) no se incluyen; esos modelos cuentan con Llama 3.
+- Los comandos STscript de módulos fuera de alcance se ignoran sin error.
+
+## Publicar para SideStore
+
+- `ios-ipa.yml` crea la versión `ios-v0.2.<número de ejecución>` con la IPA y `apps.json`, la lista que lee SideStore. La escribe `Tools/sidestore/make_source.py` a partir de la propia IPA, porque SideStore rechaza la descarga si algo no coincide.
+- SideStore solo ofrece una actualización si sube la versión, por eso sale del número de ejecución. `project.yml` conserva 0.1.0 para Codemagic.
+- El límite de 3 apps es por iPhone. Actualizar una que ya está no gasta otro lugar.
