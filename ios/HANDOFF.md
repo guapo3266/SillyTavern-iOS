@@ -4,18 +4,24 @@ Estado del port para quien siga. Describe el presente: corrige lo que cambie en 
 
 ## Dónde estamos
 
-**Actualizado: 2026-12-22.**
+**Actualizado: 2026-12-24.**
 
 - Todas las fases del port están escritas y en uso en el iPhone. Lo que queda es probar y corregir.
 - **Versión publicada e instalada: 0.2.22.** Fue la primera actualización desde SideStore; el usuario confirmó que se la ofreció y que funciona.
 - La suite de `STCore` corre en cada push en GitHub Actions. La interfaz no tiene tests en CI: hay 6 en `App/UITests`, que necesitan un Mac y no corren desde noviembre.
 - **La 0.2.22** quita el código sin uso y une las hojas que repetían su botón de cerrar (`ClosableSheet`). No debería cambiar nada a la vista.
+- **La 0.2.22 se cierra al exportar la copia completa en ZIP.** El arreglo está escrito, sin publicar y sin probar en el iPhone: `fileExporter(item:)` necesita que el `FileRepresentation` lleve `suggestedFileName`.
 
 ## Siguiente paso
 
-Probar en el iPhone la lista de abajo, empezando por Portadas y NanoGPT, y corregir lo que falle. De SideStore solo falta ver si renueva la firma sola, en segundo plano.
+Probar en el iPhone la lista de abajo, empezando por la copia de seguridad, y corregir lo que falle. De SideStore solo falta ver si renueva la firma sola, en segundo plano.
 
 ## Pendiente de probar en iPhone
+
+**Copia de seguridad**
+- «Exportar (.zip)» abre la ventana de guardar en vez de cerrar la app.
+- El archivo se guarda con su nombre (`SillyTavern_<fecha>.zip`).
+- Ese ZIP se puede restaurar.
 
 **Portadas**
 - Inicio en frío: primero la imagen entera con el nombre y después el recorte. El carrusel no mezcla nombres y los filtros no chocan con los botones.
