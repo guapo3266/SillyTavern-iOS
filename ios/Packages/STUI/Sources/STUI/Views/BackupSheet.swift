@@ -424,6 +424,8 @@ private final class BackupZipFile: Transferable, Sendable {
         FileRepresentation(exportedContentType: .zip) { (file: BackupZipFile) in
             SentTransferredFile(file.url)
         }
+        // fileExporter crashes without it, even with a defaultFilename.
+        .suggestedFileName { $0.url.lastPathComponent }
     }
 }
 
